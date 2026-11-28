@@ -1,0 +1,94 @@
+# Steps shared by ios.yaml and android.yaml: check out the commit that a WebClient run built, stamp its version
+# into version.json, and install the client's packages. The pipeline must define the "webclient" pipeline resource
+# and the appDir and APP_ENV variables, and BUNDLE_ID from the variable group.
+parameters:
+  # When set (testflight, googleplay), fail if a run of this pipeline already uploaded this version: the stores
+  # reject a build number they have seen. That only happens if a store upload runs twice with no WebClient build in
+  # between, so fail here rather than after a full build. The upload stage tags its run <UploadTag>-<version>.
+  - name: UploadTag
+    type: string
+    default: ""
+
+steps:
+  - checkout: self
+    fetchDepth: 1
+    persistCredentials: true # the next step fetches another commit
+
+  # Expo 58 / React Native 0.88 need Node ^22.13 or ^24.3; don't rely on the agent image's default Node.
+  - task: UseNode@1
+    displayName: Use Node.js 24.x
+    inputs:
+      version: 24.x
+
+  # The native app must match a WebClient build exactly, so build its commit, not the tip of the branch this
+  # pipeline was queued from.
+  - bash: |
+      set -euo pipefail
+      sha="$(resources.pipeline.webclient.sourceCommit)"
+      echo "WebClient run $(resources.pipeline.webclient.runName) ($(resources.pipeline.webclient.runID)) built $sha"
+      git fetch --no-tags --depth 1 origin "$sha"
+      git checkout --detach "$sha"
+    displayName: Check out the WebClient run's commit
+
+  # The WebClient run is named major.minor.fix.build, or major.minor.fix.build-custom when it wasn't built from dev
+  # (Build/hg-steps-template.yaml, "Set app version"); the build is zero-padded to 4 digits. Only dev builds go to the
+  # stores. This run takes the same name. The app is stamped major.minor.fix as the stores' version, with the build as
+  # their build number (CFBundleVersion, versionCode).
+  - bash: |
+      set -euo pipefail
+      run="$(resources.pipeline.webclient.runName)"
+      if [[ "$run" == *-custom ]]; then
+        echo "##vso[task.logissue type=error]WebClient run $run was not built from dev. Pick a dev run."
+        exit 1
+      fi
+      if [[ ! "$run" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+        echo "##vso[task.logissue type=error]WebClient run name '$run' is not major.minor.fix.build. Pick a run that set the app version."
+        exit 1
+      fi
+      major="${BASH_REMATCH[1]}"
+      minor="${BASH_REMATCH[2]}"
+      fix="${BASH_REMATCH[3]}"
+      build="${BASH_REMATCH[4]}"
+      node scripts/bump-version.js set "$major" "$minor" "$fix" "$build"
+      echo "##vso[build.updatebuildnumber]$run"
+      echo "##vso[task.setvariable variable=AppVersion]$run"
+      echo "##vso[task.setvariable variable=AppVersionFix]$fix"
+      echo "##vso[task.setvariable variable=AppVersionBuild]$build"
+      echo "##vso[task.setvariable variable=ArtifactName]HG-$run"
+    displayName: Set app version from the WebClient run
+    workingDirectory: $(appDir)
+
+  - ${{ if parameters.UploadTag }}:
+      - bash: |
+          set -euo pipefail
+          tag="${{ parameters.UploadTag }}-$(AppVersion)"
+          url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds?definitions=$(System.DefinitionId)&tagFilters=$tag&api-version=7.1"
+          count=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).count)')
+          if [ "$count" != "0" ]; then
+            echo "##vso[task.logissue type=error]Build $(AppVersion) was already uploaded ($tag). Queue a new WebClient build first, or run without the upload."
+            exit 1
+          fi
+          echo "Build $(AppVersion) has not been uploaded yet"
+        displayName: Check the build number is new to the store
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+  - bash: npm ci
+    displayName: Install NPM packages
+    workingDirectory: $(appDir)
+
+  # One store identity for both platforms, BUNDLE_ID from the variable group; the signing files and store listings
+  # are set up for it. app.config.ts builds the ID itself, so a mismatch fails here rather than at signing or upload.
+  - bash: |
+      set -euo pipefail
+      ids=$(npx expo config --type public --json | node -e '
+        const config = JSON.parse(require("fs").readFileSync(0, "utf8"));
+        console.log(config.ios.bundleIdentifier, config.android.package);
+      ')
+      if [ "$ids" != "$(BUNDLE_ID) $(BUNDLE_ID)" ]; then
+        echo "##vso[task.logissue type=error]app.config.ts gives iOS and Android IDs '$ids'; this pipeline expects $(BUNDLE_ID)"
+        exit 1
+      fi
+      echo "Bundle ID: $(BUNDLE_ID)"
+    displayName: Check the bundle ID
+    workingDirectory: $(appDir)
