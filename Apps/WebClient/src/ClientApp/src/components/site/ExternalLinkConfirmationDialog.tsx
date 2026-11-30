@@ -1,7 +1,13 @@
 import { View } from "react-native";
 
 import { AppText, Dialog, HgButton } from "@/components/common";
-import { Action, Origin, type Text } from "@/constants/tracking";
+import {
+    Action,
+    type Destination,
+    type Origin,
+    type Text,
+    type Type,
+} from "@/constants/tracking";
 import { services } from "@/services/container";
 import { openExternal } from "@/utils/openExternal";
 
@@ -11,13 +17,16 @@ export type DialogBodyLine =
           prefix?: string;
           text: string;
           trackingText: Text;
+          trackingDestination: Destination;
+          trackingType?: Type;
           href: string;
           suffix?: string;
       };
 
 interface Props {
     visible: boolean;
-    origin: Origin;
+    /** origin for all links in the body */
+    trackingOrigin: Origin;
     title: string;
     body: DialogBodyLine[];
     confirmLabel?: string;
@@ -29,7 +38,7 @@ interface Props {
 /** Port of ExternalLinkConfirmationDialog.vue */
 export function ExternalLinkConfirmationDialog({
     visible,
-    origin,
+    trackingOrigin,
     title,
     body,
     confirmLabel = "Proceed",
@@ -78,12 +87,14 @@ export function ExternalLinkConfirmationDialog({
                             {line.prefix ?? ""}
                             <AppText
                                 className="text-link underline"
+                                testID={`external-link-confirmation-dialog-link-${i}`}
                                 onPress={() => {
                                     services.tracking.trackEvent({
                                         action: Action.ExternalLink,
                                         text: line.trackingText,
-                                        origin,
-                                        destination: line.href,
+                                        destination: line.trackingDestination,
+                                        origin: trackingOrigin,
+                                        type: line.trackingType,
                                         url: line.href,
                                     });
                                     void openExternal(line.href);
