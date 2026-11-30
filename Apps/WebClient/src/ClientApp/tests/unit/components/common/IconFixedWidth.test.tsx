@@ -59,6 +59,18 @@ describe("Icon fixedWidth (v-icon's box)", () => {
     });
 });
 
+describe("Icon overflow", () => {
+    it("draws the parts of a glyph outside its viewBox", async () => {
+        if (Platform.OS !== "web") return;
+        // the lock's shackle starts 32 units above its 512-tall viewBox
+        await render(<Icon name="lock" size={16} testID="icon" />);
+        const { overflowX, overflowY } = getComputedStyle(
+            screen.getByTestId("icon") as unknown as Element
+        );
+        expect([overflowX, overflowY]).toEqual(["visible", "visible"]);
+    });
+});
+
 describe("HgAlert icons (v-alert)", () => {
     it("has the 28px prepend icon and a 15px close icon in a 32 by 32 button", async () => {
         if (Platform.OS !== "web") return;

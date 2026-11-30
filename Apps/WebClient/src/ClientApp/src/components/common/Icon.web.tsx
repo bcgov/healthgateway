@@ -227,7 +227,9 @@ export function Icon({
             width={fixedWidth ? size * 1.25 : size}
             height={size}
             viewBox={`${(width - boxWidth) / 2} 0 ${boxWidth} ${height}`}
-            style={style}
+            // some Font Awesome 7 glyphs extend past their viewBox, so overflow is set to visible
+            // to avoid clipping and match Font Awesome's own CSS
+            style={[{ overflow: "visible" }, style]}
             // like Font Awesome's own SVGs: Cypress selects icons by `[data-icon=chevron-right]`
             {...({ "data-icon": name } as object)}
             {...rest}
