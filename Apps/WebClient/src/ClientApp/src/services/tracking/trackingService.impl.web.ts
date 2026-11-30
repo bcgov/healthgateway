@@ -43,7 +43,7 @@ class WebTrackingService implements ITrackingService {
     }
 
     trackEvent(data: EventData) {
-        logger.debug(`Tracking event: ${data.action}`);
+        logger.debug(`Tracking event: ${JSON.stringify(data)}`);
         if (!this.enabled) return;
         trackSelfDescribingEvent({
             event: { schema: ACTION_SCHEMA, data: { ...data } },

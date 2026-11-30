@@ -204,12 +204,14 @@ export function OtherRecordSourcesView() {
             <PageTitle title="Other record sources" />
             <ExternalLinkConfirmationDialog
                 visible={pending !== undefined}
-                origin={Origin.OtherRecordSources}
+                trackingOrigin={Origin.OtherRecordSources}
                 title="Do you want to open AccessMyHealth?"
                 body={[
                     {
                         text: Text.AccessMyHealth,
                         trackingText: Text.AccessMyHealthDialogUrl,
+                        trackingDestination: Destination.AccessMyHealth,
+                        trackingType: Type.RecordSourceTile,
                         href: TrackedExternalUrl.AccessMyHealth,
                         suffix: " may contain more health records and information.",
                     },
