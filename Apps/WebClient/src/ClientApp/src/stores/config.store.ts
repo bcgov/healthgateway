@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
+import { CONFIGURATION_PATH, environments } from "@/config/environments";
 import type {
     CacheConfiguration,
     ExternalConfiguration,
@@ -24,12 +25,13 @@ export const savedConfigKey = (url = getConfigUrl()) =>
 export type LoadStatus = "idle" | "loading" | "loaded" | "error";
 
 /**
- * Native: the chosen environment's. Web (port of RestConfigService): a CLI run names its server in `.env`; a deployed
- * build asks the server that hosted it.
+ * Native: the chosen environment's, on its gateway. Web (port of RestConfigService): a CLI run names its server in
+ * `.env`; a deployed build asks the server that hosted it.
+ * @returns The configuration's address.
  */
 export function getConfigUrl(): string {
     if (Platform.OS !== "web")
-        return selectEnvironment(useEnvironmentStore.getState()).configUrl;
+        return `${selectEnvironment(useEnvironmentStore.getState()).apiBaseUrl}${CONFIGURATION_PATH}`;
     return `${process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI || "/"}configuration`;
 }
 
@@ -119,6 +121,20 @@ async function readSavedConfig(): Promise<ExternalConfiguration | undefined> {
     return undefined;
 }
 
+// copies saved under the WebClient's /configuration, before the app moved to the gateway, are never read again
+async function removeUnusedSavedConfigs(): Promise<void> {
+    const current = new Set(
+        environments.map((e) =>
+            savedConfigKey(`${e.apiBaseUrl}${CONFIGURATION_PATH}`)
+        )
+    );
+    const keys = await AsyncStorage.getAllKeys();
+    const unused = keys.filter(
+        (key) => key.startsWith(`${SAVED_CONFIG_KEY}:`) && !current.has(key)
+    );
+    if (unused.length > 0) await AsyncStorage.multiRemove(unused);
+}
+
 interface ConfigState {
     config?: ExternalConfiguration;
     status: LoadStatus;
@@ -162,11 +178,13 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
                 await services.config.getConfiguration(getConfigUrl());
             if (run !== latestRetrieve) return config;
             set({ config, status: "loaded", checkedAt: Date.now() });
-            if (Platform.OS !== "web")
+            if (Platform.OS !== "web") {
                 AsyncStorage.setItem(
                     savedConfigKey(),
                     JSON.stringify(config)
                 ).catch(() => undefined);
+                removeUnusedSavedConfigs().catch(() => undefined);
+            }
             return config;
         } catch (error) {
             const saved = allowSaved ? await readSavedConfig() : undefined;

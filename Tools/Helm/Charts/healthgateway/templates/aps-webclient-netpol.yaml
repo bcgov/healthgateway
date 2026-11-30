@@ -1,0 +1,26 @@
+# APS netpol for the mobile app's routes to the WebClient (Tools/Kong/mobileservice.tmpl): aps-netpol.yaml covers only
+# role: api pods
+{{- with .Values.components.webClient }}
+{{- $name := print $.Release.Name "-aps-webclient" -}}
+{{- $namespace := $.Values.namespace | default $.Release.Namespace -}}
+{{- $labels := include "standard.labels" $ }}
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: {{ $name }}-netpol
+  namespace: {{ $namespace }}
+  labels: {{ $labels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      name: {{ $.Release.Name }}-{{ .name }}
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              environment: {{ $.Values.apsConfig.env }}
+              name: {{ $.Values.apsConfig.namespace }}
+      ports:
+        - protocol: {{ (.protocol | default "tcp") | upper }}
+          port: {{ .port | default 8080 }}
+{{- end }}

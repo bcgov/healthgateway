@@ -7,6 +7,7 @@ import {
     jest,
 } from "@jest/globals";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { waitFor } from "@testing-library/react-native";
 
 import { ErrorSourceType, ErrorType } from "@/constants/errorType";
 import { HttpError } from "@/models/errors";
@@ -218,6 +219,26 @@ describe("offline behaviour", () => {
                 ).resolves.toBeNull();
             }
         );
+
+        it("a load removes saved copies under addresses no environment uses", async () => {
+            const legacy =
+                "hg.config.saved:https://dev.healthgateway.gov.bc.ca/configuration";
+            await AsyncStorage.setItem(legacy, JSON.stringify(configFixture));
+            await AsyncStorage.setItem("hg.other", "kept");
+            jest.spyOn(services.config, "getConfiguration").mockResolvedValue(
+                configFixture
+            );
+            await useConfigStore.getState().retrieve();
+            await waitFor(async () =>
+                expect(await AsyncStorage.getItem(legacy)).toBeNull()
+            );
+            await expect(AsyncStorage.getItem("hg.other")).resolves.toBe(
+                "kept"
+            );
+            await expect(
+                AsyncStorage.getItem(savedConfigKey())
+            ).resolves.not.toBeNull();
+        });
 
         it("each environment reads only its own saved copy", () => {
             expect(savedConfigKey("https://dev/configuration")).not.toBe(

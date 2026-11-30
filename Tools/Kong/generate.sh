@@ -23,6 +23,6 @@ EOF
     fi
   done
 
-  # not a Helm API service: the mobile app's environment endpoint (Apps/MobileEnvironment)
-  MSYS_NO_PATHCONV=1 envsubst < environment.tmpl >> config-$environment.yaml
+  # the mobile app's public routes, whose services aren't in the loop above
+  MSYS_NO_PATHCONV=1 envsubst < mobileservice.tmpl >> config-$environment.yaml
 done

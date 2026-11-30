@@ -8,7 +8,8 @@ export interface Environment {
     name: string;
     /** the banner on mobile; production has none */
     banner?: string;
-    configUrl: string;
+    /** The environment's API gateway (Kong): every address of ours is a path under it. */
+    apiBaseUrl: string;
     /** Where this environment's analytics go */
     tracking: TrackingConfig;
 }
@@ -24,18 +25,23 @@ const tracking = (host: string): TrackingConfig => ({
     origin: `https://${host}`,
 });
 
-/** Native. Everything else about an environment comes from its `/configuration`. */
+/** The app's configuration, under an environment's `apiBaseUrl`. */
+export const CONFIGURATION_PATH = "/api/mobileservice/configuration";
+/** The last released build, under Production's `apiBaseUrl`. */
+export const ENVIRONMENT_PATH = "/api/mobileservice/environment";
+
+const PRODUCTION_API_BASE_URL = "https://hg.api.gov.bc.ca";
+
+/** Native. Everything else about an environment comes from its configuration. */
 export const environments: Environment[] = [
     {
         id: "local",
         name: "Local",
         banner: "Local Development",
-        // The .NET WebClient (3025) answers /configuration; Metro (5002) only serves the bundle. It and the service
-        // endpoints the configuration lists are localhost on every platform: an Android emulator or a phone on USB
-        // reaches them through `adb reverse` (scripts/mobile-dev.js; README, "Android port forwarding").
-        configUrl:
-            process.env.EXPO_PUBLIC_LOCAL_CONFIG_URL ||
-            "http://localhost:3025/configuration",
+        // no Kong locally, so the WebClient answers CONFIGURATION_PATH itself; Android reaches it through `adb reverse`
+        // (scripts/mobile-dev.js), and a phone on Wi-Fi needs EXPO_PUBLIC_LOCAL_BASE_URL
+        apiBaseUrl:
+            process.env.EXPO_PUBLIC_LOCAL_BASE_URL || "http://localhost:3025",
         // reports as Development
         tracking: tracking("dev.healthgateway.gov.bc.ca"),
     },
@@ -43,20 +49,20 @@ export const environments: Environment[] = [
         id: "dev",
         name: "Development",
         banner: "Development",
-        configUrl: "https://dev.healthgateway.gov.bc.ca/configuration",
+        apiBaseUrl: "https://hg.dev.api.gov.bc.ca",
         tracking: tracking("dev.healthgateway.gov.bc.ca"),
     },
     {
         id: "test",
         name: "Test",
         banner: "Test",
-        configUrl: "https://test.healthgateway.gov.bc.ca/configuration",
+        apiBaseUrl: "https://hg.test.api.gov.bc.ca",
         tracking: tracking("test.healthgateway.gov.bc.ca"),
     },
     {
         id: "prod",
         name: "Production",
-        configUrl: "https://www.healthgateway.gov.bc.ca/configuration",
+        apiBaseUrl: PRODUCTION_API_BASE_URL,
         tracking: tracking("www.healthgateway.gov.bc.ca"),
     },
 ];
@@ -64,11 +70,12 @@ export const environments: Environment[] = [
 /**
  * Production's gateway says which build was last released to the public on both stores (Apps/MobileEnvironment,
  * environmentSelector.md). Always Production's, whichever environment the app is on, so a lower environment can never
- * widen the choice. `EXPO_PUBLIC_ENVIRONMENTS_URL` points a test build at another gateway (hg.dev.api.gov.bc.ca).
+ * widen the choice. `EXPO_PUBLIC_ENVIRONMENTS_BASE_URL` points a test build at another gateway
+ * (`https://hg.dev.api.gov.bc.ca`).
  */
-export const ENVIRONMENTS_URL =
-    process.env.EXPO_PUBLIC_ENVIRONMENTS_URL ||
-    "https://hg.api.gov.bc.ca/api/mobileservice/environment";
+export const ENVIRONMENTS_URL = `${
+    process.env.EXPO_PUBLIC_ENVIRONMENTS_BASE_URL || PRODUCTION_API_BASE_URL
+}${ENVIRONMENT_PATH}`;
 
 /** What a release build above the released one offers (store reviewers and staff), and starts on. */
 export const UNRELEASED_ENVIRONMENTS: readonly EnvironmentId[] = [

@@ -29,12 +29,22 @@ const withOffline = (
 describe("config store selectors", () => {
     afterEach(resetStores);
 
-    it("native reads the configuration URL from the chosen environment", () => {
-        // a development build starts on Local: the services on this computer
-        expect(getConfigUrl()).toBe("http://localhost:3025/configuration");
+    it("native reads the configuration from the chosen environment's gateway", () => {
+        // a development build starts on Local
+        expect(getConfigUrl()).toBe(
+            "http://localhost:3025/api/mobileservice/configuration"
+        );
+        useEnvironmentStore.setState({ selected: "dev", effective: "dev" });
+        expect(getConfigUrl()).toBe(
+            "https://hg.dev.api.gov.bc.ca/api/mobileservice/configuration"
+        );
         useEnvironmentStore.setState({ selected: "test", effective: "test" });
         expect(getConfigUrl()).toBe(
-            "https://test.healthgateway.gov.bc.ca/configuration"
+            "https://hg.test.api.gov.bc.ca/api/mobileservice/configuration"
+        );
+        useEnvironmentStore.setState({ selected: "prod", effective: "prod" });
+        expect(getConfigUrl()).toBe(
+            "https://hg.api.gov.bc.ca/api/mobileservice/configuration"
         );
         useEnvironmentStore.setState({
             selected: undefined,

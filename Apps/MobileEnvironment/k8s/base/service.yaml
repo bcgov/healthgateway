@@ -1,5 +1,5 @@
 # Each overlay prefixes the name with the environment: Kong reaches it as
-# <env>-mobileenvironment-svc.<licence plate>-<env>.svc:8080 (Tools/Kong/environment.tmpl).
+# <env>-mobileenvironment-svc.<licence plate>-<env>.svc:8080 (Tools/Kong/mobileservice.tmpl).
 apiVersion: v1
 kind: Service
 metadata:
