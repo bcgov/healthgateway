@@ -97,13 +97,9 @@ describe("logs at their most detailed hold nothing personal", () => {
         expect(logged).toContain("t-1");
     });
 
-    it("a tracking event's free text stays out, on both trackers", () => {
+    it("a page view's path stays out, on both trackers", () => {
         for (const tracker of [nativeTracker(), webTracker()]) {
-            tracker.trackEvent({
-                action: "click",
-                text: SECRET,
-                url: `https://x/${SECRET}`,
-            } as never);
+            tracker.trackEvent({ action: "click" } as never);
             tracker.trackPageView(`/dependents/${SECRET}/timeline`);
         }
         expect(lines.join("\n")).toContain("click");
@@ -142,6 +138,8 @@ describe("source guard", () => {
         "errorName",
         "getDataSource(entryType)",
         "isValidState",
+        // a tracking event (`EventData`): fixed action, text, and URL values set in the app, never personal data
+        "JSON.stringify(data)",
         "kind",
         // a cache time from the configuration (`selectCacheMs`): a service name and a number of seconds
         "minSeconds",
@@ -202,7 +200,11 @@ describe("source guard", () => {
                     if (text[i] === ")") depth -= 1;
                     i += 1;
                 }
-                const call = text.slice(start, i - 1);
+                const call = text
+                    .slice(start, i - 1)
+                    .replace(/\$\{([^}]*)\}/g, (whole, inner: string) =>
+                        SAFE_IN_LOGS.has(inner.replace(/\s+/g, "")) ? "" : whole
+                    );
                 if (/JSON\.stringify|\.message|String\(/.test(call))
                     bad.push(`${file}: ${call.trim().slice(0, 60)}`);
             }

@@ -23,6 +23,11 @@
         scroll-padding-top: 80px;
     }
 
+    /* Draws the ring inside controls that fill a scrolling container, which would clip it outside. */
+    .hg-focus-inset:focus-visible {
+        outline-offset: -2px;
+    }
+
     /* The :focus-visible outline for HgCards and HgTextFields needs to go around an outer focus-host element
        instead of the focus-target. */
     @supports selector(:has(*)) {

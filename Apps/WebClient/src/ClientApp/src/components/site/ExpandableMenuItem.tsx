@@ -32,7 +32,7 @@ export function ExpandableMenuItem({ label, icon, testID, children }: Props) {
                 accessibilityRole="menuitem"
                 aria-expanded={open}
                 onPress={() => setOpen(!open)}
-                className="flex-row items-center px-4 py-3 active:bg-surface-hover"
+                className="hg-focus-inset flex-row items-center px-4 py-3 active:bg-surface-hover"
             >
                 <Icon
                     name={icon}
