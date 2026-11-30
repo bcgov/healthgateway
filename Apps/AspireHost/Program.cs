@@ -83,9 +83,12 @@ AddApp("Medication", "../Medication/src/Medication.csproj");
 AddApp("Laboratory", "../Laboratory/src/Laboratory.csproj");
 AddApp("Encounter", "../Encounter/src/Encounter.csproj");
 AddApp("ClinicalDocument", "../ClinicalDocument/src/ClinicalDocument.csproj");
-AddApp("JobScheduler", "../JobScheduler/src/JobScheduler.csproj");
 IResourceBuilder<DotnetProjectResource> webClient = AddApp("WebClient", "../WebClient/src/WebClient.csproj");
-AddApp("Admin", "../Admin/Server/Admin.Server.csproj");
+
+// Started from the dashboard (Start) when needed, so a run that doesn't need background jobs or the admin portal
+// starts neither.
+AddApp("JobScheduler", "../JobScheduler/src/JobScheduler.csproj").WithExplicitStart();
+AddApp("Admin", "../Admin/Server/Admin.Server.csproj").WithExplicitStart();
 
 // Metro, the Expo dev server for the ClientApp (npm run dev = expo start --port 5002). The simulator's dev build and the
 // web app (http://localhost:5002) load from it, so each start serves the latest code and app.config.ts, with hot reload.

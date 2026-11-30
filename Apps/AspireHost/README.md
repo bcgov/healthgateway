@@ -18,8 +18,9 @@ Aspire AppHost that orchestrates the full local Health Gateway development envir
   ClinicalDocument, JobScheduler, WebClient (SpaProxy launches the Vite dev server),
   and Admin (Blazor WASM portal). Each app keeps the port from its own launch profile
   (GatewayApi 3000, WebClient 3025, JobScheduler 5005, Admin 5027, etc.), so existing
-  inter-service URLs work unchanged. Drug data loads via JobScheduler's recurring
-  Hangfire jobs.
+  inter-service URLs work unchanged. JobScheduler and Admin don't start on their own:
+  press Start on them in the dashboard when you need them. Drug data loads via
+  JobScheduler's recurring Hangfire jobs, so start JobScheduler on a fresh database.
 - **ClientApp** — Metro, the Expo dev server (`npm run dev`, port 5002), started straight
   away so WebClient's SpaProxy doesn't start its own. The web app (http://localhost:5002)
   and the iOS/Android dev builds load from it, with hot reload; its log is the resource's
