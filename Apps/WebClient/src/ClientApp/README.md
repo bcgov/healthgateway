@@ -17,7 +17,7 @@ npm run ios        # prebuilds ./ios (git-ignored), installs pods, builds and la
 npm run android    # same for ./android and an emulator
 ```
 
-Native builds choose their environment at run time. Development builds offer every environment and start on Local (the services on this computer, e.g. the Aspire host: `http://localhost:3025`; set `EXPO_PUBLIC_LOCAL_CONFIG_URL` for a phone on Wi-Fi). On Android, Local needs the emulator's localhost forwarded to this computer: see [Android port forwarding](#android-port-forwarding). Release builds offer what the released build allows; see [Environments in release builds](#environments-in-release-builds). The Security page's Environment section switches it, after a confirmation, and shows only when more than one environment is offered.
+Native builds choose their environment at run time. Development builds offer every environment and start on Local (the services on this computer, e.g. the Aspire host: `http://localhost:3025`; set `EXPO_PUBLIC_LOCAL_BASE_URL`, e.g. `http://192.168.1.20:3025`, for a phone on Wi-Fi). On Android, Local needs the emulator's localhost forwarded to this computer: see [Android port forwarding](#android-port-forwarding). Release builds offer what the released build allows; see [Environments in release builds](#environments-in-release-builds). The Security page's Environment section switches it, after a confirmation, and shows only when more than one environment is offered.
 
 `npm run [ios/android] -- --device` lets you pick a specific simulator or physical device. iOS needs a free Apple developer signing identity in Xcode. Expo Go is **not** supported: the native OIDC redirect uses the custom `healthgateway://` scheme, which needs a real build.
 
@@ -37,7 +37,7 @@ A choice from the selector stands while it's offered; a build that is released f
 
 #### Trying it on a simulator
 
-A local release build, pointed at Development's gateway, whose released build you can move. A Custom pipeline build works the same way, with `EXPO_PUBLIC_ENVIRONMENTS_URL` set in its build.
+A local release build, pointed at Development's gateway, whose released build you can move. A Custom pipeline build works the same way, with `EXPO_PUBLIC_ENVIRONMENTS_BASE_URL` set in its build.
 
 1. Set Development's released build below the number you'll build with, and check it (the answer is cached for up to 60 seconds):
 
@@ -50,11 +50,11 @@ A local release build, pointed at Development's gateway, whose released build yo
 
     ```bash
     BUILD_NUMBER=1000 \
-    EXPO_PUBLIC_ENVIRONMENTS_URL=https://hg.dev.api.gov.bc.ca/api/mobileservice/environment \
+    EXPO_PUBLIC_ENVIRONMENTS_BASE_URL=https://hg.dev.api.gov.bc.ca \
     npm run ios:release
     ```
 
-    It asks which simulator or device to use (`npm run ios:release -- "iPhone 18 Pro Max"` names one). It needs no Metro (a release build carries its code) and installs as `hg.local`, replacing the dev build. Without `BUILD_NUMBER` a local build is build 0 (`version.json`), and without `EXPO_PUBLIC_ENVIRONMENTS_URL` it asks Production's gateway.
+    It asks which simulator or device to use (`npm run ios:release -- "iPhone 18 Pro Max"` names one). It needs no Metro (a release build carries its code) and installs as `hg.local`, replacing the dev build. Without `BUILD_NUMBER` a local build is build 0 (`version.json`), and without `EXPO_PUBLIC_ENVIRONMENTS_BASE_URL` it asks Production's gateway.
 
 3. Change Development's `RELEASED_BUILD` and relaunch the app, a minute after each change:
 
@@ -64,7 +64,7 @@ A local release build, pointed at Development's gateway, whose released build yo
     | `1000` (build 1000 is released)          | Production only, no Environment section; it resets itself first, as it moves from Test to Production |
     | unset (`oc … set env … RELEASED_BUILD-`) | Production only                                                                                      |
 
-    An environment whose `/configuration` can't load (Test, until it serves `WebClient.Mobile`) lands on the error page, whose **Change Environment** lists the same environments.
+    An environment whose configuration can't load (Test, until it serves `WebClient.Mobile`) lands on the error page, whose **Change Environment** lists the same environments.
 
 4. Afterwards, put the dev build back: **MobileBuild** in Aspire, or `npm run ios`. Set Development's `RELEASED_BUILD` back to what it was, or unset it.
 
@@ -90,7 +90,7 @@ The Maestro end-to-end runs (`npm run e2e:*`, below) start their own Metro on 50
 
 ### Android port forwarding
 
-The Local environment's URLs all use `localhost`: the configuration (`http://localhost:3025/configuration`) and the service endpoints it lists (`serviceEndpoints`, e.g. GatewayApi on `http://localhost:3000/`). On an Android emulator, or a phone on USB, `localhost` is the device itself, so each of those ports is forwarded to this computer with `adb reverse`. Without the forwards, Local fails to load its configuration or, once logged in, every call fails (e.g. "Error retrieving user information"). The iOS simulator shares this computer's `localhost` and needs nothing.
+The Local environment's URLs all use `localhost`: the configuration (`http://localhost:3025/api/mobileservice/configuration`, the WebClient, as there is no Kong locally) and the service endpoints it lists (`serviceEndpoints`, e.g. GatewayApi on `http://localhost:3000/`). On an Android emulator, or a phone on USB, `localhost` is the device itself, so each of those ports is forwarded to this computer with `adb reverse`. Without the forwards, Local fails to load its configuration or, once logged in, every call fails (e.g. "Error retrieving user information"). The iOS simulator shares this computer's `localhost` and needs nothing.
 
 **MobileApp** and **MobileBuild** (and `node scripts/mobile-dev.js open|build`) set these up each time they open the app: Metro (5002), the configuration (3025), and the port of each `serviceEndpoints` URL on `localhost`, once each, read from the running WebClient's configuration. Endpoints on other hosts (e.g. `https://hg.dev.api.gov.bc.ca/...`) need no forward.
 
@@ -98,9 +98,9 @@ When you start the emulator and the app yourself (`npm run android`, Android Stu
 
 ```sh
 adb reverse tcp:5002 tcp:5002   # Metro
-adb reverse tcp:3025 tcp:3025   # WebClient: /configuration
+adb reverse tcp:3025 tcp:3025   # WebClient: the configuration
 # each localhost service endpoint in the configuration, once per port
-for port in $(curl -s http://localhost:3025/configuration | node -e '
+for port in $(curl -s http://localhost:3025/api/mobileservice/configuration | node -e '
     const endpoints = Object.values(JSON.parse(require("fs").readFileSync(0, "utf8")).serviceEndpoints ?? {});
     const ports = endpoints.map((e) => new URL(e)).filter((u) => ["localhost", "127.0.0.1"].includes(u.hostname)).map((u) => u.port);
     console.log([...new Set(ports)].join(" "));
@@ -149,7 +149,7 @@ npm run android:release
 
 ## Configuration
 
-Runtime configuration is fetched from the Health Gateway `/configuration` endpoint on every platform. Native uses the selected environment's URL (`src/config/environments.ts`). Web uses `EXPO_PUBLIC_WEB_CLIENT_BASE_URI` + `configuration`, as the web client does: `.env.development` sets it to `http://localhost:3025/` for local runs, and without it the app asks the server that hosted it. `app.config.ts` reads `APP_ENV` at build time for the native app name and bundle ID / package: unset or `local` gives a local build ("HG Local", `hg.local`); `dev`, `test` or `prod` gives the store identity ("Health Gateway", `ca.bc.gov.myhealth`, the listings taken over from the old apps). There's one store build for every environment, so the pipelines set `APP_ENV=prod`. After changing it, run `npm run native:prebuild -- --clean` so `ios/` and `android/` pick up the new ID.
+Runtime configuration is fetched from Health Gateway on every platform. Native asks the selected environment's API gateway (Kong), `<apiBaseUrl>/api/mobileservice/configuration` (`src/config/environments.ts`): `https://hg.api.gov.bc.ca`, `https://hg.test.api.gov.bc.ca`, `https://hg.dev.api.gov.bc.ca`, or `http://localhost:3025` for Local, where the WebClient answers the same path itself. Kong routes that path to the WebClient's `ConfigurationController` (`Tools/Kong/mobileservice.tmpl`), which gives the same answer as its `/configuration`. Its `serviceEndpoints` are absolute addresses, as the web client needs them. A saved offline copy is kept per configuration address, and copies under an address no environment uses are removed after a load. Web uses `EXPO_PUBLIC_WEB_CLIENT_BASE_URI` + `configuration`, as the web client does: `.env.development` sets it to `http://localhost:3025/` for local runs, and without it the app asks the server that hosted it. `app.config.ts` reads `APP_ENV` at build time for the native app name and bundle ID / package: unset or `local` gives a local build ("HG Local", `hg.local`); `dev`, `test` or `prod` gives the store identity ("Health Gateway", `ca.bc.gov.myhealth`, the listings taken over from the old apps). There's one store build for every environment, so the pipelines set `APP_ENV=prod`. After changing it, run `npm run native:prebuild -- --clean` so `ios/` and `android/` pick up the new ID.
 
 ## Keycloak prerequisites (team-owned, dev realm `health-gateway-gold`, client `hg`)
 
@@ -165,7 +165,7 @@ The dev server runs on port **5002** because `http://localhost:5002` is already 
 
 - Web: `keycloak-js` (same as the existing web client), PKCE S256. Tokens live only in memory, as in the old Vue app, so every page load runs `check-sso` again. It first tries a hidden iframe (`public/silent-check-sso.html`). When the browser blocks third-party cookies (Safari, Firefox strict, Brave) the iframe cannot see Keycloak's session, and keycloak-js falls back to a full-page `prompt=none` redirect that returns to the same page. That fallback runs only when this browser was signed in at its last load (a non-secret `hg.auth.hadSession` flag in `localStorage`, cleared at sign-out), so anonymous visitors never leave the site on load; a tab that just redirected does not redirect again, so it cannot loop. Callbacks are `/loginCallback` and `/logoutComplete`.
 - Native: `expo-auth-session` PKCE S256 with an **ephemeral** auth session (`preferEphemeralSession: true`), so iOS shows no "wants to use … to sign in" sheet and no cookies are shared with Safari. Tokens live in `expo-secure-store`. Logout posts the refresh token to Keycloak's end-session endpoint; no browser is opened.
-- The identity-provider list, feature toggles and service endpoints all come from `/configuration`.
+- The identity-provider list, feature toggles and service endpoints all come from the configuration.
 
 ## Analytics (Snowplow)
 

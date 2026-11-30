@@ -43,11 +43,13 @@ namespace HealthGateway.WebClient.Server.Controllers
         }
 
         /// <summary>
-        /// Returns the external Health Gateway configuration.
+        /// Returns the external Health Gateway configuration: the web client's at <c>/Configuration</c>, and the mobile
+        /// app's through Kong at <c>/api/mobileservice/configuration</c>.
         /// </summary>
         /// <param name="ct"><see cref="CancellationToken"/> to manage the async request.</param>
         /// <returns>The Health Gateway WebClient Configuration.</returns>
         [HttpGet]
+        [HttpGet("~/api/mobileservice/configuration")]
         public async Task<ExternalConfiguration> Index(CancellationToken ct)
         {
             ExternalConfiguration config = await this.configurationService.GetConfigurationAsync(ct);

@@ -13,7 +13,7 @@
 // running), separated by spaces, e.g. "-gpu swiftshader_indirect" where Chrome can't draw with the computer's GPU (the
 // login page stays blank). The emulator's own Graphics Acceleration setting is not kept between starts.
 // Android: the SDK comes from ANDROID_HOME (or ANDROID_SDK_ROOT), else its default place; building needs JAVA_HOME.
-// `adb reverse` makes the computer's localhost the emulator's for Metro, the WebClient's /configuration, and each
+// `adb reverse` makes the computer's localhost the emulator's for Metro, the WebClient's configuration, and each
 // localhost service endpoint that configuration lists, so the app's Local environment works unchanged; it needs the
 // WebClient running. iOS: Xcode and its simulators (which share the computer's localhost).
 const { execFileSync, spawn, spawnSync } = require("child_process");
@@ -23,8 +23,8 @@ const path = require("path");
 
 const appDir = path.join(__dirname, "..");
 const METRO_PORT = 5002;
-// the Local environment's configuration (src/config/environments.ts), served by the .NET WebClient
-const CONFIG_URL = "http://localhost:3025/configuration";
+// the Local environment's configuration (src/config/environments.ts), from the WebClient as there is no Kong locally
+const CONFIG_URL = "http://localhost:3025/api/mobileservice/configuration";
 const APP_ID = "hg.local"; // the dev build's Android package and iOS bundle ID
 // The dev app's own link: open the app on this Metro (Android: adb reverse makes the computer's localhost the emulator's)
 const DEV_APP_URL = `exp+hgui://expo-development-client/?url=${encodeURIComponent(`http://localhost:${METRO_PORT}`)}`;

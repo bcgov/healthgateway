@@ -112,8 +112,8 @@ string mobileEmulatorArgs = builder.Configuration["HG_MOBILE_EMULATOR_ARGS"] ?? 
 // An emulator or simulator the script starts is shut down when this host exits (Aspire stops).
 string aspirePid = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
 
-// MobileApp opens the installed dev app on Metro; it waits for WebClient, whose /configuration the app reads first. On
-// Android it also forwards (adb reverse) the emulator's localhost ports for Metro, /configuration and each localhost
+// MobileApp opens the installed dev app on Metro; it waits for WebClient, whose configuration the app reads first. On
+// Android it also forwards (adb reverse) the emulator's localhost ports for Metro, the configuration and each localhost
 // service endpoint that configuration lists, so the Local environment's localhost URLs reach this computer.
 builder.AddExecutable("MobileApp", "node", "../WebClient/src/ClientApp", "scripts/mobile-dev.js", "open")
     .WithEnvironment("HG_MOBILE_PLATFORM", mobilePlatform)

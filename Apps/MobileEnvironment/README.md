@@ -32,7 +32,7 @@ build, Helm deploy or code change. Gold and GoldDR are kept in sync so a failove
 | `azure/build.yaml` | Builds the image and pushes it to Docker Hub (public) as `healthopenshift/mobileenvironment:1.0.0.<n>` |
 | `k8s/base/` | Deployment (3 replicas), service and pod disruption budget (at least 1 pod always available) |
 | `k8s/overlays/{dev,test,prod}/` | For each environment: the namespace, the name prefix (`<env>-mobileenvironment-deployment`, `<env>-mobileenvironment-svc`, the name Kong points at, and `<env>-mobileenvironment-pdb`) and the image tag (the build number) |
-| `../../Tools/Kong/environment.tmpl` | The public Kong route to the service |
+| `../../Tools/Kong/mobileservice.tmpl` | The public Kong route to the service, beside the mobile app's routes to the WebClient |
 
 The pods are labelled `role: api`, so the Helm release's existing `<release>-aps-netpol` lets Kong reach them. There's
 no OpenShift route: the app is reached only through Kong.
@@ -78,7 +78,7 @@ oc get pdb dev-mobileenvironment-pdb         # MIN AVAILABLE 1 (test-, prod- in 
 
 ### 3. Publish the Kong route
 
-The route is in `Tools/Kong/environment.tmpl`. If the Kong configuration hasn't been published since it was added, run
+The route is in `Tools/Kong/mobileservice.tmpl`. If the Kong configuration hasn't been published since it was added, run
 the `HG - Publish Kong` release for the environment. Then:
 
 ```bash
@@ -127,7 +127,7 @@ curl -s localhost:8080/api/mobileservice/environment    # in another terminal
   `oc set env` survives every apply. If it were in a manifest, every apply would put the committed value back.
 - If the value is ever lost, for example because the deployment was deleted and recreated, the endpoint returns `null`
   (Production only) until it's set again.
-- The Kong route lives in `Tools/Kong/environment.tmpl`. Change it there and publish. A change made only in the API
+- The Kong route lives in `Tools/Kong/mobileservice.tmpl`. Change it there and publish. A change made only in the API
   Services Portal is overwritten by the next publish.
 
 ## Other tasks
