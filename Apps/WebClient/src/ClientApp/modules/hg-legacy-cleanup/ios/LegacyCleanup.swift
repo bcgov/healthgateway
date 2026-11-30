@@ -5,7 +5,7 @@ import os
 
 /**
  * The store app has the ID of the old Health Gateway app (myhealthBC-iOS), so an update keeps everything the old app
- * saved, and its Keychain items outlive even an uninstall. Two jobs, both before JavaScript starts (legacy.md):
+ * saved, and its Keychain items outlive even an uninstall. Two jobs, both before JavaScript starts:
  *
  * 1. The fresh-install guard. Uninstalling removes UserDefaults but not the Keychain, so a missing `hg.installed` means a
  *    new install: every Keychain item the app can reach is deleted, the old app's and a stored login or app lock from an

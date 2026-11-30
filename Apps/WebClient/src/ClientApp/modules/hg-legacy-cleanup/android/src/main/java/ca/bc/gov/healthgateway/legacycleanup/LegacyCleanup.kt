@@ -27,7 +27,7 @@ private val PREFS_SUFFIXES = listOf(".xml$PREFS_BACKUP_SUFFIX", ".xml")
 
 /**
  * The store app has the ID of the old Health Gateway app (myhealthBC-android), so an update keeps everything the old app
- * saved: its copy of the user's records, its login and protective word, and its analytics queue (legacy.md). They are
+ * saved: its copy of the user's records, its login and protective word, and its analytics queue. They are
  * removed by name at the first launch of an install, and at each later one until a run removes them all. Android needs no
  * fresh-install guard: uninstalling deletes the app's data and its Keystore keys, and the old app allowed no backups.
  */

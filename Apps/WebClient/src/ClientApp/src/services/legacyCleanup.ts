@@ -25,7 +25,7 @@ function logGroups(
 }
 
 /**
- * Logs what this launch's cleanup of the old Health Gateway apps' data did (`modules/hg-legacy-cleanup`, legacy.md).
+ * Logs what this launch's cleanup of the old Health Gateway apps' data did (`modules/hg-legacy-cleanup`).
  * The cleanup itself runs in native code before JavaScript starts. Nothing to log on web, in a dev client built before
  * the module was added, or once an earlier launch has finished the job.
  */

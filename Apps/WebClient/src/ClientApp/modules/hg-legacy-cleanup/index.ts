@@ -9,7 +9,7 @@ export interface LegacyCleanupGroup {
 }
 
 /**
- * Removes what the old Health Gateway apps (myhealthBC) left on the device: see `legacy.md`, `ios/LegacyCleanup.swift`
+ * Removes what the old Health Gateway apps (myhealthBC) left on the device: see `ios/LegacyCleanup.swift`
  * and the Android `LegacyCleanup.kt`. The first launch of an install runs it in native code, before JavaScript starts.
  * Null where it is not built in.
  */

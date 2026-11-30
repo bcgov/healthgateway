@@ -27,7 +27,7 @@ export async function resetApp(leavePage: () => void): Promise<void> {
     await useAppLockStore.getState().reset();
     // sign-out clears the exported files, but it is skipped when the app never started
     await clearSavedFiles();
-    // what the old Health Gateway apps left, where the launch's cleanup could not delete it (legacy.md)
+    // what the old Health Gateway apps left, where the launch's cleanup could not delete it
     await removeLegacyData();
     try {
         await AsyncStorage.clear();
