@@ -56,6 +56,7 @@ export function HgTabs({
                         key={tab.value}
                         type="button"
                         role="tab"
+                        className="hg-focus-inset"
                         id={tab.nativeID ?? `${id}-tab-${tab.value}`}
                         data-testid={tab.testID}
                         aria-selected={selected}

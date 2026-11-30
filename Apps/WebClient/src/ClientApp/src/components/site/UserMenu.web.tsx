@@ -43,7 +43,7 @@ export function UserMenu({
                     testID="profileBtn"
                     accessibilityRole="menuitem"
                     onPress={onProfile}
-                    className="flex-row items-center px-4 py-3 active:bg-surface-hover"
+                    className="hg-focus-inset flex-row items-center px-4 py-3 active:bg-surface-hover"
                 >
                     <Icon
                         name="user"
@@ -60,7 +60,7 @@ export function UserMenu({
                 testID="logoutBtn"
                 accessibilityRole="menuitem"
                 onPress={onLogout}
-                className="flex-row items-center px-4 py-3 active:bg-surface-hover"
+                className="hg-focus-inset flex-row items-center px-4 py-3 active:bg-surface-hover"
             >
                 <Icon
                     name="right-from-bracket"
