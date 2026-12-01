@@ -5,6 +5,7 @@ import {
     type ParamListBase,
 } from "expo-router/react-navigation";
 
+import { useScreenStatusBarStyle } from "@/components/site/screenStatusBarStyle";
 import { useNativeStackOptions } from "@/components/site/useNativeStackOptions";
 import { useThemeColors } from "@/hooks/useTheme";
 
@@ -57,11 +58,14 @@ function pruneRootStack(navigation: NavigationProp<ParamListBase>) {
  */
 export function RootNavigator() {
     const colors = useThemeColors();
+    const statusBarStyle = useScreenStatusBarStyle();
     // the groups draw their own navigation bars; Page Not Found is a page of its own here
     const notFoundOptions = useNativeStackOptions();
     return (
         <Stack
             screenOptions={{
+                // iOS: these screens are the ones asked for the status bar (`useScreenStatusBarStyle`)
+                statusBarStyle,
                 headerShown: false,
                 animation: "none",
                 gestureEnabled: false,
