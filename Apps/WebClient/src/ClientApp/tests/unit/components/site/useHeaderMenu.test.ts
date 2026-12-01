@@ -44,10 +44,14 @@ const keys = (menu: HeaderMenu) =>
 
 const entry = (menu: HeaderMenu, key: string): HeaderMenuEntry => {
     for (const e of menu.sections.flat()) {
-        if (e.key === key) return e;
+        if (e.key === key) {
+            return e;
+        }
         if (e.type === "submenu") {
             const inner = e.items.find((i) => i.key === key);
-            if (inner) return inner;
+            if (inner) {
+                return inner;
+            }
         }
     }
     throw new Error(`no ${key}`);

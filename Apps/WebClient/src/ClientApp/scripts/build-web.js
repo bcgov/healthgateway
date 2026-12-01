@@ -30,8 +30,11 @@ function buildEnv(env) {
 function removeUnservedFiles(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const file = path.join(dir, entry.name);
-        if (entry.isDirectory()) removeUnservedFiles(file);
-        else if (/\.(map|ttf)$/i.test(entry.name)) fs.rmSync(file);
+        if (entry.isDirectory()) {
+            removeUnservedFiles(file);
+        } else if (/\.(map|ttf)$/i.test(entry.name)) {
+            fs.rmSync(file);
+        }
     }
 }
 
@@ -50,10 +53,14 @@ function main() {
         ],
         { cwd: appRoot, env: buildEnv(process.env), stdio: "inherit" }
     );
-    if (result.status !== 0) process.exit(result.status ?? 1);
+    if (result.status !== 0) {
+        process.exit(result.status ?? 1);
+    }
     removeUnservedFiles(outDir);
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+    main();
+}
 
 module.exports = { buildEnv, removeUnservedFiles };

@@ -26,7 +26,9 @@ export function usePageRefresh(handler: RefreshHandler | undefined) {
     });
     const enabled = handler !== undefined;
     useEffect(() => {
-        if (!enabled) return;
+        if (!enabled) {
+            return;
+        }
         register(async () => latest.current?.());
         return () => register(undefined);
     }, [enabled, register]);
@@ -41,7 +43,9 @@ export const PageRetrievingContext = createContext<(active: boolean) => void>(
 export function usePageRetrieving(active: boolean) {
     const setRetrieving = useContext(PageRetrievingContext);
     useEffect(() => {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         setRetrieving(true);
         return () => setRetrieving(false);
     }, [active, setRetrieving]);

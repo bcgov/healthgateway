@@ -42,7 +42,9 @@ function toAction(entry: HeaderMenuAction): NativeStackHeaderItemMenuAction {
 function toMenuItem(
     entry: HeaderMenuEntry
 ): NativeStackHeaderItemMenuAction | NativeStackHeaderItemMenuSubmenu {
-    if (entry.type === "action") return toAction(entry);
+    if (entry.type === "action") {
+        return toAction(entry);
+    }
     // one choice at a time: UIKit shows the chosen one under the submenu's name
     return {
         type: "submenu",
@@ -142,7 +144,7 @@ export function useNativeHeaderItems({
     const covered = !overApp && (locked || updateRequired);
 
     const items: NativeStackHeaderItem[] = [];
-    if (bell)
+    if (bell) {
         items.push({
             type: "button",
             label: "Notifications",
@@ -152,7 +154,8 @@ export function useNativeHeaderItems({
             badge: bell.count > 0 ? { value: bell.count } : undefined,
             onPress: bell.onPress,
         });
-    if (refresh)
+    }
+    if (refresh) {
         items.push({
             type: "button",
             label: "Refresh",
@@ -162,6 +165,7 @@ export function useNativeHeaderItems({
             disabled: refresh.disabled,
             onPress: refresh.onPress,
         });
+    }
     items.push({
         type: "menu",
         // signed in or out, only its gear (owner, 2026-11-16: the initials are web's), named by its accessibility label

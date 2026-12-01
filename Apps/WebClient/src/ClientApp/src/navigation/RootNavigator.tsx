@@ -32,7 +32,9 @@ export function keepsScreenBeneath(
     routes: readonly RootRoute[],
     index: number
 ): boolean {
-    if (index === 0) return false;
+    if (index === 0) {
+        return false;
+    }
     const top = routes[index]?.name;
     return top === LOGIN_SHEET || top === SETTINGS;
 }
@@ -40,10 +42,16 @@ export function keepsScreenBeneath(
 /** On each focus: drops the screens beneath the top one unless `keepsScreenBeneath` says to keep them. */
 function pruneRootStack(navigation: NavigationProp<ParamListBase>) {
     const state = navigation.getState();
-    if (state.routes.length < 2) return;
-    if (keepsScreenBeneath(state.routes, state.index)) return;
+    if (state.routes.length < 2) {
+        return;
+    }
+    if (keepsScreenBeneath(state.routes, state.index)) {
+        return;
+    }
     const top = state.routes[state.index];
-    if (!top) return;
+    if (!top) {
+        return;
+    }
     // same key: the top screen stays mounted; only the ones beneath go
     navigation.dispatch(
         CommonActions.reset({ ...state, index: 0, routes: [top] })

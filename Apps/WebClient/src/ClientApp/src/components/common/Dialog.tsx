@@ -220,7 +220,7 @@ export function Dialog({
             </KeyboardAvoidingView>
         </>
     );
-    if (inline)
+    if (inline) {
         return visible ? (
             <View
                 className="absolute inset-0"
@@ -230,6 +230,7 @@ export function Dialog({
                 {content}
             </View>
         ) : null;
+    }
     return (
         <AppModal
             // iOS: a modal supports portrait only unless told otherwise, which would rotate a landscape screen

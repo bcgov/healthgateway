@@ -24,7 +24,9 @@ export const isProduction = (host: string) =>
 /** Native (stated deviation): the environment's name, and nothing on Production. */
 function NativeEnvironmentBanner() {
     const { banner } = useEnvironmentStore(selectEnvironment);
-    if (!banner) return null;
+    if (!banner) {
+        return null;
+    }
     return (
         <View className="bg-accent items-center py-0.5 px-2 min-h-[6px]">
             <AppText
@@ -43,7 +45,9 @@ function NativeEnvironmentBanner() {
 function WebDevBanner() {
     const { isMobile } = useBreakpoint();
     const host = globalThis.location.hostname.toLocaleUpperCase();
-    if (isProduction(host)) return null;
+    if (isProduction(host)) {
+        return null;
+    }
     return (
         <View className="bg-accent items-center py-0.5 px-2 min-h-[6px]">
             <AppText

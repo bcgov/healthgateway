@@ -9,10 +9,18 @@ import { useBreakpoint } from "./useBreakpoint";
  */
 export function useColumns() {
     const { width } = useBreakpoint();
-    if (width >= 1920) return 4;
-    if (width >= 1280) return 3;
-    if (width >= 960) return 2;
-    if (Platform.OS !== "web" && width >= 600) return 2;
+    if (width >= 1920) {
+        return 4;
+    }
+    if (width >= 1280) {
+        return 3;
+    }
+    if (width >= 960) {
+        return 2;
+    }
+    if (Platform.OS !== "web" && width >= 600) {
+        return 2;
+    }
     return 1;
 }
 

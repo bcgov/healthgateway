@@ -30,8 +30,9 @@ export function ReportFormatMenu({
     onPick,
     children,
 }: Props) {
-    if (Platform.OS !== "web")
+    if (Platform.OS !== "web") {
         return <>{children(() => onPick(ReportFormatType.PDF), false)}</>;
+    }
     return (
         <HgMenu
             testID={testID}

@@ -40,9 +40,11 @@ export const useDependentStore = create<DependentState>((set, get) => {
         });
         const errors = useErrorStore.getState();
         if (resultError?.statusCode === 429) {
-            if (errorType === ErrorType.Retrieve)
+            if (errorType === ErrorType.Retrieve) {
                 errors.setTooManyRequestsWarning("page");
-            else errors.setTooManyRequestsError("page");
+            } else {
+                errors.setTooManyRequestsError("page");
+            }
         } else {
             errors.addError(
                 errorType,
@@ -59,8 +61,9 @@ export const useDependentStore = create<DependentState>((set, get) => {
         error: undefined,
         retrieveDependents: async (hdid, bypassCache) => {
             // forced after a change, so an answer already on its way may be too old: wait it out, then ask again
-            if (bypassCache)
+            if (bypassCache) {
                 await inProgress.running(hdid)?.catch(() => undefined);
+            }
             if (get().status === LoadStatus.LOADED && !bypassCache) {
                 logger.debug("Dependents found stored, not querying!");
                 return;

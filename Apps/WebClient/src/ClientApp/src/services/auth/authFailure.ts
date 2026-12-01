@@ -12,8 +12,12 @@ const NO_ANSWER =
 
 export function classifyAuthFailure(error: unknown): AuthFailure {
     const { code } = (error ?? {}) as { code?: unknown };
-    if (code === "invalid_grant") return "refused";
-    if (code !== undefined) return "unexpected";
+    if (code === "invalid_grant") {
+        return "refused";
+    }
+    if (code !== undefined) {
+        return "unexpected";
+    }
     return error instanceof TypeError && NO_ANSWER.test(error.message)
         ? "connection"
         : "unexpected";

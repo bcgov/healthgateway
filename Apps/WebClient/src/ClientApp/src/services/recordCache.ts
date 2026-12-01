@@ -22,7 +22,9 @@ interface CopyHeader {
 
 const splitCopy = (text: string) => {
     const end = text.indexOf("\n");
-    if (end < 0) return undefined;
+    if (end < 0) {
+        return undefined;
+    }
     try {
         const header = JSON.parse(text.slice(0, end)) as CopyHeader;
         return header.version === VERSION
@@ -76,11 +78,15 @@ function cacheFolder(): Promise<Directory> {
             if (
                 !(entry instanceof fs.File) ||
                 !entry.name.startsWith(FILE_PREFIX)
-            )
+            ) {
                 continue;
+            }
             try {
-                if (new fs.File(folder, entry.name).exists) entry.delete();
-                else await entry.move(folder);
+                if (new fs.File(folder, entry.name).exists) {
+                    entry.delete();
+                } else {
+                    await entry.move(folder);
+                }
             } catch (error) {
                 logger.warn(
                     `Could not move a record cache file: ${describeError(error)}`
@@ -125,12 +131,18 @@ export const recordCache = {
                 JSON.stringify({ version: VERSION, savedAt: now, hdid, data })
             );
             const file = await cacheFile(hdid);
-            if (removalsAtStart !== removals) return false;
-            if (!file.exists) file.create();
+            if (removalsAtStart !== removals) {
+                return false;
+            }
+            if (!file.exists) {
+                file.create();
+            }
             const header: CopyHeader = { version: VERSION };
             await file.write(`${JSON.stringify(header)}\n${encrypted}`);
             if (removalsAtStart !== removals) {
-                if (file.exists) file.delete();
+                if (file.exists) {
+                    file.delete();
+                }
                 return false;
             }
             return true;
@@ -148,17 +160,24 @@ export const recordCache = {
     ): Promise<RecordSnapshot<D> | typeof COPY_DECLINED | undefined> {
         try {
             const file = await cacheFile(hdid);
-            if (!file.exists) return undefined;
+            if (!file.exists) {
+                return undefined;
+            }
             const copy = splitCopy(await file.text());
-            if (!copy) return undefined;
+            if (!copy) {
+                return undefined;
+            }
             const snapshot = JSON.parse(
                 await vault.decrypt(copy.sealed)
             ) as RecordSnapshot<D>;
-            if (snapshot.version !== VERSION || snapshot.hdid !== hdid)
+            if (snapshot.version !== VERSION || snapshot.hdid !== hdid) {
                 return undefined;
+            }
             return snapshot;
         } catch (error) {
-            if (isVaultCancelled(error)) return COPY_DECLINED;
+            if (isVaultCancelled(error)) {
+                return COPY_DECLINED;
+            }
             logger.warn(
                 `Could not read the record cache: ${describeError(error)}`
             );
@@ -172,8 +191,11 @@ export const recordCache = {
      */
     async removeOutdated(): Promise<void> {
         try {
-            for (const file of await cacheFiles())
-                if (!splitCopy(await file.text())) file.delete();
+            for (const file of await cacheFiles()) {
+                if (!splitCopy(await file.text())) {
+                    file.delete();
+                }
+            }
         } catch (error) {
             logger.warn(
                 `Could not tidy the record cache: ${describeError(error)}`
@@ -186,7 +208,9 @@ export const recordCache = {
         removals += 1;
         try {
             const file = await cacheFile(hdid);
-            if (file.exists) file.delete();
+            if (file.exists) {
+                file.delete();
+            }
         } catch (error) {
             logger.warn(
                 `Could not delete the record cache: ${describeError(error)}`
@@ -198,7 +222,9 @@ export const recordCache = {
     async remove(): Promise<void> {
         removals += 1;
         try {
-            for (const file of await cacheFiles()) file.delete();
+            for (const file of await cacheFiles()) {
+                file.delete();
+            }
         } catch (error) {
             logger.warn(
                 `Could not delete the record cache: ${describeError(error)}`

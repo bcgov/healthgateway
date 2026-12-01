@@ -96,8 +96,9 @@ describe("ImmunizationEntry (ImmunizationTimelineComponent.vue port, ui/timeline
             "immunizationAgentNameTitle",
             "immunizationProviderTitle",
             "immunizationLotTitle",
-        ])
+        ]) {
             expect(screen.getByTestId(id)).toBeTruthy();
+        }
         expect(textOf(screen.getByTestId("immunizationLotTitle"))).toBe(
             "Lot Number: L1"
         );
@@ -124,8 +125,9 @@ describe("ImmunizationEntry (ImmunizationTimelineComponent.vue port, ui/timeline
             "immunizationProviderTitle",
             "immunizationLotTitle",
             "forecastDisplayName",
-        ])
+        ]) {
             expect(screen.queryByTestId(id)).toBeNull();
+        }
         expect(screen.queryByText("Forecast")).toBeNull();
     });
 

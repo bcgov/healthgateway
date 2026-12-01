@@ -54,19 +54,28 @@ export function dependentFieldError(
         case "lastName":
             return value ? undefined : "Last name is required.";
         case "dateOfBirth": {
-            if (value.length < 10) return "Invalid date.";
+            if (value.length < 10) {
+                return "Invalid date.";
+            }
             const date = fromIsoDate(value);
-            if (date < today().minus({ years: maxDependentAge }))
+            if (date < today().minus({ years: maxDependentAge })) {
                 return `Dependent must be under the age of ${maxDependentAge}.`;
-            if (date > today()) return "Invalid Date.";
+            }
+            if (date > today()) {
+                return "Invalid Date.";
+            }
             return undefined;
         }
         case "PHN":
-            if (value.length < 12) return "Valid PHN is required.";
-            if (!validatePhn(value))
+            if (value.length < 12) {
+                return "Valid PHN is required.";
+            }
+            if (!validatePhn(value)) {
                 return "Personal Health Number must be valid.";
-            if (existingPhns.includes(value.replaceAll(/\s/g, "")))
+            }
+            if (existingPhns.includes(value.replaceAll(/\s/g, ""))) {
                 return "This dependent has already been added.";
+            }
             return undefined;
     }
 }
@@ -141,7 +150,9 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
             hideDialog();
             onSubmit();
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             const resultError =
                 error instanceof ResultError ? error : undefined;
             if (resultError?.statusCode === 429) {

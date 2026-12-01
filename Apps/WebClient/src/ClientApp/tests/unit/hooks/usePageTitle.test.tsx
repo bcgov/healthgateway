@@ -29,7 +29,9 @@ describe("usePageTitle", () => {
     });
 
     it("web: the document title carries the site name, and a change of page is announced but the first load is not", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const polite = () => textOf(screen.getByTestId("announcer-polite"));
         await render(
             <>
@@ -56,7 +58,9 @@ describe("usePageTitle", () => {
     });
 
     it("native: nothing to do", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         await render(<Titled title="Home" />);
         expect(true).toBe(true);
     });

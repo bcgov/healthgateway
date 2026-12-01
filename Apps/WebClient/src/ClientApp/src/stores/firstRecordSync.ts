@@ -149,11 +149,14 @@ const isComplete = (state: { status?: LoadStatus } | undefined) =>
 
 /** Due: no refresh that finished, or one past its lifetime (`datasetLifetimeMs`), and not one that failed moments ago. */
 const isDue = (key: string, name: string) => {
-    if (isDatasetCleared(key)) return false;
+    if (isDatasetCleared(key)) {
+        return false;
+    }
     const now = Date.now();
     const refreshedAt = datasetRefreshedAt(key);
-    if (refreshedAt !== undefined && !isDatasetStale(refreshedAt, name, now))
+    if (refreshedAt !== undefined && !isDatasetStale(refreshedAt, name, now)) {
         return false;
+    }
     const failedAt = datasetFailedAt(key);
     return failedAt === undefined || now - failedAt >= RETRY_FAILED_MS;
 };
@@ -167,15 +170,20 @@ async function refresh(
     force = false
 ): Promise<void> {
     const key = datasetKey(person, name);
-    if (!force && !isDue(key, name)) return;
+    if (!force && !isDue(key, name)) {
+        return;
+    }
     markDatasetStale(name, person);
     try {
         await retrieve();
     } catch (error) {
         logger.debug(`Background sync: ${describeError(error)}`);
     }
-    if (isComplete(finished())) markDatasetRefreshed(key, Date.now());
-    else markDatasetFailed(key, Date.now());
+    if (isComplete(finished())) {
+        markDatasetRefreshed(key, Date.now());
+    } else {
+        markDatasetFailed(key, Date.now());
+    }
 }
 
 const allowedTypes = (entryTypes: EntryType[]) => {
@@ -262,7 +270,9 @@ const currentDependents = () => {
 };
 
 async function retrieveDependents(hdid: string): Promise<void> {
-    if (!dependentsEnabled()) return;
+    if (!dependentsEnabled()) {
+        return;
+    }
     await refresh(
         hdid,
         "dependents",
@@ -271,8 +281,9 @@ async function retrieveDependents(hdid: string): Promise<void> {
     );
     const types = dependentTypes();
     // one at a time: someone with several dependents should not hit the rate limit
-    for (const dependent of currentDependents())
+    for (const dependent of currentDependents()) {
         await retrievePerson(dependent.ownerId, types);
+    }
 }
 
 const selfTypes = () =>
@@ -326,8 +337,9 @@ const personDatasets = (
         const name = retrievers[t]?.name;
         return name ? [name] : [];
     });
-    if (patientDataFor(allowed, extraPatientData).length > 0)
+    if (patientDataFor(allowed, extraPatientData).length > 0) {
         names.push("patientData");
+    }
     return names.map((name) => ({
         key: datasetKey(person, name),
         person,
@@ -369,7 +381,7 @@ const dueKeys = (hdid: string) =>
 
 /** A dataset's fetch and how to tell it finished, for a refresh asked for by hand. */
 const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
-    if (name === "comments")
+    if (name === "comments") {
         return refresh(
             person,
             name,
@@ -377,7 +389,8 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
             () => useCommentStore.getState(),
             true
         );
-    if (name === "dependents")
+    }
+    if (name === "dependents") {
         return refresh(
             person,
             name,
@@ -386,7 +399,8 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
             () => useDependentStore.getState(),
             true
         );
-    if (name === "patientData")
+    }
+    if (name === "patientData") {
         return refresh(
             person,
             name,
@@ -405,6 +419,7 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
             () => usePatientDataStore.getState().states[person],
             true
         );
+    }
     const dataset = Object.values(retrievers).find((r) => r.name === name);
     return dataset
         ? refresh(
@@ -427,8 +442,9 @@ async function quietly(work: () => Promise<unknown>): Promise<void> {
     } finally {
         refreshesByHand -= 1;
         // this change also saves the copy
-        if (refreshesByHand === 0)
+        if (refreshesByHand === 0) {
             useConnectivityStore.getState().setSyncing(false);
+        }
     }
 }
 
@@ -454,7 +470,7 @@ export async function resyncAllDatasets(hdid: string): Promise<void> {
         const datasets = cachedDatasets(hdid).filter(
             (d) => d.name !== "dependents"
         );
-        for (const person of new Set(datasets.map((d) => d.person)))
+        for (const person of new Set(datasets.map((d) => d.person))) {
             await Promise.all(
                 datasets
                     .filter((d) => d.person === person)
@@ -463,6 +479,7 @@ export async function resyncAllDatasets(hdid: string): Promise<void> {
                         return refreshByHand(hdid, dataset);
                     })
             );
+        }
     });
 }
 
@@ -474,7 +491,9 @@ export async function resyncAllDatasets(hdid: string): Promise<void> {
  */
 export function pullDatasets(person: string, names: string[]): Promise<void> {
     const hdid = useUserStore.getState().user.hdid;
-    if (!hdid || !useAppLockStore.getState().enabled) return Promise.resolve();
+    if (!hdid || !useAppLockStore.getState().enabled) {
+        return Promise.resolve();
+    }
     const datasets = cachedDatasets(hdid).filter(
         (d) => d.person === person && names.includes(d.name)
     );
@@ -491,10 +510,15 @@ const datasetState = (
     person: string,
     name: string
 ): { status?: LoadStatus } | undefined => {
-    if (name === "comments") return useCommentStore.getState();
-    if (name === "dependents") return useDependentStore.getState();
-    if (name === "patientData")
+    if (name === "comments") {
+        return useCommentStore.getState();
+    }
+    if (name === "dependents") {
+        return useDependentStore.getState();
+    }
+    if (name === "patientData") {
         return usePatientDataStore.getState().states[person];
+    }
     return Object.values(retrievers)
         .find((r) => r.name === name)
         ?.state(person);
@@ -519,9 +543,11 @@ export async function pullDependents(hdid: string): Promise<void> {
             for (const { person, name } of results) {
                 const key = datasetKey(person, name);
                 allowDataset(key);
-                if (isComplete(datasetState(person, name)))
+                if (isComplete(datasetState(person, name))) {
                     markDatasetRefreshed(key, now);
-                else markDatasetFailed(key, now);
+                } else {
+                    markDatasetFailed(key, now);
+                }
             }
         }
     }
@@ -530,7 +556,9 @@ export async function pullDependents(hdid: string): Promise<void> {
 /** Every data API `person` has in the copy, apart from the dependents list: what a page of their records pulls. */
 export const pulledRecordNames = (person: string): string[] => {
     const hdid = useUserStore.getState().user.hdid;
-    if (!hdid) return [];
+    if (!hdid) {
+        return [];
+    }
     return cachedDatasets(hdid)
         .filter((d) => d.person === person && d.name !== "dependents")
         .map((d) => d.name);
@@ -576,20 +604,26 @@ export function startFirstRecordSync(): () => void {
         const ended = () => session !== sessionGeneration();
         if (loadedFor !== hdid) {
             const copy = await recordCache.load<SnapshotData>(hdid);
-            if (ended()) return;
+            if (ended()) {
+                return;
+            }
             if (copy === COPY_DECLINED) {
                 running = false;
                 copyDeclined = true;
                 copyDeclines += 1;
-                if (copyDeclines === 1)
+                if (copyDeclines === 1) {
                     setCopyReadRetry(() => {
                         copyDeclined = false;
                         check();
                     });
+                }
                 return;
             }
-            if (copy) seedRecords(hdid, copy.data);
-            else resetSavedCopyState();
+            if (copy) {
+                seedRecords(hdid, copy.data);
+            } else {
+                resetSavedCopyState();
+            }
             setCopyReadFor(hdid);
             loadedFor = hdid;
             void recordCache.removeOutdated();
@@ -601,7 +635,9 @@ export function startFirstRecordSync(): () => void {
         }
         // back from the background, the access token may be out of date
         await refreshTokenIfDue();
-        if (ended()) return;
+        if (ended()) {
+            return;
+        }
         useConnectivityStore.getState().setSyncing(true);
         // a retry of something that failed is quiet: it isn't news, and it would otherwise flash on every launch
         if (due.some((key) => datasetFailedAt(key) === undefined)) {
@@ -617,17 +653,23 @@ export function startFirstRecordSync(): () => void {
                 quietTimer = setTimeout(() => resolve(false), QUIET_MAX_MS);
             }),
         ]);
-        if (ended()) return;
+        if (ended()) {
+            return;
+        }
         clearTimeout(quietTimer);
         const live = selectIsLive(useConnectivityStore.getState());
         // Too slow: the next launch finishes the job, and what comes back meanwhile still counts
-        if (!finished) gaveUp = true;
+        if (!finished) {
+            gaveUp = true;
+        }
         // Cut off by losing the connection: says nothing about the data APIs, so tries when it is back
-        else if (!live) clearDatasetFailures();
-        else if (
+        else if (!live) {
+            clearDatasetFailures();
+        } else if (
             allKeys(hdid).some((key) => datasetFailedAt(key) !== undefined)
-        )
+        ) {
             nextAttemptAt = Date.now() + RETRY_FAILED_MS;
+        }
         running = false;
         // this change also saves the copy
         useConnectivityStore.getState().setSyncing(false);
@@ -641,10 +683,12 @@ export function startFirstRecordSync(): () => void {
             clearTimeout(quietTimer);
             running = false;
             // each change calls this again straight away, so only make one that is still needed
-            if (useConnectivityStore.getState().syncPill)
+            if (useConnectivityStore.getState().syncPill) {
                 useConnectivityStore.setState({ syncPill: false });
-            if (useConnectivityStore.getState().syncing)
+            }
+            if (useConnectivityStore.getState().syncing) {
                 useConnectivityStore.getState().setSyncing(false);
+            }
             loadedFor = undefined;
             gaveUp = false;
             nextAttemptAt = 0;
@@ -667,8 +711,9 @@ export function startFirstRecordSync(): () => void {
             lock.locked ||
             !isFullyRegisteredUser() ||
             !selectIsLive(useConnectivityStore.getState())
-        )
+        ) {
             return;
+        }
         void run(user.hdid);
     };
 
@@ -679,7 +724,9 @@ export function startFirstRecordSync(): () => void {
         useConnectivityStore.subscribe(check),
     ];
     const foreground = AppState.addEventListener("change", (state) => {
-        if (state === "active") check();
+        if (state === "active") {
+            check();
+        }
     });
     // No timer: what turns old while the app stays open waits for the next launch, return to the foreground, unlock,
     // login or connection, or for the user's own pull to refresh or Security page resync (owner, 2026-11-16).

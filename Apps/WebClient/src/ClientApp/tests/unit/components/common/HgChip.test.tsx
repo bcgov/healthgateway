@@ -18,7 +18,9 @@ describe("HgChip (v-chip port)", () => {
     });
 
     it("web: Space toggles a selectable chip once, as Enter does", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onPress = jest.fn();
         await render(
             <HgChip selected onPress={onPress} testID="chip">
@@ -54,7 +56,9 @@ describe("HgChip (v-chip port)", () => {
         const overlays = screen.getAllByTestId("chip-hover-overlay");
         expect(overlays).toHaveLength(2);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const [outlined, selected] = overlays.map((el) =>
             String((el as { props: { className?: string } }).props.className)
         );

@@ -81,7 +81,9 @@ export function SmsSection() {
     const pending = needsServerCheck && formatOk && serverValid === undefined;
 
     useEffect(() => {
-        if (!needsServerCheck || !formatOk) return;
+        if (!needsServerCheck || !formatOk) {
+            return;
+        }
         let cancelled = false;
         // PromiseUtility.withMinimumDelay(…, 500)
         const t = setTimeout(() => {
@@ -100,22 +102,28 @@ export function SmsSection() {
 
     const errors: string[] = [];
     if (editable && touched) {
-        if (digits === storeNumber && digits)
+        if (digits === storeNumber && digits) {
             errors.push(
                 "New SMS number must be different from the previous one"
             );
-        if (digits && serverValid === false)
+        }
+        if (digits && serverValid === false) {
             errors.push("Valid SMS number is required");
+        }
     }
     const isValid = !digits || digits === storeNumber || serverValid === true;
     const canSave = !updating && digits !== storeNumber && isValid;
 
     function refreshProfile(): Promise<void> {
         return retrieveProfile().catch((error: unknown) => {
-            if (isSessionEnded(error)) return;
-            if (isTooManyRequestsError(error))
+            if (isSessionEnded(error)) {
+                return;
+            }
+            if (isTooManyRequestsError(error)) {
                 setTooManyWarning(TooManyRequestsLocation.Page);
-            else addError(ErrorType.Retrieve, ErrorSourceType.Profile);
+            } else {
+                addError(ErrorType.Retrieve, ErrorSourceType.Profile);
+            }
         });
     }
 
@@ -129,7 +137,9 @@ export function SmsSection() {
     }
 
     function updateSms() {
-        if (updating) return;
+        if (updating) {
+            return;
+        }
         setUpdating(true);
         // reset the resend timer when the user submits their SMS number
         setResend(DateTime.now().toISO());
@@ -142,13 +152,19 @@ export function SmsSection() {
                 .then(() => {
                     setEditable(false);
                     setTouched(false);
-                    if (useUserStore.getState().user.sms) openVerify();
+                    if (useUserStore.getState().user.sms) {
+                        openVerify();
+                    }
                 })
                 .catch((error: unknown) => {
-                    if (isSessionEnded(error)) return;
-                    if (isTooManyRequestsError(error))
+                    if (isSessionEnded(error)) {
+                        return;
+                    }
+                    if (isTooManyRequestsError(error)) {
                         setTooManyError(TooManyRequestsLocation.Page);
-                    else addError(ErrorType.Update, ErrorSourceType.Profile);
+                    } else {
+                        addError(ErrorType.Update, ErrorSourceType.Profile);
+                    }
                 })
                 .finally(() => setUpdating(false))
         );
@@ -229,7 +245,9 @@ export function SmsSection() {
                             disabled={!canSave}
                             onPress={() => {
                                 setTouched(true);
-                                if (canSave) updateSms();
+                                if (canSave) {
+                                    updateSms();
+                                }
                             }}
                         />
                     </View>

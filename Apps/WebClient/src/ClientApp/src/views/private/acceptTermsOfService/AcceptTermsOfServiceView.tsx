@@ -31,40 +31,48 @@ export function AcceptTermsOfServiceView() {
                 setTermsOfService(result.content);
             })
             .catch((error) => {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 logger.error(describeError(error));
-                if (error instanceof ResultError && error.statusCode === 429)
+                if (error instanceof ResultError && error.statusCode === 429) {
                     errorStore.setTooManyRequestsWarning();
-                else
+                } else {
                     errorStore.addError(
                         ErrorType.Retrieve,
                         ErrorSourceType.TermsOfService
                     );
+                }
             })
             .finally(() => setIsLoading(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     async function onSubmit() {
-        if (!accepted || isLoading) return;
+        if (!accepted || isLoading) {
+            return;
+        }
         setIsLoading(true);
         try {
             await updateAcceptedTerms(termsOfServiceId);
             logger.debug("Redirecting to /home");
             router.replace(Path.Home);
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             logger.error(
                 `Error updating accepted terms of service: ${describeError(error)}`
             );
-            if (error instanceof ResultError && error.statusCode === 429)
+            if (error instanceof ResultError && error.statusCode === 429) {
                 errorStore.setTooManyRequestsError();
-            else
+            } else {
                 errorStore.addError(
                     ErrorType.Update,
                     ErrorSourceType.Profile,
                     error instanceof ResultError ? error.traceId : undefined
                 );
+            }
         } finally {
             setIsLoading(false);
         }

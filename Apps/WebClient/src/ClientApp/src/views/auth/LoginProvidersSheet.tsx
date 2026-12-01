@@ -30,11 +30,12 @@ export function LoginProvidersSheet() {
 
     async function choose(provider: IdentityProviderConfiguration) {
         const outcome = await start(provider);
-        if (outcome === "failed")
+        if (outcome === "failed") {
             alertLoginFailed(
                 () => void choose(provider),
                 () => undefined
             );
+        }
     }
 
     return (

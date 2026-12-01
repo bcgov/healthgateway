@@ -53,7 +53,9 @@ describe("AppShell (web)", () => {
     });
 
     it("has the landmarks, a skip link first, the page's document title, and moves the focus to main after a route change", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <AppShell>
                 <PageTitle title="Home" />
@@ -83,7 +85,9 @@ describe("AppShell (web)", () => {
         await expectNoAxeViolations(document.body, ["aria-allowed-attr"]);
     });
     it("on a phone, adds the footer only once the page has drawn, so the page does not push it down the screen", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         setBreakpoint(400);
         // a route whose code is still loading, as Expo Router's async routes are on first load
         let load: (page: { default: ComponentType }) => void = () => undefined;
@@ -105,7 +109,9 @@ describe("AppShell (web)", () => {
         await waitFor(() => expect(screen.getByTestId("footer")).toBeTruthy());
     });
     it("on a phone, adds the footer only once the page has loaded, and keeps it while a dialog loads", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         setBreakpoint(400);
         const { show, hide } = useLoadingStore.getState();
         show("page");

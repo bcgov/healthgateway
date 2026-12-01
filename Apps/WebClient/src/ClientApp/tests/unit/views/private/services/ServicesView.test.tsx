@@ -93,7 +93,9 @@ describe("ServicesView (ServicesView.vue, OrganDonorDetailsCard.vue ports)", () 
         const card = screen.getByTestId("organ-donor-registration-card");
         expect(hasShadow(card)).toBe(true);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         expect(card.props.className).not.toMatch(/\bborder\b|hover:/);
     });
 

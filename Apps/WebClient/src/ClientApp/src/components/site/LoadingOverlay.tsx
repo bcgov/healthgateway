@@ -22,7 +22,9 @@ export function LoadingOverlay() {
     const isLoading = useLoadingStore(selectIsLoading);
     const text = useLoadingStore(selectLoadingText);
     const updateRequired = useConfigStore(selectUpdateRequired);
-    if (!isLoading || updateRequired) return null;
+    if (!isLoading || updateRequired) {
+        return null;
+    }
     return (
         <View
             testID="loadingOverlay"
@@ -63,9 +65,13 @@ export function LoadingScope({ children }: { children: ReactNode }) {
     const ref = useRef<React.ComponentRef<typeof View>>(null);
     const focused = useRef<Element | null>(null);
     useEffect(() => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const element = ref.current as unknown as HTMLElement | null;
-        if (!element) return;
+        if (!element) {
+            return;
+        }
         if (isLoading) {
             focused.current = document.activeElement;
             element.setAttribute("inert", "");
@@ -78,8 +84,9 @@ export function LoadingScope({ children }: { children: ReactNode }) {
             previous?.isConnected &&
             element.contains(previous) &&
             document.activeElement === document.body
-        )
+        ) {
             previous.focus({ preventScroll: true });
+        }
     }, [isLoading]);
     return (
         <View

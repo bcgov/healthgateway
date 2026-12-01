@@ -58,7 +58,9 @@ export function DiagnosticImagingEntry({
     const hasFile = Boolean(entry.fileId);
 
     function downloadFile() {
-        if (!entry.fileId) return;
+        if (!entry.fileId) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.Download,
             text: Text.DownloadImagingReport,

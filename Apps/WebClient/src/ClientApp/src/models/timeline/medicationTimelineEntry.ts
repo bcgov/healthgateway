@@ -96,8 +96,9 @@ export class MedicationTimelineEntry extends TimelineEntry {
             this.redirectedToHealthCareProvider =
                 summary.redirectedToHealthCareProvider;
         }
-        if (model.dispensingPharmacy)
+        if (model.dispensingPharmacy) {
             this.pharmacy.populateFromModel(model.dispensingPharmacy);
+        }
         this.practitionerSurname = model.practitionerSurname || "N/A";
         this.prescriptionIdentifier = model.prescriptionIdentifier || "N/A";
         this.directions = model.directions || "N/A";

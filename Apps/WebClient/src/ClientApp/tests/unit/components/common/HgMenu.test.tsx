@@ -29,12 +29,15 @@ describe("HgMenu (v-menu port)", () => {
         await press(screen.getByTestId("pdf"));
         expect(pdf).toHaveBeenCalled();
         // web unmounts the modal when its fade-out animation ends, which jsdom never fires
-        if (Platform.OS !== "web")
+        if (Platform.OS !== "web") {
             expect(screen.queryByTestId("menu")).toBeNull();
+        }
     });
 
     it("web: the open menu's only tab stops are its items; the scrim behind them is none", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgMenu
                 testID="menu"
@@ -62,7 +65,9 @@ describe("HgMenu (v-menu port)", () => {
     });
 
     it("web: the activator learns whether the menu is open; Down and Up move between the items; axe is clean", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgMenu
                 testID="menu"
@@ -104,7 +109,9 @@ describe("HgMenu (v-menu port)", () => {
     });
 
     it("web: an end-aligned menu lines up its right edge with the activator's and is as wide as its items", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         // the activator: 40 wide, its right edge 100 from the window's
         const windowWidth = Dimensions.get("window").width;
         const right = windowWidth - 100;

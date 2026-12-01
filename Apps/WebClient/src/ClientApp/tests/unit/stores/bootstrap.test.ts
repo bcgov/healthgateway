@@ -42,8 +42,9 @@ const deferred = <T>() => {
     return { promise, resolve };
 };
 const settle = async () => {
-    for (let i = 0; i < 5; i += 1)
+    for (let i = 0; i < 5; i += 1) {
         await new Promise((resolve) => setImmediate(resolve));
+    }
 };
 const details = {
     idToken: "i",
@@ -67,7 +68,9 @@ const fakeService = (init: Promise<void>, info: Promise<unknown>) => ({
  * resetStores() leaves it running, which keeps the Jest worker alive after the file ends; clearStorage() cancels it.
  */
 const clearSession = () => {
-    if (services.isInitialized) useAuthStore.getState().clearStorage();
+    if (services.isInitialized) {
+        useAuthStore.getState().clearStorage();
+    }
 };
 
 describe("start-up replaced by a newer one", () => {
@@ -229,8 +232,9 @@ describe("device security, a sealed login", () => {
             init: jest.fn(async (_options?: unknown) => undefined),
             isSealed: () => sealed,
             unseal: jest.fn(async (_options?: unknown) => {
-                if (result === "unsealed" || result === "unreadable")
+                if (result === "unsealed" || result === "unreadable") {
                     sealed = false;
+                }
                 return result;
             }),
         };

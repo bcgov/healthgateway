@@ -39,8 +39,9 @@ export function ModalSafeArea({
     sides?: Sides;
 }) {
     // web has no status bar to clear, and inside a transformed parent the provider measures a bottom inset as tall as the page
-    if (Platform.OS === "web")
+    if (Platform.OS === "web") {
         return <View className="flex-1">{children}</View>;
+    }
     return (
         <SafeAreaProvider>
             <Padded sides={sides}>{children}</Padded>

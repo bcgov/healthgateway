@@ -13,10 +13,11 @@ const NATIVE_ONLY = [
 module.exports = function SvgMock(props) {
     if (Platform.OS === "web") {
         const leaked = NATIVE_ONLY.filter((name) => name in props);
-        if (leaked.length > 0)
+        if (leaked.length > 0) {
             throw new Error(
                 `SVG rendered with ${leaked.join(", ")}: react-native-svg passes these to the DOM on web. Use decorativeProps() / imageProps() from @/utils/decorative.`
             );
+        }
     }
     return React.createElement(View, {
         testID: props.testID ?? "svg",

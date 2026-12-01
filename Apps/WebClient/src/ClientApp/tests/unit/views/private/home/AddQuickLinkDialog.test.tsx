@@ -108,7 +108,9 @@ describe("AddQuickLinkDialog (AddQuickLinkComponent.vue port)", () => {
     });
 
     it("web: Space toggles a chip, as on a checkbox", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(<AddQuickLinkDialog visible onClose={() => undefined} />);
         await pressKey(screen.getByTestId("Immunization-filter"), " ");
         expect(isChecked(screen.getByTestId("Immunization-filter"))).toBe(true);

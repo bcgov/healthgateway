@@ -62,7 +62,9 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
     savedAt: undefined,
     syncRequests: 0,
     start: async () => {
-        if (Platform.OS === "web" || started) return;
+        if (Platform.OS === "web" || started) {
+            return;
+        }
         started = true;
         try {
             const network = await import("expo-network");
@@ -73,7 +75,9 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
                 const isOnline =
                     state.isConnected !== false &&
                     state.isInternetReachable !== false;
-                if (isOnline === get().isOnline) return;
+                if (isOnline === get().isOnline) {
+                    return;
+                }
                 set({ isOnline });
                 updateLogger(get());
             };
@@ -91,7 +95,9 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
             // Android: Doze cuts the app off while the device sleeps, and expo-network does not report the end of that
             // (onBlockedStatusChanged), so the network seen asleep could stay "offline" after waking: read it again
             AppState.addEventListener("change", (state) => {
-                if (state !== "active") return;
+                if (state !== "active") {
+                    return;
+                }
                 void read();
                 setTimeout(() => void read(), WAKE_RECHECK_MS);
             });
@@ -109,8 +115,9 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
         if (
             Platform.OS === "web" ||
             serviceUnavailable === get().serviceUnavailable
-        )
+        ) {
             return;
+        }
         set({ serviceUnavailable });
         updateLogger(get());
     },

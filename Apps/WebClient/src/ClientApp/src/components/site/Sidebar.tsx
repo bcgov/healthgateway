@@ -92,7 +92,9 @@ function DrawerItem({
             ) : null}
         </Pressable>
     );
-    if (!href) return item;
+    if (!href) {
+        return item;
+    }
     return (
         <Link
             href={toHref(href)}
@@ -160,7 +162,9 @@ export function drawerStaysOpen(
     width: number
 ): boolean {
     "worklet";
-    if (Math.abs(vx) > 400 && Math.abs(vx) > Math.abs(vy)) return vx > 0;
+    if (Math.abs(vx) > 400 && Math.abs(vx) > Math.abs(vy)) {
+        return vx > 0;
+    }
     return 1 + dx / width > 0.5;
 }
 
@@ -204,11 +208,11 @@ export function Sidebar() {
         setClosing(!overlayOpen && isMobile);
     }
     useEffect(() => {
-        if (overlayOpen)
+        if (overlayOpen) {
             dragX.set(
                 withTiming(0, { duration: slideMs, easing: standardEasing })
             );
-        else if (closing)
+        } else if (closing) {
             dragX.set(
                 withTiming(
                     -DRAWER_WIDTH,
@@ -218,11 +222,15 @@ export function Sidebar() {
                         easing: standardEasing,
                     },
                     (finished) => {
-                        if (finished) scheduleOnRN(setClosing, false);
+                        if (finished) {
+                            scheduleOnRN(setClosing, false);
+                        }
                     }
                 )
             );
-        else dragX.set(-DRAWER_WIDTH);
+        } else {
+            dragX.set(-DRAWER_WIDTH);
+        }
     }, [overlayOpen, closing, slideMs, dragX]);
     const closeSidebar = () => setSidebar(false);
     // v-navigation-drawer's rail transition: the width eases over 0.2 s (Material's standard curve); none when the
@@ -246,12 +254,15 @@ export function Sidebar() {
         },
         onUpdate: (e) => {
             "worklet";
-            if (dragging.get())
+            if (dragging.get()) {
                 dragX.set(Math.min(0, Math.max(-DRAWER_WIDTH, e.translationX)));
+            }
         },
         onDeactivate: (e) => {
             "worklet";
-            if (!dragging.get()) return;
+            if (!dragging.get()) {
+                return;
+            }
             dragging.set(false);
             if (
                 !e.canceled &&
@@ -261,22 +272,25 @@ export function Sidebar() {
                     e.velocityY,
                     DRAWER_WIDTH
                 )
-            )
+            ) {
                 dragX.set(
                     withTiming(
                         -DRAWER_WIDTH,
                         { duration: slideMs },
                         (finished) => {
-                            if (finished) scheduleOnRN(closeSidebar);
+                            if (finished) {
+                                scheduleOnRN(closeSidebar);
+                            }
                         }
                     )
                 );
-            else
+            } else {
                 dragX.set(
                     reduced
                         ? withTiming(0, { duration: 0 })
                         : withSpring(0, { overshootClamping: true })
                 );
+            }
         },
     });
     const drawerDragStyle = useAnimatedStyle(() => ({
@@ -293,20 +307,25 @@ export function Sidebar() {
         () => setSidebar(false)
     );
 
-    if (!isFullyRegisteredUser() || !toggles) return null;
+    if (!isFullyRegisteredUser() || !toggles) {
+        return null;
+    }
 
     const visible = visibleMenuItems(toggles);
     const rail = !isMobile && !isOpen;
 
     function navigate(path: string) {
-        if (isMobile) setSidebar(false);
+        if (isMobile) {
+            setSidebar(false);
+        }
         const e = menuEvents[path];
-        if (e)
+        if (e) {
             services.tracking.trackEvent({
                 action: Action.InternalLink,
                 type: Type.Sidebar,
                 ...e,
             });
+        }
         router.push(toHref(path));
     }
 
@@ -381,7 +400,7 @@ export function Sidebar() {
 
     if (isMobile) {
         // v-navigation-drawer temporary: closed, it waits off the left of the screen
-        if (!isOpen && !closing)
+        if (!isOpen && !closing) {
             return (
                 <View
                     ref={webAttributeRef("inert", "")}
@@ -392,6 +411,7 @@ export function Sidebar() {
                     {drawer}
                 </View>
             );
+        }
         // Temporary drawer: overlays the content row (which starts under the header), scrim beside it. Sliding shut,
         // it is out of reach already: the page under it takes presses, and the keyboard and screen reader skip it.
         return (

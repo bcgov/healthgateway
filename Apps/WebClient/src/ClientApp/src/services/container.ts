@@ -75,7 +75,9 @@ class ServiceContainer {
     /** Snowplow tracking. Web: from the app's own env configuration. Native: at start-up, from the selected environment. */
     readonly tracking: ITrackingService = (() => {
         const t = createTrackingService();
-        if (Platform.OS === "web") t.init(trackingConfigFromEnv());
+        if (Platform.OS === "web") {
+            t.init(trackingConfigFromEnv());
+        }
         return t;
     })();
 
@@ -125,8 +127,9 @@ class ServiceContainer {
     }
 
     private require<T>(value: T | undefined, name: string): T {
-        if (value === undefined)
+        if (value === undefined) {
             throw new Error(`Service "${name}" used before initialisation`);
+        }
         return value;
     }
 

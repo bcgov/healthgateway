@@ -68,7 +68,9 @@ export class WebAuthService implements IAuthService {
     }
 
     async init(): Promise<void> {
-        if (this.initialized) return;
+        if (this.initialized) {
+            return;
+        }
         this.initialized = true;
         removeLegacyTokens();
         // The tokens live only in memory, so every page load asks Keycloak for them again (check-sso).
@@ -83,7 +85,9 @@ export class WebAuthService implements IAuthService {
         // an error page inside it), give up after INIT_TIMEOUT_MS and stay signed out.
         const now = Date.now();
         const fallback = readHadSession() && !isSsoRedirectRecent(now);
-        if (fallback) markSsoRedirect(now);
+        if (fallback) {
+            markSsoRedirect(now);
+        }
         const keycloakInit = this.keycloak.init({
             onLoad: "check-sso",
             silentCheckSsoRedirectUri: `${globalThis.location.origin}/silent-check-sso.html`,
@@ -151,7 +155,9 @@ export class WebAuthService implements IAuthService {
     }
 
     getOidcTokenDetails(): OidcTokenDetails | null {
-        if (!this.keycloak.authenticated) return null;
+        if (!this.keycloak.authenticated) {
+            return null;
+        }
         const now = Math.ceil(Date.now() / 1000);
         const exp = this.keycloak.tokenParsed?.exp ?? now;
         const skew = this.keycloak.timeSkew ?? 0;
@@ -169,7 +175,9 @@ export class WebAuthService implements IAuthService {
     }
 
     async getOidcUserInfo(): Promise<OidcUserInfo> {
-        if (!this.keycloak.userInfo) await this.keycloak.loadUserInfo();
+        if (!this.keycloak.userInfo) {
+            await this.keycloak.loadUserInfo();
+        }
         return this.keycloak.userInfo as OidcUserInfo;
     }
 

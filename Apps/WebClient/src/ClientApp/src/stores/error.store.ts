@@ -70,14 +70,17 @@ export const useErrorStore = create<ErrorState>((set, get) => ({
     appError: undefined,
 
     addError: (type, source, traceId) => {
-        if (bannerSaysWhy() || (syncing() && type === ErrorType.Retrieve))
+        if (bannerSaysWhy() || (syncing() && type === ErrorType.Retrieve)) {
             return;
+        }
         set((s) => ({
             errors: [...s.errors, toBannerError(type, source, traceId)],
         }));
     },
     addCustomError: (title, source, traceId) => {
-        if (bannerSaysWhy()) return;
+        if (bannerSaysWhy()) {
+            return;
+        }
         set((s) => ({
             errors: [...s.errors, toCustomBannerError(title, source, traceId)],
         }));
@@ -85,7 +88,9 @@ export const useErrorStore = create<ErrorState>((set, get) => ({
     setTooManyRequestsError: (location = TooManyRequestsLocation.Page) =>
         set({ tooManyRequestsError: location }),
     setTooManyRequestsWarning: (location = TooManyRequestsLocation.Page) => {
-        if (!syncing()) set({ tooManyRequestsWarning: location });
+        if (!syncing()) {
+            set({ tooManyRequestsWarning: location });
+        }
     },
     clearTooManyRequestsError: () => set({ tooManyRequestsError: undefined }),
     clearTooManyRequestsWarning: () =>
@@ -93,11 +98,16 @@ export const useErrorStore = create<ErrorState>((set, get) => ({
     setAppError: (type) => set({ appError: type }),
     clearErrors: () => set({ errors: [] }),
     handleResultError: (error, type, source) => {
-        if (isSessionEnded(error)) return;
+        if (isSessionEnded(error)) {
+            return;
+        }
         logger.error(`Error: ${describeError(error)}`);
         if (error instanceof ResultError && error.statusCode === 429) {
-            if (type === ErrorType.Retrieve) get().setTooManyRequestsWarning();
-            else get().setTooManyRequestsError();
+            if (type === ErrorType.Retrieve) {
+                get().setTooManyRequestsWarning();
+            } else {
+                get().setTooManyRequestsError();
+            }
         } else {
             get().addError(
                 type,

@@ -35,7 +35,9 @@ export function InfoTooltip({
     const hidden = useNativeWindowsHidden();
     const [open, setOpen] = useState(false);
     // closed for good, so it does not reappear on unlock
-    if (hidden && open) setOpen(false);
+    if (hidden && open) {
+        setOpen(false);
+    }
 
     return (
         <Host matchContents>

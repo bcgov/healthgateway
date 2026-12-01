@@ -64,8 +64,9 @@ export class LabResultTimelineEntry extends TimelineEntry {
         this.commonName = model.commonName;
         this.reportAvailable = model.reportAvailable;
         this.labPdfId = model.labPdfId;
-        if (model.collectionDateTime)
+        if (model.collectionDateTime) {
             this.collectionDateTime = fromIso(model.collectionDateTime);
+        }
         this.timelineDateTime = fromIso(model.timelineDateTime);
         this.orderingProvider = model.orderingProvider;
         this.reportingLab = model.reportingSource;
@@ -89,11 +90,21 @@ export class LabResultTimelineEntry extends TimelineEntry {
     /** Out of range first, then in range, then the rest alphabetically */
     private sortResults(): void {
         this.tests.sort((a, b) => {
-            if (a.result === b.result) return 0;
-            if (a.result === resultOutOfRange) return -1;
-            if (b.result === resultOutOfRange) return 1;
-            if (a.result === resultInRange) return -1;
-            if (b.result === resultInRange) return 1;
+            if (a.result === b.result) {
+                return 0;
+            }
+            if (a.result === resultOutOfRange) {
+                return -1;
+            }
+            if (b.result === resultOutOfRange) {
+                return 1;
+            }
+            if (a.result === resultInRange) {
+                return -1;
+            }
+            if (b.result === resultInRange) {
+                return 1;
+            }
             return a.result.localeCompare(b.result);
         });
     }

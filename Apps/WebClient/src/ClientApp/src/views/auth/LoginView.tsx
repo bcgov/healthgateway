@@ -61,7 +61,9 @@ export function LoginView() {
         setIsLoading(true);
         setShowError(false);
         const outcome = await start(provider);
-        if (outcome === "done") return;
+        if (outcome === "done") {
+            return;
+        }
         if (outcome === "ended") {
             setIsLoading(false);
             return;
@@ -70,12 +72,17 @@ export function LoginView() {
             // Native: a failure is the platform alert, and a cancel goes back to where the person started. A page that
             // was only passed through (one provider, or a deep link to one) has nothing to come back to.
             const leave = () => {
-                if (autoRedirect) router.replace(Path.Root);
-                else setIsLoading(false);
+                if (autoRedirect) {
+                    router.replace(Path.Root);
+                } else {
+                    setIsLoading(false);
+                }
             };
-            if (outcome === "failed")
+            if (outcome === "failed") {
                 alertLoginFailed(() => void signInAndRedirect(provider), leave);
-            else leave();
+            } else {
+                leave();
+            }
             return;
         }
         // nothing here to come back to: this page was only ever passed through
@@ -94,7 +101,9 @@ export function LoginView() {
     const locked = useAppLockStore((s) => s.locked);
 
     useEffect(() => {
-        if (locked || autoStarted.current) return;
+        if (locked || autoStarted.current) {
+            return;
+        }
         autoStarted.current = true;
         // read now: the lock's prompt may have just opened the login
         if (useAuthStore.getState().isAuthenticated) {

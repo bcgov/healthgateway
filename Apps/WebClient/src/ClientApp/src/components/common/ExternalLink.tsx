@@ -14,7 +14,9 @@ export const NEW_TAB_HINT_ID = "new-tab-hint";
  * text stays the link's whole text.
  */
 export function NewTabHint() {
-    if (Platform.OS !== "web") return null;
+    if (Platform.OS !== "web") {
+        return null;
+    }
     return (
         <AppText nativeID={NEW_TAB_HINT_ID} className="sr-only">
             opens in a new tab
@@ -65,7 +67,9 @@ export function ExternalLink({
             {...anchor}
             onPress={() => {
                 onPress?.();
-                if (!web) void openExternal(href);
+                if (!web) {
+                    void openExternal(href);
+                }
             }}
         >
             {children}

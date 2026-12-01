@@ -22,7 +22,9 @@ import { useUserStore } from "@/stores/user.store";
  * Never registered in production builds.
  */
 export function registerDevStores() {
-    if (!__DEV__) return;
+    if (!__DEV__) {
+        return;
+    }
     (globalThis as { hgStores?: unknown }).hgStores = {
         clinicalDocument: useClinicalDocumentStore,
         comment: useCommentStore,

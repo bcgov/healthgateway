@@ -95,8 +95,12 @@ const hasRecords = (state: unknown) => {
         status?: LoadStatus;
         data?: unknown[] | Record<string, unknown>;
     };
-    if (status === LoadStatus.LOADED) return true;
-    if (status !== LoadStatus.NONE && status !== LoadStatus.ERROR) return false;
+    if (status === LoadStatus.LOADED) {
+        return true;
+    }
+    if (status !== LoadStatus.NONE && status !== LoadStatus.ERROR) {
+        return false;
+    }
     return data !== undefined && Object.keys(data).length > 0;
 };
 
@@ -111,12 +115,14 @@ export function buildSnapshot(hdid: string): SnapshotData {
         const datasets: Record<string, unknown> = {};
         for (const [name, store] of Object.entries(stores)) {
             const state = store.getState().states[person];
-            if (hasRecords(state))
+            if (hasRecords(state)) {
                 datasets[name] = {
                     ...(state as object),
                     status: LoadStatus.LOADED,
                 };
-            else if (previous?.[name]) datasets[name] = previous[name];
+            } else if (previous?.[name]) {
+                datasets[name] = previous[name];
+            }
         }
         return datasets;
     };
@@ -152,7 +158,9 @@ export function buildSnapshot(hdid: string): SnapshotData {
 /** A clear by hand: a later save must not bring these back from the last copy. */
 export function forgetFromLastCopy(person: string, name: string) {
     const copy = getLastCopy() as SnapshotData | undefined;
-    if (!copy) return;
+    if (!copy) {
+        return;
+    }
     const owner = useUserStore.getState().user.hdid;
     const drop = (datasets?: Record<string, unknown>) =>
         datasets &&
@@ -180,40 +188,45 @@ export function seedRecords(hdid: string, data: SnapshotData) {
     const seedPerson = (person: string, datasets: Record<string, unknown>) => {
         for (const [name, state] of Object.entries(datasets)) {
             const store = stores[name];
-            if (store && !isLoaded(store.getState().states[person]))
+            if (store && !isLoaded(store.getState().states[person])) {
                 store.setState({
                     states: { ...store.getState().states, [person]: state },
                 });
+            }
         }
     };
     seedPerson(hdid, data.datasets);
     for (const [person, datasets] of Object.entries(
         data.dependentDatasets ?? {}
-    ))
+    )) {
         seedPerson(person, datasets);
+    }
     if (
         data.dependents &&
         useDependentStore.getState().status !== LoadStatus.LOADED
-    )
+    ) {
         useDependentStore.setState({
             dependents: data.dependents,
             status: LoadStatus.LOADED,
         });
+    }
     setSavedTimes(data.refreshed ?? {}, data.failed ?? {});
     setLastCopy(data);
-    if (data.notes && useNoteStore.getState().status !== LoadStatus.LOADED)
+    if (data.notes && useNoteStore.getState().status !== LoadStatus.LOADED) {
         useNoteStore.setState({
             notes: data.notes,
             status: LoadStatus.LOADED,
         });
+    }
     if (
         data.comments &&
         useCommentStore.getState().status !== LoadStatus.LOADED
-    )
+    ) {
         useCommentStore.setState({
             comments: data.comments,
             status: LoadStatus.LOADED,
         });
+    }
 }
 
 function seedStores(hdid: string, data: SnapshotData) {
@@ -260,14 +273,18 @@ export async function restoreLocalSession(
  */
 export function prepareLocalSession(): boolean {
     const lock = useAppLockStore.getState();
-    if (!lock.enabled || !services.isInitialized) return false;
+    if (!lock.enabled || !services.isInitialized) {
+        return false;
+    }
     const details = services.auth.getOidcTokenDetails();
     if (!details) {
         // no session to open it for: it stays for that person's next login
         return false;
     }
     const status = localSessionStatus(details.expired);
-    if (!status) return false;
+    if (!status) {
+        return false;
+    }
     useAppLockStore.setState({
         locked: true,
         beforeUnlock: async () => {
@@ -283,12 +300,17 @@ export function prepareLocalSession(): boolean {
  * Returns whether that is what happened.
  */
 export async function openLocalSession(): Promise<boolean> {
-    if (!useAppLockStore.getState().enabled || !services.isInitialized)
+    if (!useAppLockStore.getState().enabled || !services.isInitialized) {
         return false;
+    }
     const details = services.auth.getOidcTokenDetails();
-    if (!details) return false;
+    if (!details) {
+        return false;
+    }
     const status = localSessionStatus(details.expired);
-    if (!status) return false;
+    if (!status) {
+        return false;
+    }
     await restoreLocalSession(details.hdid, status);
     return true;
 }
@@ -308,8 +330,9 @@ function localSessionStatus(
               : expired
                 ? "expired"
                 : undefined;
-    if (status === "offline" && isOnline)
+    if (status === "offline" && isOnline) {
         useConnectivityStore.getState().setServiceUnavailable(true);
+    }
     return status;
 }
 
@@ -320,14 +343,19 @@ function localSessionStatus(
  */
 export async function unsealSession(): Promise<boolean> {
     await whenSealed();
-    if (!services.isInitialized || !useAuthStore.getState().isAuthenticated)
+    if (!services.isInitialized || !useAuthStore.getState().isAuthenticated) {
         return true;
+    }
     // not sealed when the stored copy couldn't be: the tokens stayed, and only go back to work
     if (services.auth.isSealed?.() && services.auth.unseal) {
         const session = sessionGeneration();
         const result = await services.auth.unseal();
-        if (session !== sessionGeneration()) return true;
-        if (keepsSealed(result)) return false;
+        if (session !== sessionGeneration()) {
+            return true;
+        }
+        if (keepsSealed(result)) {
+            return false;
+        }
         if (result === "unreadable") {
             // the key went with the device's security, and the saved records with it: a new login is the way back in
             useAuthStore.getState().clearStorage();
@@ -335,7 +363,9 @@ export async function unsealSession(): Promise<boolean> {
         }
     }
     const details = services.auth.getOidcTokenDetails();
-    if (!details) return true;
+    if (!details) {
+        return true;
+    }
     // a login on hold stays so: coming back online picks it up, or it turns out to have expired
     if (useConnectivityStore.getState().sessionStatus !== "live") {
         void recoverSession();
@@ -367,12 +397,18 @@ export async function recoverSession(): Promise<void> {
     const connectivity = useConnectivityStore.getState();
     const hdid = useUserStore.getState().user.hdid;
     // locked: the tokens are sealed, and unlocking calls this again
-    if (isSessionSealed()) return;
-    if (connectivity.sessionStatus === "expired") return;
+    if (isSessionSealed()) {
+        return;
+    }
+    if (connectivity.sessionStatus === "expired") {
+        return;
+    }
     if (connectivity.sessionStatus === "offline") {
         try {
             const refreshed = await services.auth.refreshToken(true);
-            if (ended()) return;
+            if (ended()) {
+                return;
+            }
             const details = services.auth.getOidcTokenDetails();
             if (!refreshed || !details || details.expired) {
                 connectivity.setSessionStatus("expired", connectivity.savedAt);
@@ -380,23 +416,34 @@ export async function recoverSession(): Promise<void> {
             }
             useAuthStore.getState().handleSuccessfulAuthentication(details);
             const info = await services.auth.getOidcUserInfo();
-            if (ended()) return;
+            if (ended()) {
+                return;
+            }
             useUserStore.getState().setOidcUserInfo(info);
             await useUserStore.getState().retrieveEssentialData();
-            if (ended()) return;
+            if (ended()) {
+                return;
+            }
         } catch (error) {
-            if (ended() || isSessionEnded(error)) return;
+            if (ended() || isSessionEnded(error)) {
+                return;
+            }
             if (classifyAuthFailure(error) === "connection") {
                 logger.debug("Still cannot reach login");
                 useConnectivityStore.getState().setServiceUnavailable(true);
-            } else
+            } else {
                 connectivity.setSessionStatus("expired", connectivity.savedAt);
+            }
             return;
         }
     }
     // Device security: the saved copy stays until it is old enough (firstRecordSync) or refreshed by hand
-    if (useAppLockStore.getState().enabled) return;
-    if (hdid) markTimelineDatasetsStale(hdid);
+    if (useAppLockStore.getState().enabled) {
+        return;
+    }
+    if (hdid) {
+        markTimelineDatasetsStale(hdid);
+    }
     useConnectivityStore.getState().requestSync();
 }
 
@@ -419,12 +466,15 @@ export function startRecordCacheSync(): () => void {
             !user.hdid ||
             !selectCanFetch(useConnectivityStore.getState()) ||
             !useAuthStore.getState().isAuthenticated
-        )
+        ) {
             return;
+        }
         const copy = buildSnapshot(user.hdid);
         // saved before the copy is read, it would overwrite it with next to nothing
         if (getCopyReadFor() !== user.hdid) {
-            if (Object.keys(copy.datasets).length > 0) retryCopyRead();
+            if (Object.keys(copy.datasets).length > 0) {
+                retryCopyRead();
+            }
             return;
         }
         setLastCopy(copy);
@@ -432,7 +482,9 @@ export function startRecordCacheSync(): () => void {
         void recordCache.save(user.hdid, copy, now);
     };
     const schedule = () => {
-        if (timer !== undefined) clearTimeout(timer);
+        if (timer !== undefined) {
+            clearTimeout(timer);
+        }
         timer = setTimeout(save, SAVE_DEBOUNCE_MS);
     };
     const unsubscribes = [
@@ -449,7 +501,9 @@ export function startRecordCacheSync(): () => void {
         useAppLockStore.subscribe(schedule),
     ];
     return () => {
-        if (timer !== undefined) clearTimeout(timer);
+        if (timer !== undefined) {
+            clearTimeout(timer);
+        }
         unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
 }

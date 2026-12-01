@@ -53,14 +53,17 @@ describe("TimelineEntryCard", () => {
 
     it("draws the entry icon like the web client's x-large v-icon: 30px tall in Font Awesome's 1.25em box", async () => {
         // the icon font is mocked as text; on native the fixed-width box around it is a real view
-        if (Platform.OS === "web") return; // Icon.web's box is covered in IconFixedWidth.test.tsx
+        if (Platform.OS === "web") {
+            return;
+        } // Icon.web's box is covered in IconFixedWidth.test.tsx
         await renderCard();
         const glyph = screen.getByText(/^icon:/) as unknown as {
             parent: { props: { style?: unknown } } | null;
         };
         let node = glyph.parent;
-        while (node && !node.props.style)
+        while (node && !node.props.style) {
             node = (node as unknown as typeof glyph).parent;
+        }
         expect(StyleSheet.flatten(node?.props.style as never)).toMatchObject({
             width: 37.5,
             height: 30,
@@ -68,7 +71,9 @@ describe("TimelineEntryCard", () => {
     });
 
     it("has one child, for `.children().within()`", async () => {
-        if (Platform.OS !== "web") return; // Cypress runs on web only
+        if (Platform.OS !== "web") {
+            return;
+        } // Cypress runs on web only
         await renderCard(true);
         const card = screen.getByTestId("card") as unknown as HTMLElement;
         expect(card.children).toHaveLength(1);
@@ -120,13 +125,17 @@ describe("TimelineEntryCard", () => {
     it("opens full screen on a phone in landscape", async () => {
         setBreakpoint(874, 402);
         await renderCard();
-        if (Platform.OS === "web") return; // covered by the web cases above
+        if (Platform.OS === "web") {
+            return;
+        } // covered by the web cases above
         await press(screen.getByLabelText(/^2026-Oct-01/));
         expect(useTimelineStore.getState().fullscreenEntry).toBe(entry);
         expect(screen.queryByTestId("details")).toBeNull();
     });
 
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web") {
+        return;
+    }
 
     const click = (id: string) =>
         act(async () => {

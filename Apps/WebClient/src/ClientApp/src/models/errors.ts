@@ -28,7 +28,9 @@ export const isSessionEnded = (error: unknown) =>
     error instanceof SessionEndedError;
 
 export function rethrowIfSessionEnded(error: unknown): void {
-    if (error instanceof SessionEndedError) throw error;
+    if (error instanceof SessionEndedError) {
+        throw error;
+    }
 }
 
 /** Error surfaced to stores/views; mirrors the web client's ResultError. */

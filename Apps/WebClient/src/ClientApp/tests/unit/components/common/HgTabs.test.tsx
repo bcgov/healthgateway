@@ -69,14 +69,18 @@ describe("HgTabs and HgTabPanel (v-tabs, v-window-item)", () => {
     it("spaces the uppercase labels 1.25px apart, as `.v-tab.text-uppercase` (healthgateway d7ab5c429)", async () => {
         await render(<Example onPressTwo={() => undefined} />);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const label = screen.getByText("One");
         expect(label.props.className).toMatch(/\buppercase\b/);
         expect(label.props.className).toContain("tracking-[1.25px]");
     });
 
     it("web: real tab buttons in a tablist, the selected one marked; Right and Left move the selection", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(<Example onPressTwo={() => undefined} />);
         const one = screen.getByTestId("tab-one");
         const two = screen.getByTestId("tab-two");

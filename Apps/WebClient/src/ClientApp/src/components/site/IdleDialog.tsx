@@ -15,7 +15,9 @@ export function IdleDialog({ countdown, onStillHere, onExpired }: Props) {
     const [remaining, setRemaining] = useState<number | undefined>(undefined);
 
     useEffect(() => {
-        if (countdown === undefined) return;
+        if (countdown === undefined) {
+            return;
+        }
         // said once as the dialog opens; the ticking text itself is not a live region
         announce(
             `You will be automatically logged out in ${Math.ceil(countdown / 1000)} seconds.`,

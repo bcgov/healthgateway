@@ -75,8 +75,9 @@ describe("HomeView (HomeView.vue port)", () => {
         expect(screen.getByTestId("incomplete-profile-banner")).toBeTruthy();
         const link = screen.getByTestId("profile-page-link");
         expect(idOf(link)).toBe("profilePageLink");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("/profile");
+        }
         await press(link);
         expect(router.push).toHaveBeenCalledWith("/profile");
     });
@@ -99,8 +100,9 @@ describe("HomeView (HomeView.vue port)", () => {
         expect(screen.getByTestId("sms-removed-message")).toBeTruthy();
         const link = screen.getByTestId("profile-preferences-link");
         expect(idOf(link)).toBe("profilePreferencesLink");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("/profile");
+        }
         expect(setPreference).toHaveBeenCalledWith(
             expect.objectContaining({
                 preference: "showSmsRemoved",

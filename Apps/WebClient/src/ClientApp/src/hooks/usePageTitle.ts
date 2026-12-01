@@ -15,9 +15,13 @@ let loaded = false;
  */
 export function usePageTitle(title: string | undefined): void {
     useEffect(() => {
-        if (Platform.OS !== "web" || !title) return;
+        if (Platform.OS !== "web" || !title) {
+            return;
+        }
         document.title = title === SITE ? SITE : `${title} | ${SITE}`;
-        if (loaded) announce(title);
+        if (loaded) {
+            announce(title);
+        }
         loaded = true;
     }, [title]);
 }

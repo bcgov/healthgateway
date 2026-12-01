@@ -25,7 +25,9 @@ describe("HgRadio", () => {
     });
 
     it("web: Space selects it once, as Enter does", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onSelect = jest.fn();
         await render(
             <HgRadio

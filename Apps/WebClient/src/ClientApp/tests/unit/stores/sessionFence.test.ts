@@ -153,7 +153,9 @@ describe("answers from a login that has ended", () => {
         const files = (dir: string): string[] =>
             readdirSync(dir).flatMap((name) => {
                 const path = join(dir, name);
-                if (statSync(path).isDirectory()) return files(path);
+                if (statSync(path).isDirectory()) {
+                    return files(path);
+                }
                 return /\.(store|service)\.ts$|createRequestResultStore\.ts$/.test(
                     name
                 )
@@ -176,8 +178,9 @@ describe("answers from a login that has ended", () => {
                 if (
                     !guarded &&
                     !ALLOWED_CATCH_FILES.some((f) => file.endsWith(f))
-                )
+                ) {
                     bad.push(`${file}: ${match[2].trim().slice(0, 50)}`);
+                }
             }
         }
         expect(bad).toEqual([]);

@@ -44,14 +44,19 @@ export function EmailSection({
 
     const errors: string[] = [];
     if (editable && touched) {
-        if (input === email && input)
+        if (input === email && input) {
             errors.push("New email must be different from the previous one");
-        if (!isValidEmail(input)) errors.push("Valid email is required");
+        }
+        if (!isValidEmail(input)) {
+            errors.push("Valid email is required");
+        }
     }
     const canSave = !updating && input !== email && isValidEmail(input);
 
     function send(value: string) {
-        if (updating) return;
+        if (updating) {
+            return;
+        }
         setUpdating(true);
         services.tracking.trackEvent({
             action: Action.ButtonClick,
@@ -68,13 +73,16 @@ export function EmailSection({
                     onEmailUpdated(useUserStore.getState().user.email);
                 })
                 .catch((error: unknown) => {
-                    if (isSessionEnded(error)) return;
+                    if (isSessionEnded(error)) {
+                        return;
+                    }
                     logger.error(describeError(error));
                     if (
                         error instanceof ResultError &&
                         error.statusCode === 429
-                    )
+                    ) {
                         setTooMany(TooManyRequestsLocation.Page);
+                    }
                 })
                 .finally(() => setUpdating(false))
         );
@@ -152,7 +160,9 @@ export function EmailSection({
                             disabled={!canSave}
                             onPress={() => {
                                 setTouched(true);
-                                if (canSave) send(input);
+                                if (canSave) {
+                                    send(input);
+                                }
                             }}
                         />
                     </View>

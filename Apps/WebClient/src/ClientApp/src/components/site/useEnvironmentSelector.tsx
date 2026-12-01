@@ -51,7 +51,9 @@ export function useEnvironmentSelector() {
                 },
                 (index) => {
                     const environment = options[index];
-                    if (environment) choose(environment.id);
+                    if (environment) {
+                        choose(environment.id);
+                    }
                 }
             );
             return;

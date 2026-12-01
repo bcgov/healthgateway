@@ -59,9 +59,9 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
                     resultError
                 ),
             }));
-            if (resultError?.statusCode === 429)
+            if (resultError?.statusCode === 429) {
                 useErrorStore.getState().setTooManyRequestsWarning("page");
-            else
+            } else {
                 useErrorStore
                     .getState()
                     .addError(
@@ -69,6 +69,7 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
                         ErrorSourceType.Laboratory,
                         resultError?.traceId
                     );
+            }
         }
 
         const retrieveCovid19TestResults = (
@@ -134,8 +135,9 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
                             );
                         }, payload.retryin);
                     } else {
-                        if (result.resultError)
+                        if (result.resultError) {
                             throw ResultError.fromModel(result.resultError);
+                        }
                         logger.warn(`COVID-19 test results retrieval failed!`);
                     }
                     return result;

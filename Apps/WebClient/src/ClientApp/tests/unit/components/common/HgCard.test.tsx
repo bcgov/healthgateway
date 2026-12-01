@@ -41,7 +41,9 @@ describe("HgCard", () => {
         );
         expect(screen.getByLabelText("Menu")).toBeTruthy();
         // the menu is anchored with measureInWindow, which the native test renderer never answers
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await press(screen.getByTestId("card-menu-button"));
         await waitFor(() =>
             expect(screen.getByTestId("remove-quick-link-button")).toBeTruthy()
@@ -57,7 +59,9 @@ describe("HgCard", () => {
         const card = screen.getByTestId("card");
         expect(hasShadow(card)).toBe(true);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         expect(card.props.className).not.toMatch(/\bborder\b/);
     });
 
@@ -76,7 +80,9 @@ describe("HgCard", () => {
         const control = screen.getByLabelText("Medications");
         await press(control);
         expect(onPress).toHaveBeenCalledTimes(1);
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         expect(tagOf(control)).toBe("button");
         expect(attrOf(screen.getByTestId("card"), "tabindex")).toBe("-1");
         const menu = screen.getByTestId("card-menu-button");
@@ -107,7 +113,9 @@ describe("HgCard", () => {
         );
         // NativeWind classes compile away in the web tests (in the browser they reach the DOM); the native test
         // renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const menus = screen.getAllByLabelText("Menu");
         expect(menus).toHaveLength(2);
         for (const [id, label] of [
@@ -126,16 +134,19 @@ describe("HgCard", () => {
             );
             // :has() only matches a target inside its host
             let node = control.parent;
-            while (node && node !== host) node = node.parent;
+            while (node && node !== host) {
+                node = node.parent;
+            }
             expect(node).toBe(host);
             // pointer presses go to the card, which shades
             expect(control.props.pointerEvents).toBe("none");
         }
         // the ⋮ button keeps its own ring
-        for (const menu of menus)
+        for (const menu of menus) {
             expect(String(menu.props.className)).not.toMatch(
                 /\bhg-card-focus-target\b/
             );
+        }
     });
 
     it("a card with no title takes its name from accessibilityLabel", async () => {
@@ -245,7 +256,9 @@ describe("HgCard compact (Home's phone tile)", () => {
         );
         expect(screen.getByLabelText("Menu")).toBeTruthy();
         // the menu is anchored with measureInWindow, which the native test renderer never answers
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await press(screen.getByTestId("card-menu-button"));
         await waitFor(() =>
             expect(screen.getByTestId("remove-quick-link-button")).toBeTruthy()

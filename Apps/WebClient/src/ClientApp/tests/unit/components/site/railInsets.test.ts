@@ -60,8 +60,9 @@ describe("iPhone Duo's vertical rail", () => {
         expect(
             within(screen.getByTestId("safe-top")).getByTestId("routes")
         ).toBeTruthy();
-        for (const padded of screen.getAllByTestId("safe-left-right"))
+        for (const padded of screen.getAllByTestId("safe-left-right")) {
             expect(within(padded).queryByTestId("routes")).toBeNull();
+        }
     });
 
     it("the shell's own banners stay clear of it", async () => {

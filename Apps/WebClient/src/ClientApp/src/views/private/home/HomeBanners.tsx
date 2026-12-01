@@ -52,7 +52,9 @@ export function HomeBanners() {
 
     // Once the "SMS removed" message has been shown, flip the preference back to "false" like the web client.
     useEffect(() => {
-        if (!preferenceShowSmsRemoved || resetSent.current) return;
+        if (!preferenceShowSmsRemoved || resetSent.current) {
+            return;
+        }
         resetSent.current = true;
         setShowSmsRemoved(true);
         const existing = user.preferences[UserPreferenceType.ShowSmsRemoved];
@@ -65,11 +67,15 @@ export function HomeBanners() {
                   createdDateTime: DateTime.now().toISO() ?? "",
               };
         setUserPreference(preference).catch((error) => {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             logger.error(describeError(error));
-            if (error instanceof ResultError && error.statusCode === 429)
+            if (error instanceof ResultError && error.statusCode === 429) {
                 errorStore.setTooManyRequestsError();
-            else errorStore.addError(ErrorType.Update, ErrorSourceType.Profile);
+            } else {
+                errorStore.addError(ErrorType.Update, ErrorSourceType.Profile);
+            }
         });
     }, [
         preferenceShowSmsRemoved,

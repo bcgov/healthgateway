@@ -64,7 +64,9 @@ function DependentManagementView() {
     };
 
     useEffect(() => {
-        if (!hdid || !isLive) return;
+        if (!hdid || !isLive) {
+            return;
+        }
         retrieveDependents(hdid, true).catch((error: unknown) =>
             logger.error(describeError(error))
         );
@@ -106,7 +108,9 @@ function LegacyDependentsView() {
     };
 
     useEffect(() => {
-        if (!hdid || !isLive) return;
+        if (!hdid || !isLive) {
+            return;
+        }
         retrieveDependents(hdid, false).catch((error: unknown) =>
             logger.error(describeError(error))
         );

@@ -32,7 +32,7 @@ export class SpecialAuthorityService implements ISpecialAuthorityService {
     async getPatientMedicationRequest(
         hdid: string
     ): Promise<RequestResult<MedicationRequest[]>> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.SpecialAuthorityRequest))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.SpecialAuthorityRequest)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -40,6 +40,7 @@ export class SpecialAuthorityService implements ISpecialAuthorityService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<MedicationRequest[]>>(
                 `${this.baseUri}${this.SPECIAL_AUTHORITY_BASE_URI}/${hdid}`

@@ -109,7 +109,9 @@ describe("Sidebar", () => {
     });
 
     it("hides Dependents and Services when their toggles are off, as v-show does", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         const t = configFixture.webClient.featureToggleConfiguration;
         useConfigStore.setState({
@@ -152,7 +154,9 @@ describe("Sidebar", () => {
     });
 
     it("is a temporary drawer on phones: hidden until opened, closes after navigating", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         setBreakpoint(390);
         await render(<Sidebar />);
@@ -171,7 +175,9 @@ describe("Sidebar", () => {
     });
 
     it("dims the whole page under the open drawer, as v-navigation-drawer's scrim does, with the drawer over it", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         setBreakpoint(390);
         useLayoutStore.setState({ sidebarOpen: true });
@@ -196,7 +202,9 @@ describe("Sidebar", () => {
     });
 
     it("drags shut from near its edge, as v-navigation-drawer's touch support does", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         jest.useFakeTimers();
         signInRegistered();
         setBreakpoint(390);
@@ -219,7 +227,9 @@ describe("Sidebar", () => {
     });
 
     it("closes on a flick to the left, even a short one", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         jest.useFakeTimers();
         signInRegistered();
         setBreakpoint(390);
@@ -243,7 +253,9 @@ describe("Sidebar", () => {
     });
 
     it("closes the temporary drawer on Escape, as useEscapeKey does in SidebarComponent.vue", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         jest.useFakeTimers();
         signInRegistered();
         setBreakpoint(390);
@@ -262,7 +274,9 @@ describe("Sidebar", () => {
     });
 
     it("slides shut over 0.2 s, as v-navigation-drawer does, out of reach meanwhile; at once when motion is reduced", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         jest.useFakeTimers();
         signInRegistered();
         setBreakpoint(390);
@@ -296,7 +310,9 @@ describe("Sidebar", () => {
     });
 
     it("leaves the drawer at once when the window widens, where the permanent drawer takes over", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         setBreakpoint(390);
         useLayoutStore.setState({ sidebarOpen: true });
@@ -307,7 +323,9 @@ describe("Sidebar", () => {
     });
 
     it("leaves Escape to the Feedback dialog open over the drawer", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         setBreakpoint(390);
         useLayoutStore.setState({ sidebarOpen: true });
@@ -327,7 +345,9 @@ describe("Sidebar", () => {
     });
 
     it("ignores Escape on desktop, where the drawer is permanent", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         useLayoutStore.setState({ sidebarOpen: true });
         await render(<Sidebar />);
@@ -340,7 +360,9 @@ describe("Sidebar", () => {
     });
 
     it("web: the destinations are real links and Feedback, which opens a dialog, is a button; the drawer itself is no tab stop", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         await render(<Sidebar />);
         const home = screen.getByTestId("menu-btn-home-link");
@@ -356,7 +378,9 @@ describe("Sidebar", () => {
     });
 
     it("marks the current page's item aria-current (web) and the drawer carries the id the header's toggle controls", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         resetRouter(Path.Timeline);
         await render(<Sidebar />);
@@ -375,7 +399,9 @@ describe("Sidebar", () => {
     });
 
     it("eases its width over 0.2 s when it collapses to the rail, as v-navigation-drawer does, unless motion is reduced", async () => {
-        if (Platform.OS !== "web") return; // the sidebar is web only
+        if (Platform.OS !== "web") {
+            return;
+        } // the sidebar is web only
         signInRegistered();
         await render(<Sidebar />);
         const drawer = screen.getByTestId(

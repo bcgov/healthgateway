@@ -18,17 +18,24 @@ const entities: Record<string, string> = {
 export const decodeHtmlEntities = (text: string) =>
     text.replace(/&(#\d+|[a-z]+);/gi, (match, name: string) => {
         const key = name.toLowerCase();
-        if (entities[key] !== undefined) return entities[key];
-        if (key.startsWith("#"))
+        if (entities[key] !== undefined) {
+            return entities[key];
+        }
+        if (key.startsWith("#")) {
             return String.fromCodePoint(Number.parseInt(key.slice(1), 10));
+        }
         return match;
     });
 
 /** Only links a banner may legitimately hold; anything else (`javascript:`, data URLs) stays plain text. */
 const safeHref = (href: string | undefined) => {
     const value = href?.trim();
-    if (!value) return undefined;
-    if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
+    if (!value) {
+        return undefined;
+    }
+    if (/^(https?:|mailto:|tel:)/i.test(value)) {
+        return value;
+    }
     // dev's banner links a bare address: on native it can only mean mail
     return /^[^\s/:@]+@[^\s/:@.]+(?:\.[^\s/:@.]+)+$/.test(value)
         ? `mailto:${value}`
@@ -42,7 +49,9 @@ const safeHref = (href: string | undefined) => {
 export function parseCommunicationHtml(html: string): HtmlSegment[] {
     const segments: HtmlSegment[] = [];
     const push = (segment: HtmlSegment) => {
-        if (segment.text) segments.push(segment);
+        if (segment.text) {
+            segments.push(segment);
+        }
     };
     let bold = 0;
     let italic = 0;
@@ -59,14 +68,17 @@ export function parseCommunicationHtml(html: string): HtmlSegment[] {
         last = tag.lastIndex;
         const closing = m[1] === "/";
         const name = m[2].toLowerCase();
-        if (name === "b" || name === "strong") bold += closing ? -1 : 1;
-        else if (name === "i" || name === "em") italic += closing ? -1 : 1;
-        else if (name === "a")
+        if (name === "b" || name === "strong") {
+            bold += closing ? -1 : 1;
+        } else if (name === "i" || name === "em") {
+            italic += closing ? -1 : 1;
+        } else if (name === "a") {
             href = closing
                 ? undefined
                 : safeHref(/href\s*=\s*["']([^"']*)["']/i.exec(m[3])?.[1]);
-        else if (name === "br" || (closing && name === "p"))
+        } else if (name === "br" || (closing && name === "p")) {
             push({ text: "\n" });
+        }
     }
     push({
         text: decodeHtmlEntities(html.slice(last)),
@@ -75,6 +87,8 @@ export function parseCommunicationHtml(html: string): HtmlSegment[] {
         href,
     });
     // a closing </p> at the very end is not a blank line
-    while (segments.at(-1)?.text === "\n") segments.pop();
+    while (segments.at(-1)?.text === "\n") {
+        segments.pop();
+    }
     return segments;
 }

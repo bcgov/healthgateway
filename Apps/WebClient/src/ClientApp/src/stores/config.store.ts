@@ -30,8 +30,9 @@ export type LoadStatus = "idle" | "loading" | "loaded" | "error";
  * @returns The configuration's address.
  */
 export function getConfigUrl(): string {
-    if (Platform.OS !== "web")
+    if (Platform.OS !== "web") {
         return `${selectEnvironment(useEnvironmentStore.getState()).apiBaseUrl}${CONFIGURATION_PATH}`;
+    }
     return `${process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI || "/"}configuration`;
 }
 
@@ -68,8 +69,12 @@ const REQUIRED_TOGGLES = [
 
 /** An optional maintenance window: read on every render by `selectIsOffline`, which relies on all of this. */
 function isUsableOfflineMode(value: unknown) {
-    if (isMissing(value)) return true;
-    if (!isObject(value)) return false;
+    if (isMissing(value)) {
+        return true;
+    }
+    if (!isObject(value)) {
+        return false;
+    }
     const offline = value as Record<string, unknown>;
     return (
         isText(offline.startDateTime) &&
@@ -80,7 +85,9 @@ function isUsableOfflineMode(value: unknown) {
 
 /** Everything start-up and rendering read without checking: a copy missing any of it could crash, so it is no copy at all. */
 export function isUsableConfig(value: unknown): value is ExternalConfiguration {
-    if (!isObject(value)) return false;
+    if (!isObject(value)) {
+        return false;
+    }
     const config = value as Partial<ExternalConfiguration>;
     const endpoints = (config.serviceEndpoints ?? {}) as Record<
         string,
@@ -110,10 +117,14 @@ export function isUsableConfig(value: unknown): value is ExternalConfiguration {
 async function readSavedConfig(): Promise<ExternalConfiguration | undefined> {
     const key = savedConfigKey();
     const saved = await AsyncStorage.getItem(key).catch(() => null);
-    if (!saved) return undefined;
+    if (!saved) {
+        return undefined;
+    }
     try {
         const config: unknown = JSON.parse(saved);
-        if (isUsableConfig(config)) return config;
+        if (isUsableConfig(config)) {
+            return config;
+        }
     } catch {
         logger.debug("Saved configuration unreadable");
     }
@@ -132,7 +143,9 @@ async function removeUnusedSavedConfigs(): Promise<void> {
     const unused = keys.filter(
         (key) => key.startsWith(`${SAVED_CONFIG_KEY}:`) && !current.has(key)
     );
-    if (unused.length > 0) await AsyncStorage.multiRemove(unused);
+    if (unused.length > 0) {
+        await AsyncStorage.multiRemove(unused);
+    }
 }
 
 interface ConfigState {
@@ -157,13 +170,17 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     errorMessage: undefined,
     checkedAt: 0,
     refresh: async () => {
-        if (get().status !== "loaded") return;
+        if (get().status !== "loaded") {
+            return;
+        }
         set({ checkedAt: Date.now() });
         const run = latestRetrieve;
         try {
             const config =
                 await services.config.getConfiguration(getConfigUrl());
-            if (run === latestRetrieve) set({ config });
+            if (run === latestRetrieve) {
+                set({ config });
+            }
         } catch {
             logger.debug("Could not refresh configuration");
         }
@@ -176,7 +193,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         try {
             const config =
                 await services.config.getConfiguration(getConfigUrl());
-            if (run !== latestRetrieve) return config;
+            if (run !== latestRetrieve) {
+                return config;
+            }
             set({ config, status: "loaded", checkedAt: Date.now() });
             if (Platform.OS !== "web") {
                 AsyncStorage.setItem(
@@ -188,7 +207,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
             return config;
         } catch (error) {
             const saved = allowSaved ? await readSavedConfig() : undefined;
-            if (run !== latestRetrieve) throw error;
+            if (run !== latestRetrieve) {
+                throw error;
+            }
             if (saved) {
                 set({ config: saved, status: "loaded" });
                 return saved;
@@ -232,7 +253,9 @@ export const DEFAULT_MOBILE_IDLE_MS = 20 * 60 * 1000;
 
 /** Milliseconds without activity before logging out or locking: native from `webClient.mobile`, web from `webClient`. */
 export const selectIdleTimeout = (s: ConfigState): number => {
-    if (Platform.OS === "web") return s.config?.webClient?.timeouts?.idle ?? 0;
+    if (Platform.OS === "web") {
+        return s.config?.webClient?.timeouts?.idle ?? 0;
+    }
     const idle = s.config?.webClient?.mobile?.timeouts?.idle;
     return typeof idle === "number" && idle > 0 ? idle : DEFAULT_MOBILE_IDLE_MS;
 };
@@ -259,7 +282,9 @@ function serviceSeconds(
     service: string
 ): number | undefined {
     const services = cache?.services;
-    if (!services) return undefined;
+    if (!services) {
+        return undefined;
+    }
     const wanted = service.toLowerCase();
     const key = Object.keys(services).find((k) => k.toLowerCase() === wanted);
     const seconds = key === undefined ? undefined : services[key];
@@ -283,9 +308,13 @@ export const selectCacheMs = (s: ConfigState, service: string): number => {
         web?.default,
     ];
     const seconds = levels.find(usableSeconds);
-    if (seconds === undefined) return DEFAULT_CACHE_MS;
+    if (seconds === undefined) {
+        return DEFAULT_CACHE_MS;
+    }
     const ms = seconds * 1000;
-    if (ms >= MIN_CACHE_MS) return ms;
+    if (ms >= MIN_CACHE_MS) {
+        return ms;
+    }
     const warning = `${service}:${seconds}`;
     if (!warnedShortCache.has(warning)) {
         warnedShortCache.add(warning);
@@ -333,14 +362,18 @@ export function nativeOidcConfig(
         !hasProviders
     ) {
         const missing: string[] = [];
-        if (!isText(endpoint))
+        if (!isText(endpoint)) {
             missing.push("webClient.mobile.authentication.endpoint");
-        if (!isText(prefix))
+        }
+        if (!isText(prefix)) {
             missing.push("webClient.mobile.authentication.clientIdPrefix");
-        if (!isText(scope))
+        }
+        if (!isText(scope)) {
             missing.push("webClient.mobile.authentication.scope");
-        if (!hasProviders)
+        }
+        if (!hasProviders) {
             missing.push("webClient.mobile.authentication.identityProviders");
+        }
         throw new MobileConfigurationError(missing);
     }
     return {
@@ -353,9 +386,13 @@ export function nativeOidcConfig(
 
 export const selectIsOffline = (s: ConfigState): boolean => {
     const webConfig = s.config?.webClient;
-    if (!webConfig) return true;
+    if (!webConfig) {
+        return true;
+    }
     const offline = webConfig.offlineMode;
-    if (!offline) return false;
+    if (!offline) {
+        return false;
+    }
     const clientIP = webConfig.clientIP ?? "";
     const start = DateTime.fromISO(offline.startDateTime);
     const end = offline.endDateTime

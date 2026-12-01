@@ -59,7 +59,7 @@ export function OrganDonorDetailsCard({ hdid }: { hdid: string }) {
     );
 
     useEffect(() => {
-        if (!showOrganDonorRegistration)
+        if (!showOrganDonorRegistration) {
             useErrorStore
                 .getState()
                 .addCustomError(
@@ -67,11 +67,14 @@ export function OrganDonorDetailsCard({ hdid }: { hdid: string }) {
                     ErrorSourceType.User,
                     undefined
                 );
+        }
     }, [showOrganDonorRegistration]);
 
     function getDecisionFile() {
         const fileId = registrationData?.registrationFileId;
-        if (!fileId) return;
+        if (!fileId) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.Download,
             text: Text.DownloadOrganDonorDecision,
@@ -85,7 +88,9 @@ export function OrganDonorDetailsCard({ hdid }: { hdid: string }) {
             .catch((error: unknown) => logger.error(describeError(error)));
     }
 
-    if (!showOrganDonorRegistration) return null;
+    if (!showOrganDonorRegistration) {
+        return null;
+    }
 
     return (
         <View

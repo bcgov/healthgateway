@@ -63,7 +63,9 @@ export function NotificationsSection() {
     const [pending, setPending] = useState<Record<string, ChannelState>>({});
     const [modal, setModal] = useState<InformationModalContent | null>(null);
 
-    if (!ConfigUtil.isProfileNotificationsFeatureEnabled()) return null;
+    if (!ConfigUtil.isProfileNotificationsFeatureEnabled()) {
+        return null;
+    }
 
     const rows = getNotificationPreferenceTypes().filter((d) =>
         ConfigUtil.isProfileNotificationTypeEnabled(d.type)
@@ -111,11 +113,16 @@ export function NotificationsSection() {
         channel: Channel,
         value: boolean
     ) {
-        if (saving[row.id]) return;
+        if (saving[row.id]) {
+            return;
+        }
         setSaveError(null);
         const next = { ...channelState(row) };
-        if (channel === "email") next.emailEnabled = value;
-        else next.smsEnabled = value;
+        if (channel === "email") {
+            next.emailEnabled = value;
+        } else {
+            next.smsEnabled = value;
+        }
         setPending((p) => ({ ...p, [row.id]: next }));
 
         services.tracking.trackEvent({
@@ -142,7 +149,9 @@ export function NotificationsSection() {
                 smsEnabled: smsEnabledFor(row.type) ? next.smsEnabled : null,
             });
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             logger.error(describeError(error));
             if (error instanceof ResultError && error.statusCode === 429) {
                 setSaveError(null);

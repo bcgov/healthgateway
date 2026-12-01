@@ -80,7 +80,9 @@ async function selectMedications() {
 /** Download: the format menu on web; native downloads a PDF straight away */
 async function download(format: "PDF" | "CSV" = "PDF") {
     await press(screen.getByTestId("export-record-btn"));
-    if (Platform.OS === "web") await press(screen.getByText(format));
+    if (Platform.OS === "web") {
+        await press(screen.getByText(format));
+    }
 }
 
 describe("ReportsComponent (ReportsComponent.vue port)", () => {
@@ -179,7 +181,7 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         expect(saveBase64File).toHaveBeenCalledWith("AAAA", mimeType, fileName);
     });
 
-    if (Platform.OS !== "web")
+    if (Platform.OS !== "web") {
         it("native: Download goes straight to the prompt, with no format menu", async () => {
             await render(<ReportsComponent hdid="HDID" />);
             await selectMedications();
@@ -190,6 +192,7 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
                 screen.getByTestId("generic-message-submit-btn")
             ).toBeTruthy();
         });
+    }
 
     it.each([
         ["a wide screen", 1366],
@@ -219,10 +222,11 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
                 finish(requestResult(medicationStatementsFixture()));
             });
             expect(screen.queryByTestId("report-loading-spinner")).toBeNull();
-            if (width > 960)
+            if (width > 960) {
                 expect(
                     screen.getByTestId("medication-history-report-table")
                 ).toBeTruthy();
+            }
         }
     );
 
@@ -276,7 +280,7 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         expect(screen.queryByTestId("selected-dates-filter")).toBeNull();
     });
 
-    if (Platform.OS === "web")
+    if (Platform.OS === "web") {
         it("web: the panel stays shown for its transition after Cancel", async () => {
             await render(<ReportsComponent hdid="HDID" />);
             await selectMedications();
@@ -297,6 +301,7 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
                 jest.useRealTimers();
             }
         });
+    }
 
     it("estimates a base64 payload's size", () => {
         expect(estimateBase64SizeInBytes("AAAA")).toBe(3);

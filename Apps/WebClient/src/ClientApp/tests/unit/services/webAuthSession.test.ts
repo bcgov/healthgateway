@@ -73,7 +73,9 @@ function startInit(service: WebAuthService) {
 
 /** Lets the settle handlers and init's own await run. */
 async function flush() {
-    for (let i = 0; i < 5; i++) await Promise.resolve();
+    for (let i = 0; i < 5; i++) {
+        await Promise.resolve();
+    }
 }
 
 describe("web auth session (tokens in memory only)", () => {
@@ -93,7 +95,9 @@ describe("web auth session (tokens in memory only)", () => {
             value: { origin: "https://app.test" },
             configurable: true,
         });
-        for (const key of Object.keys(mockKeycloak)) delete mockKeycloak[key];
+        for (const key of Object.keys(mockKeycloak)) {
+            delete mockKeycloak[key];
+        }
         mockInit.mockReset();
         mockInit.mockImplementation(
             () =>

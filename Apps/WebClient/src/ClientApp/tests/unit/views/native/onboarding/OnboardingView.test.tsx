@@ -76,7 +76,9 @@ describe("OnboardingView", () => {
             ["tutorial", onboardingScreens],
             ["security step", []],
         ])("shows the environment on the %s", async (_name, screens) => {
-            if (Platform.OS === "web") return; // the intro is native only
+            if (Platform.OS === "web") {
+                return;
+            } // the intro is native only
             useOnboardingStore.setState({ screens, securityOffered: false });
             useEnvironmentStore.setState({
                 selected: "test",
@@ -93,7 +95,9 @@ describe("OnboardingView", () => {
         ])(
             "has the app's navigation bar on the %s: the logo and the gear",
             async (_name, screens) => {
-                if (Platform.OS === "web") return;
+                if (Platform.OS === "web") {
+                    return;
+                }
                 useOnboardingStore.setState({
                     screens,
                     securityOffered: false,
@@ -111,7 +115,9 @@ describe("OnboardingView", () => {
         );
 
         it("the gear leaves out Security, which the intro's own step sets", async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             loadConfigWithDarkMode(true);
             useOnboardingStore.setState({
                 screens: onboardingScreens,
@@ -127,7 +133,9 @@ describe("OnboardingView", () => {
         });
 
         it("shows none on Production", async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             useOnboardingStore.setState({
                 screens: onboardingScreens,
                 securityOffered: false,

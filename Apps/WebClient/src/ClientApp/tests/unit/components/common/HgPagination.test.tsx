@@ -52,7 +52,9 @@ describe("HgPagination (v-pagination port)", () => {
     });
 
     it("web: the ellipses are not buttons, so every button has a name", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgPagination
                 length={20}

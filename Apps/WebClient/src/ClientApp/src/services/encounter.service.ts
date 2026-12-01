@@ -30,7 +30,7 @@ export class EncounterService implements IEncounterService {
     async getPatientEncounters(
         hdid: string
     ): Promise<RequestResult<Encounter[]>> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.HealthVisit))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.HealthVisit)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -38,6 +38,7 @@ export class EncounterService implements IEncounterService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<Encounter[]>>(
                 `${this.baseUri}${this.ENCOUNTER_BASE_URI}/${hdid}`

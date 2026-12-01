@@ -16,7 +16,9 @@ interface Props {
 /** The installed app's version as `AppVersion` shows it, or undefined when the build carries none. */
 export function appVersionText(): string | undefined {
     const version = Constants.expoConfig?.version;
-    if (!version) return undefined;
+    if (!version) {
+        return undefined;
+    }
     const extra = Constants.expoConfig?.extra as
         { versionLabel?: unknown; build?: unknown } | undefined;
     const label = extra?.versionLabel;
@@ -30,7 +32,9 @@ export function appVersionText(): string | undefined {
 
 export function AppVersion({ className }: Props) {
     const text = appVersionText();
-    if (!text) return null;
+    if (!text) {
+        return null;
+    }
     return (
         <AppText
             testID="appVersion"

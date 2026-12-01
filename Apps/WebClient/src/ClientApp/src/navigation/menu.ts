@@ -50,7 +50,9 @@ export const menuItems: MenuItem[] = [
 export function visibleMenuItems(
     toggles: FeatureToggleConfiguration | undefined
 ): MenuItem[] {
-    if (!toggles) return [];
+    if (!toggles) {
+        return [];
+    }
     return menuItems.filter((m) => m.enabled?.(toggles) ?? true);
 }
 

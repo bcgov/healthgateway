@@ -158,7 +158,9 @@ describe("comments on a timeline entry (CommentSection / Comment / AddComment po
 
     it("full screen: while an edited comment's field has focus, all of the comment's box under the field is kept above the keyboard", async () => {
         // Web: the browser, not the keyboard library, keeps the field in sight
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         setBreakpoint(390);
         await render(
             <EntryDetailsLayout testID="entryDetailsScroll">
@@ -184,7 +186,9 @@ describe("comments on a timeline entry (CommentSection / Comment / AddComment po
     });
 
     it("full screen: the edited field's caret, reported as it gains focus and before its onFocus, reduces the space kept under it", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         setBreakpoint(390);
         await render(
             <EntryDetailsLayout testID="entryDetailsScroll">

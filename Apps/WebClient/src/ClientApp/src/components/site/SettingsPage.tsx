@@ -43,11 +43,13 @@ export function SettingsPage({
     const { back } = useNativeHeaderItems();
 
     useLayoutEffect(() => {
-        if (position === 0 && wayBack) navigation.setOptions(back(wayBack));
-        else if (position > 0)
+        if (position === 0 && wayBack) {
+            navigation.setOptions(back(wayBack));
+        } else if (position > 0) {
             navigation.setOptions({
                 headerBackTitle: beneathName ? titles[beneathName] : undefined,
             });
+        }
     }, [back, beneathName, navigation, position, titles, wayBack]);
 
     return children;

@@ -40,7 +40,9 @@ export function useProviderSignIn(redirectPath: string) {
             return "done";
         } catch (error) {
             setPending(undefined);
-            if (isSessionEnded(error)) return "ended";
+            if (isSessionEnded(error)) {
+                return "ended";
+            }
             const cancelled =
                 error instanceof Error && error.name === "AuthCancelledError";
             if (cancelled) {

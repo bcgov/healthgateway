@@ -71,12 +71,13 @@ export default function TabsLayout() {
                     listeners={{
                         tabPress: () => {
                             const e = menuEvents[item.path];
-                            if (e)
+                            if (e) {
                                 services.tracking.trackEvent({
                                     action: Action.InternalLink,
                                     type: Type.Sidebar,
                                     ...e,
                                 });
+                            }
                         },
                     }}
                 >

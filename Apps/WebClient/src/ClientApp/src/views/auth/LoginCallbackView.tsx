@@ -40,7 +40,9 @@ export function LoginCallbackView() {
                 const target = await completeLogin(redirectPath);
                 router.replace(toHref(target));
             } catch (error) {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 logger.error(`LoginCallback Error: ${describeError(error)}`);
                 auth.clearStorage();
                 router.replace({

@@ -16,8 +16,9 @@ function box(el: UiElement) {
         };
     }
     let node = (el as { parent: UiElement | null }).parent;
-    while (node && !(node.props as { style?: unknown }).style)
+    while (node && !(node.props as { style?: unknown }).style) {
         node = (node as { parent: UiElement | null }).parent;
+    }
     const style = StyleSheet.flatten(
         (node?.props as { style?: never }).style
     ) as { width?: number; height?: number };
@@ -38,11 +39,15 @@ describe("Icon fixedWidth (v-icon's box)", () => {
         expect(b.width).toBeCloseTo(34.375);
         expect(b.height).toBe(27.5);
         // cloud-arrow-down is 576 by 512: the box is 640 wide, so the glyph starts 32 in
-        if (Platform.OS === "web") expect(b.viewBox).toBe("-32 0 640 512");
+        if (Platform.OS === "web") {
+            expect(b.viewBox).toBe("-32 0 640 512");
+        }
     });
 
     it("centres a narrower glyph in the same box", async () => {
-        if (Platform.OS !== "web") return; // the native font centres it in the box
+        if (Platform.OS !== "web") {
+            return;
+        } // the native font centres it in the box
         await render(<Icon name="xmark" size={15} fixedWidth testID="icon" />);
         const b = box(screen.getByTestId("icon"));
         expect(b.width).toBeCloseTo(18.75);
@@ -52,7 +57,9 @@ describe("Icon fixedWidth (v-icon's box)", () => {
     });
 
     it("leaves the square icon as it was without the prop", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(<Icon name="cloud-arrow-down" size={20} testID="icon" />);
         const b = box(screen.getByTestId("icon"));
         expect([b.width, b.height, b.viewBox]).toEqual([20, 20, "0 0 576 512"]);
@@ -61,7 +68,9 @@ describe("Icon fixedWidth (v-icon's box)", () => {
 
 describe("Icon overflow", () => {
     it("draws the parts of a glyph outside its viewBox", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         // the lock's shackle starts 32 units above its 512-tall viewBox
         await render(<Icon name="lock" size={16} testID="icon" />);
         const { overflowX, overflowY } = getComputedStyle(
@@ -73,7 +82,9 @@ describe("Icon overflow", () => {
 
 describe("HgAlert icons (v-alert)", () => {
     it("has the 28px prepend icon and a 15px close icon in a 32 by 32 button", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgAlert
                 type="info"

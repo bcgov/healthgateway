@@ -25,10 +25,14 @@ export function ValidateEmailView() {
         validateEmail(String(inviteKey ?? ""))
             .then(setIsVerified)
             .catch((error) => {
-                if (isSessionEnded(error)) return;
-                if (error instanceof ResultError && error.statusCode === 409)
+                if (isSessionEnded(error)) {
+                    return;
+                }
+                if (error instanceof ResultError && error.statusCode === 409) {
                     setIsAlreadyVerified(true);
-                else logger.error("Error while validating email.");
+                } else {
+                    logger.error("Error while validating email.");
+                }
             })
             .finally(() => setIsLoading(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -47,10 +47,14 @@ export function useRouteGuard(ready: boolean) {
     }, [pathname]);
 
     useEffect(() => {
-        if (!ready || isLoadingUser || opening) return;
+        if (!ready || isLoadingUser || opening) {
+            return;
+        }
         // Signed in but patient/profile not loaded yet (login just completed or app just started):
         // wait, otherwise the user briefly looks "not registered" and bounces via /registration.
-        if (isAuthenticated && isValidIdp && !essentialDataLoaded) return;
+        if (isAuthenticated && isValidIdp && !essentialDataLoaded) {
+            return;
+        }
         const { loginRequest } = useAuthStore.getState();
         if (loginRequest && !isAuthenticated) {
             useAuthStore.setState({ loginRequest: undefined });
@@ -68,7 +72,9 @@ export function useRouteGuard(ready: boolean) {
             router.replace(Path.NotFound);
             return;
         }
-        if (meta.stateless) return;
+        if (meta.stateless) {
+            return;
+        }
 
         const state = calculateUserState();
 
@@ -86,10 +92,14 @@ export function useRouteGuard(ready: boolean) {
         const requiredFeaturesEnabled = routeFeaturesEnabled(pathname, toggles);
         const isValidState = (meta.validStates ?? []).includes(state);
         logger.debug(`route guard: state=${state} valid=${isValidState}`);
-        if (isValidState && requiredFeaturesEnabled) return;
+        if (isValidState && requiredFeaturesEnabled) {
+            return;
+        }
 
         const target = getDefaultPath(state, requiredFeaturesEnabled);
-        if (target.toLowerCase() === pathname.toLowerCase()) return;
+        if (target.toLowerCase() === pathname.toLowerCase()) {
+            return;
+        }
         // Native: the landing page is the way in, and /login starts the provider by itself with only one, so a session
         // that ended (Reset App, a refused token) must not land there (stated deviation).
         if (target === Path.Login && Platform.OS !== "web") {

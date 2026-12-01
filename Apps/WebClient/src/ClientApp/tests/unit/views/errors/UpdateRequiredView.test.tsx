@@ -68,7 +68,9 @@ describe("UpdateRequiredView", () => {
     });
 
     it("native: Update opens this platform's store listing", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const openURL = jest
             .spyOn(Linking, "openURL")
             .mockResolvedValue(undefined);
@@ -79,13 +81,17 @@ describe("UpdateRequiredView", () => {
     });
 
     it("web: no store to send the user to", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(<UpdateRequiredView />);
         expect(screen.queryByTestId("updateRequiredButton")).toBeNull();
     });
 
     it("native: Android's back does nothing, so the page underneath stays put", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const add = jest.spyOn(BackHandler, "addEventListener");
         await render(<UpdateRequiredView />);
         const handler = add.mock.calls.find(
@@ -100,7 +106,9 @@ describe("UpdateRequiredView", () => {
         });
 
         it("native: one left open hides while an update is required, so it cannot cover this one", async () => {
-            if (Platform.OS === "web") return; // web never requires an update
+            if (Platform.OS === "web") {
+                return;
+            } // web never requires an update
             await render(
                 <>
                     <AppModal visible>
@@ -116,7 +124,9 @@ describe("UpdateRequiredView", () => {
         });
 
         it("native: this one is drawn over the page, not in a modal window, so the lock does not hide it", async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             useAppLockStore.setState({ locked: true });
             await render(<UpdateRequiredView />);
             // still there, under the lock screen (the root layout draws that above it)
@@ -124,7 +134,9 @@ describe("UpdateRequiredView", () => {
         });
 
         it("native: the lock screen's own menu still opens over the lock", async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             requireUpdate();
             useAppLockStore.setState({ locked: true });
             await render(
@@ -162,7 +174,9 @@ describe("UpdateRequiredView", () => {
 
 describe("UpdateRequiredLanding", () => {
     it("native: the landing page's text and the app's navigation bar, with no way in", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         // the app's own bars drop their menu while an update is required; this bar is over the app, so keeps it
         requireUpdate();
         await render(<UpdateRequiredLanding />);

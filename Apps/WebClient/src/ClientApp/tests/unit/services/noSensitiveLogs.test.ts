@@ -61,11 +61,16 @@ describe("logs at their most detailed hold nothing personal", () => {
 
     it("notes", async () => {
         const note = { title: SECRET, text: SECRET } as never;
-        for (const call of ["createNote", "updateNote", "deleteNote"] as const)
+        for (const call of [
+            "createNote",
+            "updateNote",
+            "deleteNote",
+        ] as const) {
             await new UserNoteService(reply(), configFixture)[call](
                 "HDID",
                 note
             );
+        }
         expect(lines.join("\n")).not.toContain(SECRET);
     });
 
@@ -75,11 +80,12 @@ describe("logs at their most detailed hold nothing personal", () => {
             "createComment",
             "updateComment",
             "deleteComment",
-        ] as const)
+        ] as const) {
             await new UserCommentService(reply(), configFixture)[call](
                 "HDID",
                 comment
             );
+        }
         expect(lines.join("\n")).not.toContain(SECRET);
     });
 
@@ -119,7 +125,9 @@ describe("source guard", () => {
     const files = (dir: string): string[] =>
         readdirSync(dir).flatMap((name) => {
             const path = join(dir, name);
-            if (statSync(path).isDirectory()) return files(path);
+            if (statSync(path).isDirectory()) {
+                return files(path);
+            }
             return /\.tsx?$/.test(name) ? [path] : [];
         });
 
@@ -157,7 +165,9 @@ describe("source guard", () => {
     it("logs interpolate only values known to be safe", () => {
         const bad: string[] = [];
         for (const file of files(join(process.cwd(), "src"))) {
-            if (file.endsWith("services/logger.ts")) continue;
+            if (file.endsWith("services/logger.ts")) {
+                continue;
+            }
             const text = readFileSync(file, "utf8");
             for (const match of text.matchAll(
                 /logger\.(?:verbose|debug|info|warn|error)\(/g
@@ -166,8 +176,12 @@ describe("source guard", () => {
                 let i = match.index + match[0].length;
                 const start = i;
                 while (depth > 0 && i < text.length) {
-                    if (text[i] === "(") depth += 1;
-                    if (text[i] === ")") depth -= 1;
+                    if (text[i] === "(") {
+                        depth += 1;
+                    }
+                    if (text[i] === ")") {
+                        depth -= 1;
+                    }
                     i += 1;
                 }
                 const call = text.slice(start, i - 1);
@@ -176,8 +190,9 @@ describe("source guard", () => {
                     if (
                         !SAFE_IN_LOGS.has(name) &&
                         !name.startsWith("describeError(")
-                    )
+                    ) {
                         bad.push(name);
+                    }
                 }
             }
         }
@@ -187,7 +202,9 @@ describe("source guard", () => {
     it("nothing logs a raw error, its message, or a whole object", () => {
         const bad: string[] = [];
         for (const file of files(join(process.cwd(), "src"))) {
-            if (file.endsWith("services/logger.ts")) continue;
+            if (file.endsWith("services/logger.ts")) {
+                continue;
+            }
             const text = readFileSync(file, "utf8");
             for (const match of text.matchAll(
                 /logger\.(?:verbose|debug|info|warn|error)\(/g
@@ -196,8 +213,12 @@ describe("source guard", () => {
                 let i = match.index + match[0].length;
                 const start = i;
                 while (depth > 0 && i < text.length) {
-                    if (text[i] === "(") depth += 1;
-                    if (text[i] === ")") depth -= 1;
+                    if (text[i] === "(") {
+                        depth += 1;
+                    }
+                    if (text[i] === ")") {
+                        depth -= 1;
+                    }
                     i += 1;
                 }
                 const call = text
@@ -205,8 +226,9 @@ describe("source guard", () => {
                     .replace(/\$\{([^}]*)\}/g, (whole, inner: string) =>
                         SAFE_IN_LOGS.has(inner.replace(/\s+/g, "")) ? "" : whole
                     );
-                if (/JSON\.stringify|\.message|String\(/.test(call))
+                if (/JSON\.stringify|\.message|String\(/.test(call)) {
                     bad.push(`${file}: ${call.trim().slice(0, 60)}`);
+                }
             }
         }
         expect(bad).toEqual([]);

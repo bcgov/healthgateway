@@ -74,7 +74,9 @@ describe("HgButton", () => {
                 <HgButton text="OK" slim testID="slim" />
             </>
         );
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         expect(classesOf(screen.getByTestId("regular"))).toMatch(
             /\bmin-w-\[64px\]/
         );
@@ -95,7 +97,9 @@ describe("HgButton", () => {
                 </CardActions>
             </>
         );
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         expect(classesOf(screen.getByTestId("upper"))).toMatch(/\bpx-4\b/);
         expect(classesOf(screen.getByTestId("mixed"))).toMatch(/\bpx-4\b/);
         expect(classesOf(screen.getByTestId("slim"))).toMatch(/\bpx-2\b/);
@@ -117,11 +121,15 @@ describe("HgButton", () => {
                 />
             </>
         );
-        if (Platform.OS === "web") return;
-        for (const id of ["primary", "error", "link"])
+        if (Platform.OS === "web") {
+            return;
+        }
+        for (const id of ["primary", "error", "link"]) {
             expect(classesOf(screen.getByTestId(id))).not.toMatch(/\bborder\b/);
-        for (const id of ["secondary", "error-secondary"])
+        }
+        for (const id of ["secondary", "error-secondary"]) {
             expect(classesOf(screen.getByTestId(id))).toMatch(/\bborder\b/);
+        }
     });
 
     it("casts the elevated shadow on enabled primary and error buttons only", async () => {
@@ -148,7 +156,9 @@ describe("HgButton", () => {
                 <HgButton text="Log in" icon="plus" slim testID="slim" />
             </>
         );
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const normal = iconBoxOf(screen.getByTestId("normal"));
         expect(normal.width).toBe("22.5px");
         expect(normal.marginLeft).toBe("-4px");
@@ -166,7 +176,9 @@ describe("HgButton", () => {
         const overlays = screen.getAllByTestId("button-overlay");
         expect(overlays).toHaveLength(2);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         expect(classesOf(screen.getByTestId("primary"))).toMatch(/\bgroup\b/);
         const [filled, text] = overlays.map(classesOf);
         expect(filled).toMatch(/\bopacity-0\b/);
@@ -196,7 +208,9 @@ describe("HgButton", () => {
                 onFocus={onFocus}
             />
         );
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const button = screen.getByTestId("btn") as unknown as HTMLElement;
         fireEvent.mouseEnter(button);
         fireEvent.focus(button);

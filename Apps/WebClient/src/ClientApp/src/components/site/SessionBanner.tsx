@@ -17,7 +17,9 @@ export function SessionBanner() {
     const sessionStatus = useConnectivityStore((s) => s.sessionStatus);
     const savedAt = useConnectivityStore((s) => s.savedAt);
 
-    if (Platform.OS === "web") return null;
+    if (Platform.OS === "web") {
+        return null;
+    }
 
     const saved = savedAt
         ? ` Showing records saved ${DateTime.fromMillis(savedAt).toFormat("yyyy-MMM-dd, h:mm a")}.`

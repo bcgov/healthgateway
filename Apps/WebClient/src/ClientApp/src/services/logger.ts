@@ -52,7 +52,9 @@ export function logLevelFromConfig(value?: string): LogLevel {
  * a server said, and that can include personal health information.
  */
 export function describeError(error: unknown): string {
-    if (typeof error !== "object" || error === null) return typeof error;
+    if (typeof error !== "object" || error === null) {
+        return typeof error;
+    }
     const { name, statusCode, status, code, errorCode, traceId } = error as {
         name?: unknown;
         statusCode?: unknown;
@@ -93,18 +95,26 @@ class ConsoleLogger implements ILogger {
         return order[level] >= order[this.level];
     }
     verbose(message: string) {
-        if (this.enabled("verbose")) console.debug(`[verbose] ${message}`);
+        if (this.enabled("verbose")) {
+            console.debug(`[verbose] ${message}`);
+        }
     }
     debug(message: string) {
-        if (this.enabled("debug")) console.debug(`[debug] ${message}`);
+        if (this.enabled("debug")) {
+            console.debug(`[debug] ${message}`);
+        }
     }
     info(message: string) {
-        if (this.enabled("info")) console.info(`[info] ${message}`);
+        if (this.enabled("info")) {
+            console.info(`[info] ${message}`);
+        }
     }
     warn(message: string) {
-        if (this.failuresExpected || message.includes("SessionEndedError"))
+        if (this.failuresExpected || message.includes("SessionEndedError")) {
             this.debug(message);
-        else if (this.enabled("warn")) console.warn(`[warn] ${message}`);
+        } else if (this.enabled("warn")) {
+            console.warn(`[warn] ${message}`);
+        }
     }
     error(message: string, error?: unknown) {
         // cancelled by signing out, which is not a failure
@@ -112,13 +122,14 @@ class ConsoleLogger implements ILogger {
             this.failuresExpected ||
             message.includes("SessionEndedError") ||
             isSessionEnded(error)
-        )
+        ) {
             this.debug(message);
-        else if (this.enabled("error"))
+        } else if (this.enabled("error")) {
             console.error(
                 `[error] ${message}`,
                 error === undefined ? "" : describeError(error)
             );
+        }
     }
 }
 

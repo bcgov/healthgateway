@@ -39,7 +39,9 @@ export function Icon({
                   { accessible: false, importantForAccessibility: "no" })}
         />
     );
-    if (!fixedWidth) return glyph;
+    if (!fixedWidth) {
+        return glyph;
+    }
     return (
         <View
             style={{

@@ -130,7 +130,9 @@ function CacheSection({ hdid }: { hdid: string }) {
 
     const people = [...new Set(datasets.map((d) => d.person))];
     const personName = (person: string) => {
-        if (person === hdid) return "Your records";
+        if (person === hdid) {
+            return "Your records";
+        }
         const info = dependents.find(
             (d) => d.ownerId === person
         )?.dependentInformation;
@@ -235,7 +237,9 @@ function EnvironmentSection() {
     const hasChoice = useEnvironmentStore(selectHasEnvironmentChoice);
 
     const confirmSwitch = (environment: Environment) => {
-        if (environment.id === current.id) return;
+        if (environment.id === current.id) {
+            return;
+        }
         Alert.alert(
             `Switch to ${environment.name}?`,
             "The app will be reset to a fresh install on the new environment. You will be logged out and everything saved on this device will be removed. Do you want to continue?",
@@ -255,7 +259,9 @@ function EnvironmentSection() {
         );
     };
 
-    if (!hasChoice) return null;
+    if (!hasChoice) {
+        return null;
+    }
     return (
         <View testID="environmentSection">
             <AppText variant="h3" className="mt-8 mb-2">
@@ -293,7 +299,9 @@ export function SecurityView() {
     const hdid = useUserStore((s) => s.user.hdid);
     const essentialDataLoaded = useUserStore((s) => s.essentialDataLoaded);
 
-    if (Platform.OS === "web") return null;
+    if (Platform.OS === "web") {
+        return null;
+    }
 
     const confirmTurnOff = () => {
         Alert.alert(
@@ -362,8 +370,11 @@ export function SecurityView() {
                     value={enabled}
                     disabled={authenticating || (method === "none" && !enabled)}
                     onValueChange={(value) => {
-                        if (value) void enable();
-                        else confirmTurnOff();
+                        if (value) {
+                            void enable();
+                        } else {
+                            confirmTurnOff();
+                        }
                     }}
                 />
             </View>

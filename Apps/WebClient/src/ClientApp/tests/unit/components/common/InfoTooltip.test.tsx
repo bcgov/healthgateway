@@ -42,7 +42,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("ios: locking closes it, and it stays closed after unlocking", async () => {
-        if (Platform.OS !== "ios") return;
+        if (Platform.OS !== "ios") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"
@@ -66,7 +68,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     ])(
         "web: without anchor positioning it sits below the icon, above when there is no room below, inside the window (icon at $x, $y)",
         async ({ x, y, left, top }) => {
-            if (Platform.OS !== "web") return;
+            if (Platform.OS !== "web") {
+                return;
+            }
             jest.spyOn(
                 HTMLElement.prototype,
                 "offsetWidth",
@@ -101,7 +105,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     );
 
     it("web: a modal opening without a click closes a pinned tooltip", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         let openModal = () => {};
         function Harness() {
             const [visible, setVisible] = useState(false);
@@ -125,7 +131,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: hovering shows it, leaving hides it", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"
@@ -143,7 +151,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: focus alone does not show it; a press shows it as the trigger's description and Escape dismisses it", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"
@@ -174,7 +184,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: a click pins it after the pointer leaves; the next click anywhere hides it", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"
@@ -194,7 +206,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
 
     // Enter / Space on the icon (a native button) makes the browser dispatch a click, so this covers the keyboard too
     it("web: a click on another tooltip's icon hides a pinned one", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <>
                 <InfoTooltip testID="tip-a" text="First text" />
@@ -210,7 +224,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: hovering another tooltip hides a pinned one", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <>
                 <InfoTooltip testID="tip-a" text="First text" />
@@ -227,7 +243,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: after a click, hovering is ignored until the pointer leaves and returns", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"
@@ -248,7 +266,9 @@ describe("InfoTooltip (InfoTooltipComponent.vue port)", () => {
     });
 
     it("web: the pointer can move onto the bubble and read it; leaving the bubble hides it", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <InfoTooltip
                 testID="tip"

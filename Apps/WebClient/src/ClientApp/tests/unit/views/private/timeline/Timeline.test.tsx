@@ -378,7 +378,9 @@ describe("Timeline (TimelineComponent.vue port)", () => {
     });
 
     it("web: the record count is a status region, so a page or filter change is announced", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         jest.spyOn(
             services.immunization,
             "getPatientImmunizations"
@@ -406,7 +408,9 @@ describe("Timeline (TimelineComponent.vue port)", () => {
         const levels = headingLevels();
         expect(levels).toEqual([2, 2]);
         levels.forEach((level, i) => {
-            if (i > 0) expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
+            if (i > 0) {
+                expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
+            }
         });
     });
 });

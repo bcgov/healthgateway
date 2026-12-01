@@ -31,10 +31,14 @@ export function IdleTimeout() {
     };
 
     useEffect(() => {
-        if (timeBeforeIdle <= 0) return;
+        if (timeBeforeIdle <= 0) {
+            return;
+        }
         const d = new IdleDetector(
             (timeIdle) => {
-                if (!useAuthStore.getState().isAuthenticated) return;
+                if (!useAuthStore.getState().isAuthenticated) {
+                    return;
+                }
                 // Device security on: keep the tokens and lock, so coming back only takes the prompt, not a full login
                 const lock = useAppLockStore.getState();
                 if (lock.enabled) {
@@ -63,8 +67,11 @@ export function IdleTimeout() {
 
     // enable while authenticated, disable when not (also on sign-out while the dialog is up); paused behind the lock
     useEffect(() => {
-        if (isAuthenticated && !locked) detector.current?.enable();
-        else detector.current?.disable();
+        if (isAuthenticated && !locked) {
+            detector.current?.enable();
+        } else {
+            detector.current?.disable();
+        }
     }, [isAuthenticated, locked, timeBeforeIdle]);
 
     return (

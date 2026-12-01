@@ -32,7 +32,9 @@ const safeHref = (href: string | undefined) => {
 };
 
 const marker = (list: OpenList) => {
-    if (!list.ordered) return "•";
+    if (!list.ordered) {
+        return "•";
+    }
     list.count += 1;
     return list.alpha
         ? `${String.fromCodePoint(96 + list.count)}.`
@@ -54,13 +56,19 @@ export function parseDocumentHtml(html: string): DocumentBlock[] {
     const flush = (gapAfter = false) => {
         if (current) {
             const last = current.runs.at(-1);
-            if (last) last.text = last.text.trimEnd();
+            if (last) {
+                last.text = last.text.trimEnd();
+            }
             current.runs = current.runs.filter((run) => run.text);
-            if (current.runs.length > 0) blocks.push(current);
+            if (current.runs.length > 0) {
+                blocks.push(current);
+            }
         }
         current = undefined;
         const previous = blocks.at(-1);
-        if (gapAfter && previous) previous.gapAfter = true;
+        if (gapAfter && previous) {
+            previous.gapAfter = true;
+        }
     };
     const open = (id?: string, itemMarker?: string) => {
         flush();
@@ -74,12 +82,16 @@ export function parseDocumentHtml(html: string): DocumentBlock[] {
     };
     const addText = (raw: string) => {
         const collapsed = raw.replace(/\s+/g, " ");
-        if (!collapsed || (!current && collapsed === " ")) return;
+        if (!collapsed || (!current && collapsed === " ")) {
+            return;
+        }
         current ??= { depth: lists.length, gapAfter: false, runs: [] };
         const previous = current.runs.at(-1);
         const atLineStart = !previous || previous.text.endsWith("\n");
         const text = atLineStart ? collapsed.trimStart() : collapsed;
-        if (!text) return;
+        if (!text) {
+            return;
+        }
         current.runs.push({
             text: decodeHtmlEntities(text),
             bold: bold > 0 || undefined,
@@ -97,36 +109,49 @@ export function parseDocumentHtml(html: string): DocumentBlock[] {
         const name = m[2].toLowerCase();
         const attributes = m[3];
         if (name === "p") {
-            if (closing) flush(true);
-            else open(attribute(attributes, "id"));
+            if (closing) {
+                flush(true);
+            } else {
+                open(attribute(attributes, "id"));
+            }
         } else if (name === "ol" || name === "ul") {
             flush();
             if (closing) {
                 lists.pop();
-                if (lists.length === 0) flush(true);
-            } else
+                if (lists.length === 0) {
+                    flush(true);
+                }
+            } else {
                 lists.push({
                     ordered: name === "ol",
                     alpha: attribute(attributes, "type") === "a",
                     count: 0,
                 });
+            }
         } else if (name === "li") {
-            if (closing) flush();
-            else {
+            if (closing) {
+                flush();
+            } else {
                 const list = lists.at(-1);
                 open(undefined, list ? marker(list) : undefined);
             }
-        } else if (name === "strong" || name === "b") bold += closing ? -1 : 1;
-        else if (name === "em" || name === "i") italic += closing ? -1 : 1;
-        else if (name === "a")
+        } else if (name === "strong" || name === "b") {
+            bold += closing ? -1 : 1;
+        } else if (name === "em" || name === "i") {
+            italic += closing ? -1 : 1;
+        } else if (name === "a") {
             href = closing
                 ? undefined
                 : safeHref(attribute(attributes, "href"));
-        else if (name === "br") current?.runs.push({ text: "\n" });
+        } else if (name === "br") {
+            current?.runs.push({ text: "\n" });
+        }
     }
     addText(html.slice(last));
     flush();
     const final = blocks.at(-1);
-    if (final) final.gapAfter = false;
+    if (final) {
+        final.gapAfter = false;
+    }
     return blocks;
 }

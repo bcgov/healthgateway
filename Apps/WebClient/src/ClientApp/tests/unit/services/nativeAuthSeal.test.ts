@@ -58,7 +58,9 @@ const sealedValue = (stored: { expiresAt: number; issuedAt?: number }) =>
 
 const sealedCopy = () => {
     const value = mockStore.get(SEALED_STORAGE_KEY);
-    if (!value) return undefined;
+    if (!value) {
+        return undefined;
+    }
     const copy = JSON.parse(value) as { issuedAt?: number; data: string };
     return {
         issuedAt: copy.issuedAt,

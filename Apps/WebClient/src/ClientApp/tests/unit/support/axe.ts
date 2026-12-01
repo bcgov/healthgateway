@@ -16,5 +16,7 @@ export async function expectNoAxeViolations(
     );
     const results = await axe(container, { rules });
     const verdict = toHaveNoViolations.toHaveNoViolations(results);
-    if (!verdict.pass) throw new Error(verdict.message());
+    if (!verdict.pass) {
+        throw new Error(verdict.message());
+    }
 }

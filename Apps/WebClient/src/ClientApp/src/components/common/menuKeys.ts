@@ -9,7 +9,9 @@ export function menuItems(container: HTMLElement): HTMLElement[] {
 
 /** Put the focus on a menu's first item, as a menu that has just opened should. */
 export function focusFirstMenuItem(container: HTMLElement | null) {
-    if (container) menuItems(container)[0]?.focus();
+    if (container) {
+        menuItems(container)[0]?.focus();
+    }
 }
 
 interface KeyEvent {
@@ -25,7 +27,9 @@ interface KeyEvent {
  */
 export function menuKeyDown(event: KeyEvent, onClose?: () => void) {
     const items = menuItems(event.currentTarget as HTMLElement);
-    if (items.length === 0) return;
+    if (items.length === 0) {
+        return;
+    }
     const current = items.indexOf(document.activeElement as HTMLElement);
     let next: number;
     switch (event.key) {

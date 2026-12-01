@@ -30,14 +30,18 @@ export class IdleDetector {
     }
 
     enable() {
-        if (this.enabled) return;
+        if (this.enabled) {
+            return;
+        }
         this.idleTimer.start();
         this.unsubscribe = this.activitySource(() => this.notifyActive());
         this.enabled = true;
     }
 
     disable() {
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
         this.idleTimer.cancel();
         this.unsubscribe?.();
         this.unsubscribe = undefined;
@@ -45,9 +49,13 @@ export class IdleDetector {
     }
 
     private notifyActive() {
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
         const now = Date.now();
-        if (now - this.lastNotified < 1000) return;
+        if (now - this.lastNotified < 1000) {
+            return;
+        }
         this.lastNotified = now;
         this.idleTimer.restart();
     }

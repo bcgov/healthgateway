@@ -7,11 +7,17 @@ export function inProgressCalls() {
     return {
         /** No key: this call can't be shared with another (a protective word changes the answer). */
         share<R>(key: string | undefined, start: () => Promise<R>): Promise<R> {
-            if (key === undefined) return start();
+            if (key === undefined) {
+                return start();
+            }
             const running = calls.get(key);
-            if (running) return running as Promise<R>;
+            if (running) {
+                return running as Promise<R>;
+            }
             const call = start().finally(() => {
-                if (calls.get(key) === call) calls.delete(key);
+                if (calls.get(key) === call) {
+                    calls.delete(key);
+                }
             });
             calls.set(key, call);
             return call;

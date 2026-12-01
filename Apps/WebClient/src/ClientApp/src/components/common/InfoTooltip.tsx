@@ -38,7 +38,9 @@ const FALLBACK_Z_INDEX = 10000;
 
 // fallback behaviour: place below the icon, else above, measured once when it opens (it does not follow a scroll)
 function placeBelowOrAbove(bubble: HTMLElement, trigger: HTMLElement | null) {
-    if (!trigger) return;
+    if (!trigger) {
+        return;
+    }
     const icon = trigger.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = bubble;
     const top =
@@ -92,7 +94,9 @@ export function InfoTooltip({
 
     // close any currently active tooltip before painting this one
     useLayoutEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            return;
+        }
         activateInfoTooltip(close);
         return () => deactivateInfoTooltip(close);
     }, [isOpen, close]);
@@ -100,14 +104,17 @@ export function InfoTooltip({
     // a click anywhere unpins it (the next tick, so the pinning click does not). It listens in the capture phase because
     // a Pressable (such as another tooltip's icon) stops its click's propagation before it bubbles up to the document.
     useEffect(() => {
-        if (!pinned) return;
+        if (!pinned) {
+            return;
+        }
         const unpin = (event: MouseEvent) => {
             // a click on its own icon is left to the icon's press, which toggles it
             if (
                 event.target instanceof Node &&
                 triggerRef.current?.contains(event.target)
-            )
+            ) {
                 return;
+            }
             setPinned(false);
             setOverBubble(false);
         };
@@ -123,7 +130,9 @@ export function InfoTooltip({
     const showBubble = useCallback(
         (node: HTMLDivElement | null) => {
             bubbleRef.current = node;
-            if (!node) return;
+            if (!node) {
+                return;
+            }
 
             // override default margin that centres it in the window
             node.style.setProperty("margin", "0");
@@ -138,11 +147,14 @@ export function InfoTooltip({
                 node.style.setProperty("position-try-fallbacks", "flip-inline");
             }
 
-            if (popoverIsSupported) node.showPopover();
+            if (popoverIsSupported) {
+                node.showPopover();
+            }
 
             // after showing it, as a hidden popover has no size to measure
-            if (!anchorPositioningIsSupported)
+            if (!anchorPositioningIsSupported) {
                 placeBelowOrAbove(node, triggerRef.current);
+            }
         },
         [anchorName]
     );
@@ -199,8 +211,9 @@ export function InfoTooltip({
                 onHoverOut={(event) => {
                     // leaving towards the bubble keeps it open
                     const to = (event as unknown as MouseEvent).relatedTarget;
-                    if (to instanceof Node && bubbleRef.current?.contains(to))
+                    if (to instanceof Node && bubbleRef.current?.contains(to)) {
                         setOverBubble(true);
+                    }
                     setHovered(false);
                 }}
                 className="cursor-pointer"

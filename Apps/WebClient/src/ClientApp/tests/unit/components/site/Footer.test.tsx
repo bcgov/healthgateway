@@ -87,7 +87,9 @@ describe("Footer", () => {
     it("starts its links 24px in: v-footer's 16px plus its row's pa-2", async () => {
         await render(<Footer />);
         // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const footer = screen.getByTestId("footer");
         expect(
             String((footer.props as { className?: string }).className)
@@ -95,7 +97,9 @@ describe("Footer", () => {
     });
 
     it("web: the links are real anchors the keyboard can follow, and a press does not also let the browser follow them", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
         await render(<Footer />);
         const terms = screen.getByTestId("footer-terms-of-service-link");

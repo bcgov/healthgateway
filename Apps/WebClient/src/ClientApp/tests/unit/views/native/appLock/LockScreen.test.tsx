@@ -119,7 +119,9 @@ describe("LockScreen", () => {
     });
 
     it("has the environment banner and the app's navigation bar: the logo and the gear", async () => {
-        if (isWeb) return;
+        if (isWeb) {
+            return;
+        }
         updateStores(() =>
             useEnvironmentStore.setState({
                 selected: "test",
@@ -142,7 +144,9 @@ describe("LockScreen", () => {
     });
 
     it("the gear's menu stays while locked, without Security", async () => {
-        if (isWeb) return;
+        if (isWeb) {
+            return;
+        }
         authenticate.mockResolvedValue("cancelled");
         await render(<LockScreen />);
         await advanceTimers(500);

@@ -40,7 +40,9 @@ function LockedView() {
             logger.warn(`Could not sign out: ${describeError(error)}`);
         }
         // signed out, this view goes with the lock
-        if (!signedOut) setSigningOut(false);
+        if (!signedOut) {
+            setSigningOut(false);
+        }
     };
 
     useEffect(() => {
@@ -55,7 +57,9 @@ function LockedView() {
         const askSoon = () => {
             clearTimeout(timer);
             timer = setTimeout(() => {
-                if (asked || AppState.currentState !== "active") return;
+                if (asked || AppState.currentState !== "active") {
+                    return;
+                }
                 asked = true;
                 unlock().catch((error: unknown) =>
                     logger.warn(`Could not unlock: ${describeError(error)}`)
@@ -65,7 +69,9 @@ function LockedView() {
         askSoon();
         // locked while not in front: nothing else would ask once it is
         const foreground = AppState.addEventListener("change", (state) => {
-            if (state === "active") askSoon();
+            if (state === "active") {
+                askSoon();
+            }
         });
         return () => {
             back.remove();
@@ -98,7 +104,9 @@ function LockedView() {
  */
 export function LockScreen() {
     const locked = useAppLockStore((s) => s.locked);
-    if (Platform.OS === "web" || !locked) return null;
+    if (Platform.OS === "web" || !locked) {
+        return null;
+    }
     return (
         <View
             testID="lockScreen"
@@ -118,7 +126,9 @@ export function LockGate({
     children: React.ReactNode;
 }) {
     const locked = useAppLockStore((s) => s.locked);
-    if (Platform.OS === "web") return children;
+    if (Platform.OS === "web") {
+        return children;
+    }
     const hidden = locked || covered;
     return (
         <View

@@ -53,7 +53,9 @@ export function HgDatePicker(props: HgDatePickerProps) {
 
     // a click outside the calendar closes it
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            return;
+        }
         const close = () => setOpen(false);
         const t = setTimeout(() =>
             document.addEventListener("click", close, { once: true })
@@ -68,9 +70,13 @@ export function HgDatePicker(props: HgDatePickerProps) {
     // Escape's keyup at the document, so the keyup is taken first, in the capture phase, and goes no further. Focus
     // returns to the calendar button.
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            return;
+        }
         function onKeyup(event: KeyboardEvent): void {
-            if (event.key !== "Escape") return;
+            if (event.key !== "Escape") {
+                return;
+            }
             event.stopPropagation();
             setOpen(false);
             anchor?.focus();
@@ -103,7 +109,9 @@ export function HgDatePicker(props: HgDatePickerProps) {
                         accessibilityRole="button"
                         accessibilityLabel="Open calendar"
                         onPress={() => {
-                            if (selected) setMonth(selected.startOf("month"));
+                            if (selected) {
+                                setMonth(selected.startOf("month"));
+                            }
                             setOpen((v) => !v);
                         }}
                         className="w-11 h-11 items-center justify-center rounded-full hover:bg-surface-hover"

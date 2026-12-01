@@ -21,7 +21,9 @@ describe("announce and Announcer", () => {
     });
 
     it("native: speaks through the platform", () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const say = jest
             .spyOn(AccessibilityInfo, "announceForAccessibility")
             .mockImplementation(() => undefined);
@@ -30,7 +32,9 @@ describe("announce and Announcer", () => {
     });
 
     it("web: writes into the hidden live region of the right politeness, and a repeat still gets through", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         jest.useFakeTimers();
         await render(<Announcer />);
         const polite = () => screen.getByTestId("announcer-polite");

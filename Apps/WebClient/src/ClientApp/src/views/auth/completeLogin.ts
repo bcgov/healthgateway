@@ -24,7 +24,9 @@ export async function completeLogin(redirectPath: string): Promise<string> {
     }
     await userStore.retrieveEssentialData(true);
     // signed out while loading: nothing of this login is left to route by
-    if (session !== sessionGeneration()) return Path.Root;
+    if (session !== sessionGeneration()) {
+        return Path.Root;
+    }
     // records still on screen from an expired session. Device security: the saved copy's own age decides (firstRecordSync)
     if (!useAppLockStore.getState().enabled) {
         markTimelineDatasetsStale(useUserStore.getState().user.hdid);

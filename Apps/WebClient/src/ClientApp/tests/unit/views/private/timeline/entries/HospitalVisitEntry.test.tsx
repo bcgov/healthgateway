@@ -73,8 +73,9 @@ describe("HospitalVisitEntry (HospitalVisitTimelineComponent.vue port)", () => {
             "hospital-visit-location",
             "hospital-visit-provider",
             "hospital-visit-date",
-        ])
+        ]) {
             expect(screen.getByTestId(`${id}-info-button`)).toBeTruthy();
+        }
     });
 
     it("an inpatient visit has no date tip", async () => {

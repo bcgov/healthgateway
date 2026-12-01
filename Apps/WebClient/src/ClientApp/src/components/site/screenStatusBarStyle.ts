@@ -11,6 +11,8 @@ import { useColorScheme } from "@/hooks/useTheme";
  */
 export function useScreenStatusBarStyle(): "light" | "dark" | undefined {
     const scheme = useColorScheme();
-    if (Platform.OS !== "ios") return undefined;
+    if (Platform.OS !== "ios") {
+        return undefined;
+    }
     return scheme === "dark" ? "light" : "dark";
 }

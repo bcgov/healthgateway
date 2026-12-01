@@ -17,7 +17,9 @@ function paddingAround(el: unknown): { top: string; bottom: string } {
         return { top: style.paddingTop, bottom: style.paddingBottom };
     }
     let node = (el as HostNode).parent;
-    while (node && !node.props.style) node = node.parent;
+    while (node && !node.props.style) {
+        node = node.parent;
+    }
     const style = StyleSheet.flatten(node?.props.style as never) as {
         paddingTop?: number;
         paddingBottom?: number;
@@ -41,7 +43,9 @@ describe("ModalSafeArea", () => {
         );
     });
 
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") {
+        return;
+    }
 
     // an iPhone with a Dynamic Island in landscape, which has it on the left here
     const landscape = {
@@ -50,7 +54,9 @@ describe("ModalSafeArea", () => {
     };
     const sidePadding = (el: unknown) => {
         let node = (el as HostNode).parent;
-        while (node && !node.props.style) node = node.parent;
+        while (node && !node.props.style) {
+            node = node.parent;
+        }
         const { paddingLeft, paddingRight } = StyleSheet.flatten(
             node?.props.style as never
         ) as { paddingLeft?: number; paddingRight?: number };

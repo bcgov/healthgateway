@@ -46,8 +46,9 @@ const deferred = <T>() => {
     return { promise, resolve };
 };
 const settle = async () => {
-    for (let i = 0; i < 5; i += 1)
+    for (let i = 0; i < 5; i += 1) {
         await new Promise((resolve) => setImmediate(resolve));
+    }
 };
 const newService = () =>
     new NativeAuthService({

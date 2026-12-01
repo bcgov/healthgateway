@@ -46,7 +46,9 @@ export function HgTabPanel({
     children,
 }: PanelProps) {
     const [seen, setSeen] = useState(active);
-    if (active && !seen) setSeen(true);
+    if (active && !seen) {
+        setSeen(true);
+    }
     return (
         <View
             testID={testID}

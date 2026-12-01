@@ -13,7 +13,9 @@ const ANDROID_ROLES = new Set(
 const sourceFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
         const path = join(dir, name);
-        if (statSync(path).isDirectory()) return sourceFiles(path);
+        if (statSync(path).isDirectory()) {
+            return sourceFiles(path);
+        }
         return name.endsWith(".tsx") && !name.endsWith(".web.tsx")
             ? [path]
             : [];
@@ -38,7 +40,9 @@ describe("accessibilityRole", () => {
 const allSourceFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
         const path = join(dir, name);
-        if (statSync(path).isDirectory()) return allSourceFiles(path);
+        if (statSync(path).isDirectory()) {
+            return allSourceFiles(path);
+        }
         return name.endsWith(".tsx") ? [path] : [];
     });
 
@@ -53,8 +57,9 @@ function openingTags(file: string): ts.JsxOpeningLikeElement[] {
     );
     const tags: ts.JsxOpeningLikeElement[] = [];
     const visit = (node: ts.Node) => {
-        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
             tags.push(node);
+        }
         ts.forEachChild(node, visit);
     };
     visit(source);

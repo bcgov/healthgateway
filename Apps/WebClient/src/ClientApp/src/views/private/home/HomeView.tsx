@@ -118,11 +118,15 @@ export function HomeView() {
         !hidden(UserPreferenceType.HideRecommendationsQuickLink);
 
     function handlePreferenceError(error: unknown) {
-        if (isSessionEnded(error)) return;
+        if (isSessionEnded(error)) {
+            return;
+        }
         logger.error(describeError(error));
-        if (error instanceof ResultError && error.statusCode === 429)
+        if (error instanceof ResultError && error.statusCode === 429) {
             errorStore.setTooManyRequestsError();
-        else errorStore.addError(ErrorType.Update, ErrorSourceType.Profile);
+        } else {
+            errorStore.addError(ErrorType.Update, ErrorSourceType.Profile);
+        }
     }
     const setPreferenceValue = (type: string, value: string) =>
         setUserPreference({ ...user.preferences[type], value }).catch(
@@ -218,7 +222,7 @@ export function HomeView() {
             )
         );
     }
-    if (showImmunizationRecord)
+    if (showImmunizationRecord) {
         cards.push(
             cell(
                 "immunization-record",
@@ -253,7 +257,8 @@ export function HomeView() {
                 />
             )
         );
-    if (showRecommendations)
+    }
+    if (showRecommendations) {
         cards.push(
             cell(
                 "recommendations",
@@ -282,7 +287,8 @@ export function HomeView() {
                 />
             )
         );
-    if (showHealthConnect)
+    }
+    if (showHealthConnect) {
         cards.push(
             cell(
                 "health-connect",
@@ -319,7 +325,8 @@ export function HomeView() {
                 />
             )
         );
-    if (showOrganDonor)
+    }
+    if (showOrganDonor) {
         cards.push(
             cell(
                 "organ-donor",
@@ -353,6 +360,7 @@ export function HomeView() {
                 />
             )
         );
+    }
     enabledQuickLinks.forEach((q, index) => {
         const details =
             q.filter.modules.length === 1

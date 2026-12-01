@@ -41,21 +41,25 @@ describe("IdleDialog", () => {
         const message = "You will be automatically logged out in 60 seconds.";
         expect(screen.getByText(message)).toBeTruthy();
         await advanceTimers(100);
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(textOf(screen.getByTestId("announcer-assertive"))).toBe(
                 message
             );
-        else expect(say).toHaveBeenCalledWith(message);
+        } else {
+            expect(say).toHaveBeenCalledWith(message);
+        }
         await advanceTimers(2000);
         expect(
             screen.getByText(
                 "You will be automatically logged out in 58 seconds."
             )
         ).toBeTruthy();
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(textOf(screen.getByTestId("announcer-assertive"))).toBe(
                 message
             );
-        else expect(say).toHaveBeenCalledTimes(1);
+        } else {
+            expect(say).toHaveBeenCalledTimes(1);
+        }
     });
 });

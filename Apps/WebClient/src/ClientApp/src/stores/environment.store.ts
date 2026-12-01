@@ -65,8 +65,9 @@ async function resolveRelease(
 ): Promise<Resolved> {
     let releasedBuild: number | null;
     try {
-        if (!useConnectivityStore.getState().isOnline)
+        if (!useConnectivityStore.getState().isOnline) {
             throw new Error("offline");
+        }
         releasedBuild = await fetchReleasedBuild();
     } catch (error) {
         logger.info(
@@ -115,7 +116,9 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => ({
     ...initial(),
     restarts: 0,
     hydrate: async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         revision += 1;
         const started = revision;
         try {
@@ -124,7 +127,9 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => ({
                 AsyncStorage.getItem(LAST_USED_KEY),
             ]);
             // a newer read or a choice came in while this waited: this one's answer is out of date
-            if (started !== revision) return;
+            if (started !== revision) {
+                return;
+            }
             if (__DEV__) {
                 // every environment, no endpoint: the Maestro runs and local work are unaffected
                 const selected = isEnvironmentId(stored) ? stored : undefined;
@@ -152,25 +157,31 @@ export const useEnvironmentStore = create<EnvironmentState>((set, get) => ({
                   : "prod";
             // Recorded before the choice can be forgotten below, so a reset that fails or is cut short still has it,
             // and runs again on the next start
-            if (!isEnvironmentId(last))
+            if (!isEnvironmentId(last)) {
                 await AsyncStorage.setItem(LAST_USED_KEY, previous);
-            if (started !== revision) return;
+            }
+            if (started !== revision) {
+                return;
+            }
             // what the release build may run on never includes Local
             const resolved = await resolveRelease(
                 choice,
                 previous === "local" ? "prod" : previous
             );
-            if (started !== revision) return;
+            if (started !== revision) {
+                return;
+            }
             set({ ...resolved, lastUsed: previous });
             // a choice this build no longer offers (it was just released, say) is forgotten; if that fails, the next
             // start forgets it again
-            if (choice && !resolved.selected)
+            if (choice && !resolved.selected) {
                 await AsyncStorage.removeItem(STORAGE_KEY).catch(
                     (error: unknown) =>
                         logger.warn(
                             `Could not forget the environment choice: ${describeError(error)}`
                         )
                 );
+            }
         } catch (error) {
             logger.warn(
                 `Could not read the environment: ${describeError(error)}`

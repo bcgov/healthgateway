@@ -112,7 +112,9 @@ export function Covid19TestResultEntry({
                 `COVID_Result_${dateString}.pdf`
             );
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             handleReportDownloadError(
                 error,
                 ErrorSourceType.Covid19LaboratoryReport

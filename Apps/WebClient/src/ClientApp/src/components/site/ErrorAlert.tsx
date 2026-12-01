@@ -39,7 +39,9 @@ export function ErrorAlert() {
     // errors are per page
     useEffect(() => clearErrors(), [pathname, clearErrors]);
 
-    if (pathname === Path.Root) return null;
+    if (pathname === Path.Root) {
+        return null;
+    }
 
     const date = formatDate(today());
     const details = errors.map(

@@ -214,7 +214,9 @@ function SecurityOffer() {
         <LocalAuthPanel
             onAuthenticate={() => {
                 void enable().then((enabled) => {
-                    if (enabled) void complete();
+                    if (enabled) {
+                        void complete();
+                    }
                 });
             }}
             busy={authenticating}

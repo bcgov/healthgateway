@@ -55,7 +55,9 @@ export function maskDate(raw: string, deleting = false): string {
                 break;
             }
         }
-        if (!matched) break;
+        if (!matched) {
+            break;
+        }
     }
     return deleting && out.endsWith("-") ? out.slice(0, -1) : out;
 }

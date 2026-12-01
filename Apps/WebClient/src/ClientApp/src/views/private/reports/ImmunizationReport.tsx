@@ -215,7 +215,9 @@ export function ImmunizationReport({
 
     useEffect(() => {
         // signed out while mounted (the store clears the hdid before navigation): nothing to load
-        if (!hdid) return;
+        if (!hdid) {
+            return;
+        }
         logger.debug("Retrieving immunizations");
         retrieveImmunizations(hdid).catch((error: unknown) =>
             logger.error(
@@ -225,11 +227,16 @@ export function ImmunizationReport({
     }, [hdid, retrieveImmunizations]);
 
     // on the Reports page ReportsComponent's spinner shows while they load; forceShow keeps the tables' own skeletons
-    if (isLoading && !forceShow) return null;
-    if (isRecommendationEmpty && isEmpty && !isLoading)
+    if (isLoading && !forceShow) {
+        return null;
+    }
+    if (isRecommendationEmpty && isEmpty && !isLoading) {
         return <AppText>No records found.</AppText>;
+    }
     // `d-none d-md-block` unless forceShow; dependents only with forceShow
-    if ((isDependent && !forceShow) || (!forceShow && !mdAndUp)) return null;
+    if ((isDependent && !forceShow) || (!forceShow && !mdAndUp)) {
+        return null;
+    }
 
     return (
         <View>

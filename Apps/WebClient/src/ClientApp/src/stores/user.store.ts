@@ -77,8 +77,9 @@ function profileToUser(current: User, profile: UserProfile): User {
         UserPreferenceType.HideImmunizationRecordQuickLink,
         UserPreferenceType.HideHealthConnectRegistryQuickLink,
         UserPreferenceType.HideRecommendationsQuickLink,
-    ])
+    ]) {
         setDefaultPreference(user.preferences, type, "false");
+    }
     user.blockedDataSources = profile.blockedDataSources ?? [];
     user.betaFeatures = profile.betaFeatures ?? [];
     user.email = profile.email ?? "";
@@ -126,7 +127,9 @@ export const useUserStore = create<UserState>((set, get) => ({
     },
 
     retrieveEssentialData: (forLogin = false) => {
-        if (essentialDataPromise) return essentialDataPromise;
+        if (essentialDataPromise) {
+            return essentialDataPromise;
+        }
         const session = sessionGeneration();
         // signed out meanwhile: none of this belongs to whoever is here now
         const ended = () => session !== sessionGeneration();
@@ -137,7 +140,9 @@ export const useUserStore = create<UserState>((set, get) => ({
             set({ isLoading: true });
             try {
                 const patient = await services.patient.getPatient(hdid);
-                if (ended()) return;
+                if (ended()) {
+                    return;
+                }
                 if (!patient) {
                     set({ patientRetrievalFailed: true });
                     logger.debug("Patient retrieval failed");
@@ -148,10 +153,14 @@ export const useUserStore = create<UserState>((set, get) => ({
                     const profile = forLogin
                         ? await services.userProfile.getProfileForLogin(hdid)
                         : await services.userProfile.getProfile(hdid);
-                    if (ended()) return;
+                    if (ended()) {
+                        return;
+                    }
                     get().setProfile(profile);
                 } catch (error) {
-                    if (ended()) return;
+                    if (ended()) {
+                        return;
+                    }
                     set({ patientRetrievalFailed: true });
                     if (
                         error instanceof ResultError &&
@@ -169,17 +178,21 @@ export const useUserStore = create<UserState>((set, get) => ({
                     }
                 }
             } catch (error) {
-                if (ended()) return;
+                if (ended()) {
+                    return;
+                }
                 set({ patientRetrievalFailed: true });
                 if (error instanceof ResultError && error.statusCode === 429) {
                     errorStore.setAppError(AppErrorType.TooManyRequests);
                 }
                 logger.debug("Patient retrieval failed");
             } finally {
-                if (!ended())
+                if (!ended()) {
                     set({ isLoading: false, essentialDataLoaded: true });
-                if (essentialDataPromise === run)
+                }
+                if (essentialDataPromise === run) {
                     essentialDataPromise = undefined;
+                }
             }
         })();
         essentialDataPromise = run;
@@ -232,7 +245,9 @@ export const useUserStore = create<UserState>((set, get) => ({
             get().user.hdid,
             digits
         );
-        if (ok) await get().retrieveProfile();
+        if (ok) {
+            await get().retrieveProfile();
+        }
         return ok;
     },
 
@@ -382,9 +397,15 @@ export const selectHasTermsOfServiceUpdated = (s: UserState) =>
 export const selectUserInitials = (s: UserState) => {
     const first = s.oidcUserInfo?.given_name;
     const last = s.oidcUserInfo?.family_name;
-    if (first && last) return first.charAt(0) + last.charAt(0);
-    if (first) return first.charAt(0);
-    if (last) return last.charAt(0);
+    if (first && last) {
+        return first.charAt(0) + last.charAt(0);
+    }
+    if (first) {
+        return first.charAt(0);
+    }
+    if (last) {
+        return last.charAt(0);
+    }
     return "?";
 };
 
@@ -401,7 +422,9 @@ export const selectQuickLinksJson = (s: UserState): string | undefined =>
 export function useQuickLinks(): QuickLink[] | undefined {
     const json = useUserStore(selectQuickLinksJson);
     return useMemo(() => {
-        if (json === undefined) return undefined;
+        if (json === undefined) {
+            return undefined;
+        }
         try {
             return quickLinksFromString(json);
         } catch {

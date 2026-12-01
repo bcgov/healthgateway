@@ -21,7 +21,9 @@ export function TermsHtml({ html }: { html: string }) {
             return;
         }
         const target = anchors.current.get(href.slice(1));
-        if (target) scrollToView(target);
+        if (target) {
+            scrollToView(target);
+        }
     };
 
     return (
@@ -30,8 +32,9 @@ export function TermsHtml({ html }: { html: string }) {
                 <View
                     key={i}
                     ref={(node) => {
-                        if (block.id && node)
+                        if (block.id && node) {
                             anchors.current.set(block.id, node);
+                        }
                     }}
                     collapsable={false}
                     className={`flex-row ${block.gapAfter ? "mb-4" : ""}`}

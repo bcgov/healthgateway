@@ -39,8 +39,11 @@ export function TimelineEntryPage({ timelinePath }: { timelinePath: string }) {
     const title = getEntryTypeDetails(opened?.entry.type)?.recordName ?? "";
 
     const leave = () => {
-        if (navigation.canGoBack()) navigation.goBack();
-        else router.replace(toHref(timelinePath));
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+        } else {
+            router.replace(toHref(timelinePath));
+        }
     };
 
     useLayoutEffect(() => {
@@ -54,8 +57,9 @@ export function TimelineEntryPage({ timelinePath }: { timelinePath: string }) {
     useEffect(
         () => () => {
             const timeline = useTimelineStore.getState();
-            if (opened && timeline.fullscreenEntry === opened.entry)
+            if (opened && timeline.fullscreenEntry === opened.entry) {
                 timeline.closeFullscreenEntry();
+            }
         },
         [opened]
     );
@@ -65,29 +69,36 @@ export function TimelineEntryPage({ timelinePath }: { timelinePath: string }) {
         if (
             updated !== updatedOnArrival.current &&
             updated?.id === opened?.entry.id
-        )
+        ) {
             leave();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only when an entry changes
     }, [updated]);
 
     // Unfolding: back to the timeline, without the animation (the stack reads `entryPageInstant` for this page). The
     // entry stays open until the page has gone, so its card sees it and opens expanded.
     useEffect(() => {
-        if (inlineEntryDetails)
+        if (inlineEntryDetails) {
             useTimelineStore.setState({ entryPageInstant: true });
+        }
     }, [inlineEntryDetails]);
     useEffect(() => {
-        if (inlineEntryDetails && instant && navigation.canGoBack())
+        if (inlineEntryDetails && instant && navigation.canGoBack()) {
             navigation.goBack();
+        }
     }, [inlineEntryDetails, instant, navigation]);
 
     // nothing to show: to the timeline
     useEffect(() => {
-        if (!opened) leave();
+        if (!opened) {
+            leave();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only on arrival
     }, []);
 
-    if (!opened) return null;
+    if (!opened) {
+        return null;
+    }
     const { entry, owner } = opened;
     return (
         <EntryDetailsLayout

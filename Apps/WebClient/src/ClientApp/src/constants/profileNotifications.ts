@@ -128,12 +128,16 @@ export function getUserProfileNotificationSettings(
     return (settings ?? [])
         .map((setting) => {
             const type = getProfileNotificationType(setting.type);
-            if (!type) return null;
+            if (!type) {
+                return null;
+            }
             const preferences: ProfileNotificationPreference[] = [];
-            if (setting.emailEnabled)
+            if (setting.emailEnabled) {
                 preferences.push(ProfileNotificationPreference.Email);
-            if (setting.smsEnabled)
+            }
+            if (setting.smsEnabled) {
                 preferences.push(ProfileNotificationPreference.Sms);
+            }
             return { type, preferences };
         })
         .filter((r): r is UserProfileNotificationSettings => r !== null);

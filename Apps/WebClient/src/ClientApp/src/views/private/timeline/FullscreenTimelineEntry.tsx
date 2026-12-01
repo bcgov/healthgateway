@@ -41,8 +41,9 @@ export function FullscreenTimelineEntry({
 
     // narrowing carries the entry expanded last to its page, without the push animation
     useEffect(() => {
-        if (!inlineEntryDetails && newestInlineEntryRef.current)
+        if (!inlineEntryDetails && newestInlineEntryRef.current) {
             open(newestInlineEntryRef.current, { instant: true });
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the layout changes
     }, [inlineEntryDetails]);
     useEffect(() => {
@@ -52,7 +53,9 @@ export function FullscreenTimelineEntry({
     // An entry opened while this timeline is on screen, on a narrow window: its page. Only when an entry opens: coming
     // back from the page (the entry is cleared once the page has gone) or to this tab must not push it again.
     useEffect(() => {
-        if (!entry || !focused || inlineEntryDetails) return;
+        if (!entry || !focused || inlineEntryDetails) {
+            return;
+        }
         useTimelineStore.setState({
             entryPageFor: { hdid, commentsAreEnabled },
         });

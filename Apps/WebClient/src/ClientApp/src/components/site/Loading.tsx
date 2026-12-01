@@ -21,7 +21,9 @@ export function Loading({ isLoading, text }: Props) {
     const show = useLoadingStore((s) => s.show);
     const hide = useLoadingStore((s) => s.hide);
     useEffect(() => {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         show(id, text);
         return () => hide(id);
     }, [active, text, id, show, hide]);

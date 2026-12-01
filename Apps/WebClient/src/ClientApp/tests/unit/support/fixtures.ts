@@ -192,7 +192,9 @@ export class FakeHttp implements IHttpClient {
     ) {
         this.calls.push({ method, url, body, headers });
         const value = this.queue.shift();
-        if (value instanceof Error) return Promise.reject(value);
+        if (value instanceof Error) {
+            return Promise.reject(value);
+        }
         return Promise.resolve(value as T);
     }
     endSession() {}
@@ -235,8 +237,11 @@ export function fakeAuth(
  */
 export function updateStores(change: () => void) {
     const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    if (env.IS_REACT_ACT_ENVIRONMENT) act(change);
-    else change();
+    if (env.IS_REACT_ACT_ENVIRONMENT) {
+        act(change);
+    } else {
+        change();
+    }
 }
 
 /** Back to the state of a fresh app start. */
@@ -287,8 +292,9 @@ export function loadConfigWithDarkMode(enabled: boolean | undefined) {
         ...configFixture.webClient.featureToggleConfiguration,
         darkMode: { enabled: enabled ?? false },
     };
-    if (enabled === undefined)
+    if (enabled === undefined) {
         Reflect.deleteProperty(featureToggleConfiguration, "darkMode");
+    }
     updateStores(() =>
         useConfigStore.setState({
             config: {

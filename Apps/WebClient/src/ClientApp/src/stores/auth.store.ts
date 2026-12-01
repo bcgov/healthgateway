@@ -109,7 +109,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     handleSuccessfulAuthentication: (details) => {
         // a refresh that finished as the lock went on: its tokens are sealed, not put back to work
-        if (isSessionSealed()) return;
+        if (isSessionSealed()) {
+            return;
+        }
         useConnectivityStore.getState().setSessionStatus("live");
         services.http.setAuthorizationHeader(details.accessToken);
         set({
@@ -127,7 +129,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     },
 
     checkStatus: async (isStale = () => false) => {
-        if (isStale() || !services.isInitialized) return false;
+        if (isStale() || !services.isInitialized) {
+            return false;
+        }
         const details = services.auth.getOidcTokenDetails();
         if (!details || details.expired) {
             if (get().isAuthenticated) {
@@ -141,10 +145,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             info = await services.auth.getOidcUserInfo();
         } catch (error) {
-            if (isSessionEnded(error)) return false;
+            if (isSessionEnded(error)) {
+                return false;
+            }
             throw error;
         }
-        if (isStale() || session !== sessionGeneration()) return false;
+        if (isStale() || session !== sessionGeneration()) {
+            return false;
+        }
         useUserStore.getState().setOidcUserInfo(info);
         get().handleSuccessfulAuthentication(details);
         return true;
@@ -155,7 +163,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const details = await services.auth.signIn(redirectPath, idpHint);
         const info = await services.auth.getOidcUserInfo();
         // signed out during the login: its callers must not carry on as though it worked
-        if (session !== sessionGeneration()) throw new SessionEndedError();
+        if (session !== sessionGeneration()) {
+            throw new SessionEndedError();
+        }
         // an expired session's records are still in the stores: they must not reach a different person
         const owner = getRecordOwner();
         if (owner && info.hdid !== owner) {
@@ -206,18 +216,21 @@ async function refresh() {
     const session = sessionGeneration();
     try {
         const refreshed = await services.auth.refreshToken();
-        if (session !== sessionGeneration() || isSessionSealed()) return;
+        if (session !== sessionGeneration() || isSessionSealed()) {
+            return;
+        }
         unexpectedFailures = 0;
         if (refreshed) {
             const details = services.auth.getOidcTokenDetails();
-            if (details)
+            if (details) {
                 useAuthStore.getState().handleSuccessfulAuthentication(details);
+            }
             logger.verbose("Refreshed access token");
         } else {
             logger.verbose("Access token refresh not required");
             // the next refresh is still to come: without this the refreshing would stop here
             const details = services.auth.getOidcTokenDetails();
-            if (details?.refreshToken && !details.expired)
+            if (details?.refreshToken && !details.expired) {
                 refreshTimer = setTimeout(
                     () => void refresh(),
                     Math.max(
@@ -225,9 +238,12 @@ async function refresh() {
                         MIN_REFRESH_DELAY_MS
                     )
                 );
+            }
         }
     } catch (error) {
-        if (session !== sessionGeneration() || isSessionSealed()) return;
+        if (session !== sessionGeneration() || isSessionSealed()) {
+            return;
+        }
         logger.warn(
             `Could not refresh the access token: ${describeError(error)}`
         );
@@ -236,8 +252,9 @@ async function refresh() {
             // No answer from Keycloak says nothing about the login: try again for as long as that lasts
             if (failure === "connection") {
                 const connectivity = useConnectivityStore.getState();
-                if (connectivity.isOnline)
+                if (connectivity.isOnline) {
                     connectivity.setServiceUnavailable(true);
+                }
                 refreshTimer = setTimeout(
                     () => void refresh(),
                     RETRY_REFRESH_MS
@@ -278,11 +295,16 @@ export async function refreshTokenIfDue(): Promise<void> {
         !services.isInitialized ||
         isSessionSealed() ||
         !selectCanFetch(useConnectivityStore.getState())
-    )
+    ) {
         return;
+    }
     const details = services.auth.getOidcTokenDetails();
-    if (!details || details.refreshTokenTime * 1000 > Date.now()) return;
-    if (refreshTimer !== undefined) clearTimeout(refreshTimer);
+    if (!details || details.refreshTokenTime * 1000 > Date.now()) {
+        return;
+    }
+    if (refreshTimer !== undefined) {
+        clearTimeout(refreshTimer);
+    }
     refreshTimer = undefined;
     await refresh();
 }
@@ -297,8 +319,9 @@ export function sealSession(): Promise<void> {
         !services.isInitialized ||
         !services.auth.seal ||
         !useAuthStore.getState().isAuthenticated
-    )
+    ) {
         return Promise.resolve();
+    }
     clearRefreshTimer();
     services.http.unsetAuthorizationHeader();
     useAuthStore.setState({ tokenDetails: undefined });
@@ -308,7 +331,9 @@ export function sealSession(): Promise<void> {
             logger.warn(`Could not seal the login: ${describeError(error)}`)
         )
         .finally(() => {
-            if (sealing?.run === run) sealing = undefined;
+            if (sealing?.run === run) {
+                sealing = undefined;
+            }
         });
     sealing = { run, session: sessionGeneration() };
     return run;
@@ -316,12 +341,16 @@ export function sealSession(): Promise<void> {
 
 /** Resolves once a lock that went on has finished taking this login's tokens out of memory. */
 export async function whenSealed(): Promise<void> {
-    if (isSealing()) await sealing?.run;
+    if (isSealing()) {
+        await sealing?.run;
+    }
 }
 
 /** Device security turned on or off: the stored login is sealed by the vault, or no longer. */
 export async function setSessionSealed(sealed: boolean): Promise<void> {
-    if (services.isInitialized) await services.auth.setSealed?.(sealed);
+    if (services.isInitialized) {
+        await services.auth.setSealed?.(sealed);
+    }
 }
 
 /**
@@ -333,17 +362,22 @@ export async function setSessionSealed(sealed: boolean): Promise<void> {
  */
 export async function signOutFromLock(): Promise<boolean> {
     const result = await useAppLockStore.getState().authenticate();
-    if (result === "cancelled" || result === "unavailable") return false;
+    if (result === "cancelled" || result === "unavailable") {
+        return false;
+    }
     if (result === "unlocked" && services.isInitialized) {
         // a lock still taking the tokens out of memory would take them from under the sign-out
         await whenSealed();
         const unsealed = await services.auth.unseal?.();
         // the key's own prompt was turned down: the login and the lock stay as they were
-        if (unsealed === "cancelled") return false;
-        if (unsealed === "unavailable")
+        if (unsealed === "cancelled") {
+            return false;
+        }
+        if (unsealed === "unavailable") {
             logger.warn(
                 "Signing out a login that could not be unsealed: Keycloak is not told"
             );
+        }
     }
     useAppLockStore.setState({ beforeUnlock: undefined });
     // the lock lifts once the session is gone (useAppLockLifecycle); the guard goes to login

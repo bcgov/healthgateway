@@ -113,7 +113,9 @@ describe("HgTextField", () => {
         );
         // NativeWind classes compile away in the web tests (in the browser they reach the DOM); the native test
         // renderer keeps them
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const input = screen.getByLabelText("Search");
         // global.css draws the ring round the host while its target has keyboard focus
         expect(String(input.props.className)).toMatch(
@@ -123,8 +125,9 @@ describe("HgTextField", () => {
         while (
             box &&
             !/\bhg-field-focus-host\b/.test(String(box.props.className))
-        )
+        ) {
             box = box.parent;
+        }
         expect(box).toBeTruthy();
         for (const el of [
             screen.getByTestId("search-icon"),
@@ -132,7 +135,9 @@ describe("HgTextField", () => {
             screen.getByLabelText("Clear Search"),
         ]) {
             let node = el.parent;
-            while (node && node !== box) node = node.parent;
+            while (node && node !== box) {
+                node = node.parent;
+            }
             expect(node).toBe(box);
         }
         // the × keeps its own ring
@@ -154,7 +159,9 @@ describe("HgTextField", () => {
     });
 
     it("multiline numberOfLines is a minimum height on web and iOS (24px a line, scaled on native, plus padding)", async () => {
-        if (Platform.OS !== "web") scaleText(1.5);
+        if (Platform.OS !== "web") {
+            scaleText(1.5);
+        }
         await render(
             <HgTextField
                 accessibilityLabel="Note"
@@ -165,21 +172,24 @@ describe("HgTextField", () => {
             />
         );
         const input = screen.getByLabelText("Note");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect((input as unknown as HTMLElement).style.minHeight).toBe(
                 "96px"
             );
-        else
+        } else {
             expect(
                 (
                     StyleSheet.flatten(input.props.style as never) as
                         { minHeight?: number } | undefined
                 )?.minHeight
             ).toBe(132);
+        }
     });
 
     it("native: a multiline field starts from its content's height, so it grows wherever it is placed", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         await render(
             <HgTextField
                 accessibilityLabel="Comment"
@@ -196,7 +206,9 @@ describe("HgTextField", () => {
     });
 
     it("maxLines caps a multiline field's height on native, its lines scaled with the text, then it scrolls inside; web keeps growing", async () => {
-        if (Platform.OS !== "web") scaleText(1.5);
+        if (Platform.OS !== "web") {
+            scaleText(1.5);
+        }
         await render(
             <HgTextField
                 accessibilityLabel="Note"
@@ -208,19 +220,22 @@ describe("HgTextField", () => {
             />
         );
         const input = screen.getByLabelText("Note");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect((input as unknown as HTMLElement).style.maxHeight).toBe("");
-        else
+        } else {
             expect(
                 (
                     StyleSheet.flatten(input.props.style as never) as
                         { maxHeight?: number } | undefined
                 )?.maxHeight
             ).toBe(204);
+        }
     });
 
     it("android: numberOfLines is left to the platform, without a minimum height", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const os = jest.replaceProperty(Platform, "OS", "android");
         try {
             await render(
@@ -246,7 +261,9 @@ describe("HgTextField", () => {
     });
 
     it("web: the error messages describe the invalid input, and nothing does while it is valid", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgTextField
                 label="Email Address"
@@ -283,7 +300,9 @@ describe("HgTextField", () => {
     });
 
     it("web: the counter describes the input too", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgTextField
                 label="Title"
@@ -302,7 +321,9 @@ describe("HgTextField", () => {
     });
 
     it("web: autocomplete is off unless the caller says what the field collects", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgTextField
                 label="Title"

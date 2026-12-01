@@ -39,7 +39,9 @@ describe("LoadingOverlay", () => {
     );
 
     it("native: steps aside while an update is required, so a load still running can't cover the Update button", async () => {
-        if (Platform.OS === "web") return; // web never requires an update
+        if (Platform.OS === "web") {
+            return;
+        } // web never requires an update
         await render(page);
         updateStores(() => useLoadingStore.getState().show("a", "Fetching"));
         expect(screen.getByTestId("loadingOverlay")).toBeTruthy();
@@ -66,10 +68,11 @@ describe("LoadingOverlay", () => {
         expect(screen.queryByTestId("loadingOverlay")).toBeNull();
         updateStores(() => useLoadingStore.getState().show("a", "Fetching"));
         expect(screen.getByText("Fetching")).toBeTruthy();
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(screen.getByTestId("loadingStatus"), "role")).toBe(
                 "status"
             );
+        }
         updateStores(() => useLoadingStore.getState().show("b"));
         updateStores(() => useLoadingStore.getState().hide("a"));
         expect(screen.getByText("Loading")).toBeTruthy();
@@ -78,7 +81,9 @@ describe("LoadingOverlay", () => {
     });
 
     it("web: the page under it is inert and busy while loading, and the focus comes back afterwards", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(page);
         const button = screen.getByTestId("btn") as unknown as HTMLElement;
         const scope = button.closest("[aria-busy]") as HTMLElement;

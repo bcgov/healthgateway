@@ -43,23 +43,31 @@ export const isVaultCorrupt = (error: unknown) =>
  */
 export const vault = {
     async unlock(): Promise<VaultUnlock> {
-        if (!NativeVault) return "unavailable";
+        if (!NativeVault) {
+            return "unavailable";
+        }
         try {
             await NativeVault.unlock(PROMPT, PROMPT_SUBTITLE);
             return "unlocked";
         } catch (error) {
             logger.warn(`Vault did not unlock: ${errorCode(error)}`);
-            if (isVaultCancelled(error)) return "cancelled";
+            if (isVaultCancelled(error)) {
+                return "cancelled";
+            }
             return isVaultKeyGone(error) ? "keyGone" : "unavailable";
         }
     },
     lock: () => NativeVault?.lock(),
     encrypt: (text: string) => {
-        if (!NativeVault) throw new Error("No vault");
+        if (!NativeVault) {
+            throw new Error("No vault");
+        }
         return NativeVault.encrypt(text);
     },
     decrypt: (text: string) => {
-        if (!NativeVault) throw new Error("No vault");
+        if (!NativeVault) {
+            throw new Error("No vault");
+        }
         return NativeVault.decrypt(text, PROMPT, PROMPT_SUBTITLE);
     },
     destroy: async () => {

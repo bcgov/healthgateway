@@ -58,8 +58,9 @@ class ImmunizationViewModel {
         this.immunizationAgents = model.immunization.immunizationAgents.map(
             (agent) => new ImmunizationAgentViewModel(agent)
         );
-        if (model.forecast)
+        if (model.forecast) {
             this.forecast = new ForecastViewModel(model.forecast);
+        }
         this.searchableAgentsText = this.immunizationAgents.reduce(
             (accumulator, current) =>
                 accumulator +

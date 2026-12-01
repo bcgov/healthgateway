@@ -12,13 +12,21 @@ export type LocalAuthMethod =
  * the module was added fails softly (AGENTS.md).
  */
 export async function getLocalAuthMethod(): Promise<LocalAuthMethod> {
-    if (Platform.OS === "web") return "none";
+    if (Platform.OS === "web") {
+        return "none";
+    }
     try {
         const localAuth = await import("expo-local-authentication");
         const level = await localAuth.getEnrolledLevelAsync();
-        if (level === localAuth.SecurityLevel.NONE) return "none";
-        if (level === localAuth.SecurityLevel.SECRET) return "passcode";
-        if (Platform.OS !== "ios") return "biometrics";
+        if (level === localAuth.SecurityLevel.NONE) {
+            return "none";
+        }
+        if (level === localAuth.SecurityLevel.SECRET) {
+            return "passcode";
+        }
+        if (Platform.OS !== "ios") {
+            return "biometrics";
+        }
         const types = await localAuth.supportedAuthenticationTypesAsync();
         return types.includes(localAuth.AuthenticationType.FACIAL_RECOGNITION)
             ? "faceId"

@@ -50,12 +50,15 @@ export function AddComment({
                 }
             })
             .catch((error: unknown) => {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 logger.error(`Error adding comment: ${describeError(error)}`);
-                if (error instanceof ResultError && error.statusCode === 429)
+                if (error instanceof ResultError && error.statusCode === 429) {
                     useErrorStore
                         .getState()
                         .setTooManyRequestsError(TooManyRequestsLocation.Page);
+                }
                 onError?.();
             })
             .finally(() => setIsSaving(false));

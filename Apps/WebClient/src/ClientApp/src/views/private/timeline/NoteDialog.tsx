@@ -85,11 +85,14 @@ export function NoteDialog() {
 
     // web: warn before leaving the page with an unsaved note
     useEffect(() => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onBrowserClose = (event: BeforeUnloadEvent) => {
-            if (open && !isIdle && !isBlankNote)
+            if (open && !isIdle && !isBlankNote) {
                 event.returnValue =
                     "You have unsaved changes. Are you sure you want to leave?";
+            }
         };
         globalThis.addEventListener("beforeunload", onBrowserClose);
         return () =>
@@ -97,23 +100,28 @@ export function NoteDialog() {
     }, [open, isIdle, isBlankNote]);
 
     function handleSaveError(error: unknown) {
-        if (isSessionEnded(error)) return;
-        if (error instanceof ResultError && error.statusCode === 429)
+        if (isSessionEnded(error)) {
+            return;
+        }
+        if (error instanceof ResultError && error.statusCode === 429) {
             useErrorStore
                 .getState()
                 .setTooManyRequestsError(TooManyRequestsLocation.NoteDialog);
-        else
+        } else {
             setErrorMessage(
                 error instanceof Error ? error.message : String(error)
             );
+        }
     }
 
     function save() {
         setTouched({ title: true, date: true });
-        if (!noteTitle || !noteDateString || !isDateStringValidDate) return;
+        if (!noteTitle || !noteDateString || !isDateStringValidDate) {
+            return;
+        }
         const date = fromIsoDate(noteDateString);
         const journalDate = formatDate(date, "yyyy-MM-dd");
-        if (entry)
+        if (entry) {
             void applyLoader(
                 Loader.NoteDialog,
                 "updateNote",
@@ -128,7 +136,7 @@ export function NoteDialog() {
                     .then(closeDialog)
                     .catch(handleSaveError)
             );
-        else
+        } else {
             void applyLoader(
                 Loader.NoteDialog,
                 "createNote",
@@ -147,6 +155,7 @@ export function NoteDialog() {
                     .then(closeDialog)
                     .catch(handleSaveError)
             );
+        }
     }
 
     return (

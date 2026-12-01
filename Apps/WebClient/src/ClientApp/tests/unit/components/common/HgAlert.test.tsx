@@ -80,9 +80,11 @@ describe("HgAlert", () => {
                     testID="a"
                 />
             );
-            if (Platform.OS === "web")
+            if (Platform.OS === "web") {
                 expect(attrOf(screen.getByTestId("a"), "role")).toBe("alert");
-            else expect(say).toHaveBeenLastCalledWith("Failed");
+            } else {
+                expect(say).toHaveBeenLastCalledWith("Failed");
+            }
         });
     });
 });

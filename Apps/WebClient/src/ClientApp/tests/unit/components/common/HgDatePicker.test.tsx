@@ -68,7 +68,9 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         ).toBe("start-date");
     });
 
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web") {
+        return;
+    }
 
     it("closes the calendar on Escape and returns focus to its button", async () => {
         await render(
@@ -95,8 +97,9 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
                 let el = document.querySelector("[aria-modal]")?.parentElement;
                 el && el !== document.body;
                 el = el.parentElement
-            )
+            ) {
                 el.dispatchEvent(new Event("animationend", { bubbles: true }));
+            }
         });
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         await press(screen.getByLabelText("Open calendar"));

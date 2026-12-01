@@ -37,14 +37,19 @@ export async function saveBase64File(
         // asynchronous since expo-file-system 58: saving before it finishes finds no file
         await file.write(base64, { encoding: "base64" });
         // signed out while it was written: no viewer or save sheet over the signed-out app
-        if (ended()) return;
+        if (ended()) {
+            return;
+        }
         previewed = await preview(file.uri, mimeType, fileName, ended);
-        if (!previewed && !ended())
+        if (!previewed && !ended()) {
             await save(file.uri, mimeType, fileName, ended);
+        }
     } finally {
         activeExports.delete(folder.uri);
         // a preview from a session that has ended is not kept for the next export or start-up to clear
-        if ((!previewed || ended()) && folder.exists) folder.delete();
+        if ((!previewed || ended()) && folder.exists) {
+            folder.delete();
+        }
     }
 }
 
@@ -65,9 +70,14 @@ async function clearExports() {
     const { Directory, Paths } = await import("expo-file-system");
     const parent = new Directory(Paths.cache, EXPORT_FOLDER);
     if (parent.exists) {
-        for (const entry of parent.list())
-            if (!activeExports.has(entry.uri)) entry.delete();
-    } else parent.create();
+        for (const entry of parent.list()) {
+            if (!activeExports.has(entry.uri)) {
+                entry.delete();
+            }
+        }
+    } else {
+        parent.create();
+    }
     return parent;
 }
 
@@ -87,7 +97,9 @@ async function preview(
         return false;
     }
     // signed out while the viewer loaded: the caller saves nothing either, and deletes the file
-    if (ended()) return false;
+    if (ended()) {
+        return false;
+    }
     try {
         await viewer.viewDocument({
             uri,
@@ -101,8 +113,9 @@ async function preview(
         if (
             viewer.isErrorWithCode(error) &&
             error.code === viewer.errorCodes.UNABLE_TO_OPEN_FILE_TYPE
-        )
+        ) {
             return false;
+        }
         throw error;
     }
 }
@@ -117,15 +130,18 @@ async function save(
     const { errorCodes, isErrorWithCode, saveDocuments } =
         await import("@react-native-documents/picker");
     // signed out while the picker loaded: no save sheet over the signed-out app
-    if (ended()) return;
+    if (ended()) {
+        return;
+    }
     try {
         await saveDocuments({ sourceUris: [uri], mimeType, fileName });
     } catch (error) {
         if (
             isErrorWithCode(error) &&
             error.code === errorCodes.OPERATION_CANCELED
-        )
+        ) {
             return;
+        }
         throw error;
     }
 }

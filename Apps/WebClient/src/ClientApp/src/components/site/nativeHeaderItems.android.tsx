@@ -64,7 +64,9 @@ function NativeHeaderMenu({ overApp }: { overApp: boolean }) {
     // hides its dialogs. The bar over the app keeps them: it is on the screen that covers the app.
     const locked = useAppLockStore((s) => s.locked);
     const updateRequired = useConfigStore(selectUpdateRequired);
-    if (!overApp && (locked || updateRequired)) return null;
+    if (!overApp && (locked || updateRequired)) {
+        return null;
+    }
 
     return (
         <Host matchContents colorScheme={scheme}>

@@ -27,8 +27,11 @@ class MockDirectory {
         mockFolders.add(this.uri);
     }
     delete() {
-        for (const uri of [...mockFolders])
-            if (uri.startsWith(this.uri)) mockFolders.delete(uri);
+        for (const uri of [...mockFolders]) {
+            if (uri.startsWith(this.uri)) {
+                mockFolders.delete(uri);
+            }
+        }
     }
     list() {
         return [...mockFolders]
@@ -67,7 +70,9 @@ jest.mock("expo-file-system", () => ({
 }));
 const mockSaveDocuments = jest.fn(async (_options: SaveDocumentsOptions) => {
     // the native side refuses a file that is not there yet
-    if (!fileOnDisk) throw new Error("The file does not exist");
+    if (!fileOnDisk) {
+        throw new Error("The file does not exist");
+    }
     return [{ uri: "files://report.pdf", name: "report.pdf", error: null }];
 });
 const mockPickerModule = () => ({
@@ -83,7 +88,9 @@ const mockUnableToOpen = () =>
     Object.assign(new Error("no app"), { code: "UNABLE_TO_OPEN_FILE_TYPE" });
 const showFile = async (_options: object) => {
     // the native side shows the file: it must be there
-    if (!fileOnDisk) throw new Error("The file does not exist");
+    if (!fileOnDisk) {
+        throw new Error("The file does not exist");
+    }
     return null;
 };
 const mockViewDocument = jest.fn(showFile);
@@ -202,10 +209,12 @@ describe("saveBase64File", () => {
             picker?: () => unknown;
         }) {
             jest.resetModules();
-            if (factories.viewer)
+            if (factories.viewer) {
                 jest.doMock("@react-native-documents/viewer", factories.viewer);
-            if (factories.picker)
+            }
+            if (factories.picker) {
                 jest.doMock("@react-native-documents/picker", factories.picker);
+            }
             try {
                 // the fresh registry has its own logger, which jest.setup did not silence
                 const { logger } = await import("@/services/logger");
@@ -405,7 +414,9 @@ describe("saveBase64File with no app for the file type", () => {
     });
 
     it("native: cancelling the save sheet is not an error; other failures are", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         mockSaveDocuments.mockRejectedValueOnce(
             Object.assign(new Error("cancelled"), {
                 code: "OPERATION_CANCELED",

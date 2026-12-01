@@ -35,7 +35,9 @@ export function useThemePreference(): ThemePreference {
 export function useColorScheme(): ColorScheme {
     const preference = useThemePreference();
     const system = useSystemColorScheme();
-    if (preference === "system") return system === "dark" ? "dark" : "light";
+    if (preference === "system") {
+        return system === "dark" ? "dark" : "light";
+    }
     return preference;
 }
 
@@ -55,7 +57,9 @@ export function useThemeVars() {
  */
 export function useWebThemeRoot(scheme: ColorScheme) {
     useEffect(() => {
-        if (Platform.OS !== "web" || typeof document === "undefined") return;
+        if (Platform.OS !== "web" || typeof document === "undefined") {
+            return;
+        }
         const root = document.documentElement;
         for (const [name, value] of Object.entries(cssVars[scheme])) {
             root.style.setProperty(name, value);

@@ -19,9 +19,11 @@ function logGroups(
         return;
     }
     const cleanupSummary = found.map(describeGroup).join("; ");
-    if (found.some((group) => group.failed > 0))
+    if (found.some((group) => group.failed > 0)) {
         logger.warn(`${cleanupSource}: ${cleanupSummary}`);
-    else logger.info(`${cleanupSource}: ${cleanupSummary}`);
+    } else {
+        logger.info(`${cleanupSource}: ${cleanupSummary}`);
+    }
 }
 
 /**
@@ -30,10 +32,14 @@ function logGroups(
  * the module was added, or once an earlier launch has finished the job.
  */
 export async function logLegacyCleanup(): Promise<void> {
-    if (!NativeCleanup) return;
+    if (!NativeCleanup) {
+        return;
+    }
     try {
         const groups = await NativeCleanup.legacyCleanupReport();
-        if (groups) logGroups("Legacy cleanup", groups);
+        if (groups) {
+            logGroups("Legacy cleanup", groups);
+        }
     } catch (error) {
         logger.warn(`Legacy cleanup report failed: ${describeError(error)}`);
     }
@@ -44,7 +50,9 @@ export async function logLegacyCleanup(): Promise<void> {
  * A failure is logged, and the next launch tries again.
  */
 export async function removeLegacyData(): Promise<void> {
-    if (!NativeCleanup) return;
+    if (!NativeCleanup) {
+        return;
+    }
     try {
         logGroups(
             "Legacy cleanup at reset",

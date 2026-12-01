@@ -54,7 +54,9 @@ export function CommentItem({
     );
 
     function handleCommentError(error: unknown) {
-        if (isSessionEnded(error)) return;
+        if (isSessionEnded(error)) {
+            return;
+        }
         logger.error(describeError(error));
         onError?.();
     }
@@ -83,8 +85,9 @@ export function CommentItem({
             !(await confirmAction(
                 "Are you sure you want to delete this comment?"
             ))
-        )
+        ) {
             return;
+        }
         setIsUpdating(true);
         deleteComment(hdid, comment)
             .then(() => logger.info("Comment removed"))

@@ -81,8 +81,11 @@ describe("IdleTimeout", () => {
         await render(<IdleTimeout />);
         await advanceTimers(3000);
         const dialog = screen.queryByText("Are you still there?");
-        if (Platform.OS === "web") expect(dialog).toBeNull();
-        else expect(dialog).toBeTruthy();
+        if (Platform.OS === "web") {
+            expect(dialog).toBeNull();
+        } else {
+            expect(dialog).toBeTruthy();
+        }
     });
 
     it("does not run behind the lock, and starts again after unlocking", async () => {

@@ -25,14 +25,18 @@ import { savePatientDataFile } from "./patientDataFile";
 
 function programLinkFor(programName: string | undefined): string {
     const name = programName?.toLowerCase().trim() ?? "unknown";
-    if (name.includes("breast"))
+    if (name.includes("breast")) {
         return "https://www.bccancer.bc.ca/screening/breast";
-    if (name.includes("colon"))
+    }
+    if (name.includes("colon")) {
         return "https://www.bccancer.bc.ca/screening/colon";
-    if (name.includes("lung"))
+    }
+    if (name.includes("lung")) {
         return "https://www.bccancer.bc.ca/screening/lung";
-    if (name.includes("cervical"))
+    }
+    if (name.includes("cervical")) {
         return "https://www.bccancer.bc.ca/screening/cervix";
+    }
     return "https://www.bccancer.bc.ca/screening";
 }
 
@@ -74,7 +78,9 @@ export function BcCancerScreeningEntry({
     }
 
     function downloadFile() {
-        if (!entry.fileId) return;
+        if (!entry.fileId) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.Download,
             text: `Download ${entry.title}`,

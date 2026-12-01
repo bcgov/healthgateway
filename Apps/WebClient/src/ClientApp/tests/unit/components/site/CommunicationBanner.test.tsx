@@ -29,11 +29,13 @@ const html =
 
 /** the end padding of the box around the banner's text (v-banner-text) */
 function textEndPadding(el: UiElement): string {
-    if (Platform.OS === "web")
+    if (Platform.OS === "web") {
         return (el as unknown as HTMLElement).parentElement!.style.paddingRight;
+    }
     let node = (el as { parent: UiElement | null }).parent;
-    while (node && !(node.props as { style?: unknown }).style)
+    while (node && !(node.props as { style?: unknown }).style) {
         node = (node as { parent: UiElement | null }).parent;
+    }
     const style = StyleSheet.flatten(
         (node?.props as { style?: never }).style
     ) as { paddingRight?: number };

@@ -74,9 +74,11 @@ export function useNativeStackOptions({
         route: { name: string; key?: string };
         navigation?: StackNavigation;
     }): NativeStackNavigationOptions => {
-        if (hidden.includes(route.name)) return { headerShown: false };
+        if (hidden.includes(route.name)) {
+            return { headerShown: false };
+        }
         const right = withoutMenu.includes(route.name) ? {} : menu;
-        if (roots === undefined || roots.includes(route.name))
+        if (roots === undefined || roots.includes(route.name)) {
             return {
                 ...base,
                 ...right,
@@ -84,6 +86,7 @@ export function useNativeStackOptions({
                 title: "",
                 headerBackVisible: false,
             };
+        }
         const outer = outerBack(route, navigation);
         const beneath = routeBeneath(route, navigation);
         return {

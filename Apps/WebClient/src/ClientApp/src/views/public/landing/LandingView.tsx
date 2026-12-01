@@ -111,12 +111,13 @@ export function LandingView() {
                                         });
                                         // Native: /registration is only for the logged in, and the guard would
                                         // send this straight back here. Log in first, then register.
-                                        if (Platform.OS === "web")
+                                        if (Platform.OS === "web") {
                                             router.push(Path.Registration);
-                                        else
+                                        } else {
                                             router.push(
                                                 loginHref(Path.Registration)
                                             );
+                                        }
                                     }}
                                 />
                             </View>

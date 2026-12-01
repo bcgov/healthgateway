@@ -120,8 +120,11 @@ describe("LandingView", () => {
             screen.queryByTestId("health-services-links-header"),
         ];
         for (const section of sections) {
-            if (Platform.OS === "web") expect(section).toBeTruthy();
-            else expect(section).toBeNull();
+            if (Platform.OS === "web") {
+                expect(section).toBeTruthy();
+            } else {
+                expect(section).toBeNull();
+            }
         }
     });
 
@@ -153,7 +156,9 @@ describe("LandingView", () => {
     });
 
     it("sizes the finding-records illustration like v-img max-width 300: the PNG's 303 by 251 shape", async () => {
-        if (Platform.OS !== "web") return; // native ends at the Register line
+        if (Platform.OS !== "web") {
+            return;
+        } // native ends at the Register line
         setBreakpoint(1366);
         await render(<LandingView />);
         const image = screen.getByLabelText("Illustration for finding records");

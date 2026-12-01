@@ -6,7 +6,9 @@ export function toResultError(
     serviceCode: ServiceCode
 ): ResultError {
     rethrowIfSessionEnded(error);
-    if (error instanceof ResultError) return error;
+    if (error instanceof ResultError) {
+        return error;
+    }
     if (error instanceof HttpError) {
         return new ResultError(
             `ClientApp-CI-${serviceCode}`,
@@ -56,7 +58,9 @@ export function formatSourceType(
 ): string {
     let formatted: string = plural ? pluralize(source) : source;
     // String.replace with a string pattern replaces the first space only, like the web client
-    if (simplify) formatted = formatted.toLowerCase().replace(" ", "\u2011");
+    if (simplify) {
+        formatted = formatted.toLowerCase().replace(" ", "\u2011");
+    }
     return formatted;
 }
 

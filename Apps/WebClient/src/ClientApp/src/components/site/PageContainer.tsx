@@ -27,7 +27,9 @@ export function PageContainer({
     ) : (
         children
     );
-    if (isVppLogin) return <View className="grow">{page}</View>;
+    if (isVppLogin) {
+        return <View className="grow">{page}</View>;
+    }
     return (
         <View>
             {!hideChrome ? <CommunicationBanner /> : null}

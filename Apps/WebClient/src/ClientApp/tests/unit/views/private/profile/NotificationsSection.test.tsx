@@ -287,8 +287,9 @@ describe("NotificationsSection (UserProfileNotificationsComponent.vue port)", ()
                 url: ExternalUrl.ScreeningContact,
             })
         );
-        if (Platform.OS !== "web")
+        if (Platform.OS !== "web") {
             expect(open).toHaveBeenCalledWith(ExternalUrl.ScreeningContact);
+        }
         await press(screen.getByTestId("generic-message-ok-btn"));
         await waitFor(() =>
             expect(screen.queryByTestId("information-modal")).toBeNull()

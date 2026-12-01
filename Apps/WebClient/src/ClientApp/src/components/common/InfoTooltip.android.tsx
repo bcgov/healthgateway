@@ -44,7 +44,9 @@ export function InfoTooltip({
     const tooltip = useRef<TooltipBoxRef>(null);
     const hidden = useNativeWindowsHidden();
     useEffect(() => {
-        if (hidden) void tooltip.current?.dismiss();
+        if (hidden) {
+            void tooltip.current?.dismiss();
+        }
     }, [hidden]);
     const { width: windowWidth } = useWindowDimensions();
     // Material aligns the tooltip with the icon's left edge, else its right edge, and otherwise centres it on the icon,

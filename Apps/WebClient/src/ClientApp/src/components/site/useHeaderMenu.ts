@@ -72,8 +72,9 @@ export function afterMenu(action: () => void) {
         if (
             session !== sessionGeneration() ||
             !useAuthStore.getState().isAuthenticated
-        )
+        ) {
             return;
+        }
         action();
     }, MENU_DISMISS_MS);
 }
@@ -229,7 +230,9 @@ export function useHeaderMenu(): {
     const shared = useSharedEntries(false);
     const { push, darkMode, security, support, versionSection } = shared;
 
-    if (!isAuthenticated) return { menu: settingsMenu(shared), refresh };
+    if (!isAuthenticated) {
+        return { menu: settingsMenu(shared), refresh };
+    }
 
     const showProfile = isValidIdp && !patientRetrievalFailed;
     const profile: HeaderMenuAction[] = showProfile
@@ -246,7 +249,9 @@ export function useHeaderMenu(): {
                           type: Type.Profile,
                           url: InternalUrl.Profile,
                       });
-                      if (pathname !== Path.Profile) push(Path.Profile);
+                      if (pathname !== Path.Profile) {
+                          push(Path.Profile);
+                      }
                   },
               },
           ]
@@ -276,8 +281,11 @@ export function useHeaderMenu(): {
         glyph: "logout",
         destructive: true,
         onPress: () => {
-            if (isValidIdp) showDialogAfterMenu("rating");
-            else logOut(push);
+            if (isValidIdp) {
+                showDialogAfterMenu("rating");
+            } else {
+                logOut(push);
+            }
         },
     };
 

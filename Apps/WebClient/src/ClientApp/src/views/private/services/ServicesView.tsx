@@ -54,7 +54,9 @@ export function ServicesView() {
     const syncing = useConnectivityStore((s) => s.syncing);
     const available = isOrganDonorServiceEnabled && !isOrganDonorServiceBlocked;
     const pulling = usePagePull(async () => {
-        if (!available) return;
+        if (!available) {
+            return;
+        }
         markPatientDataStale(hdid);
         // device security: the saved copy's whole patient data call, and its time; the page's own call joins it
         const pulled = pullDatasets(hdid, ["patientData"]);
@@ -75,8 +77,9 @@ export function ServicesView() {
             !isLive ||
             !isOrganDonorServiceEnabled ||
             isOrganDonorServiceBlocked
-        )
+        ) {
             return;
+        }
         retrievePatientData(hdid, [
             PatientDataType.OrganDonorRegistrationStatus,
         ]).catch((error: unknown) => logger.error(describeError(error)));

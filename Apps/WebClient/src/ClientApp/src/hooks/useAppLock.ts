@@ -51,7 +51,9 @@ export function useAppLockLifecycle() {
     const isOnline = useConnectivityStore((s) => s.isOnline);
 
     useEffect(() => {
-        if (Platform.OS === "web") return startNothing();
+        if (Platform.OS === "web") {
+            return startNothing();
+        }
         return setSessionLock({
             seal: sealSession,
             unseal: unsealSession,
@@ -60,18 +62,24 @@ export function useAppLockLifecycle() {
     }, []);
 
     useEffect(() => {
-        if (Platform.OS === "web") return startNothing();
+        if (Platform.OS === "web") {
+            return startNothing();
+        }
         return startRecordCacheSync();
     }, []);
 
     useEffect(() => {
-        if (Platform.OS === "web") return startNothing();
+        if (Platform.OS === "web") {
+            return startNothing();
+        }
         return startFirstRecordSync();
     }, []);
 
     // a file previewed before the app was closed is still in the cache
     useEffect(() => {
-        if (Platform.OS !== "web") void clearSavedFiles();
+        if (Platform.OS !== "web") {
+            void clearSavedFiles();
+        }
     }, []);
 
     const unreachable = useConnectivityStore(selectIsUnreachable);
@@ -79,7 +87,9 @@ export function useAppLockLifecycle() {
     useEffect(() => {
         const back = !unreachable && wasUnreachable.current;
         wasUnreachable.current = unreachable;
-        if (back) void recoverSession();
+        if (back) {
+            void recoverSession();
+        }
     }, [unreachable]);
 
     // Nothing else may call the service while it is down, so ask it now and then
@@ -87,7 +97,9 @@ export function useAppLockLifecycle() {
         (s) => s.serviceUnavailable
     );
     useEffect(() => {
-        if (!serviceUnavailable || !isOnline) return;
+        if (!serviceUnavailable || !isOnline) {
+            return;
+        }
         const timer = setInterval(
             () => void probeService(),
             SERVICE_PROBE_INTERVAL_MS
@@ -96,7 +108,9 @@ export function useAppLockLifecycle() {
     }, [serviceUnavailable, isOnline]);
 
     useEffect(() => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const subscription = AppState.addEventListener("change", (state) => {
             const lock = useAppLockStore.getState();
             if (state === "background") {
@@ -109,21 +123,26 @@ export function useAppLockLifecycle() {
                     selectIdleTimeout(useConfigStore.getState())
                 );
                 // locked, the tokens are sealed: unlocking refreshes them
-                if (!useAppLockStore.getState().locked)
+                if (!useAppLockStore.getState().locked) {
                     void refreshTokenIfDue();
-                if (useConnectivityStore.getState().serviceUnavailable)
+                }
+                if (useConnectivityStore.getState().serviceUnavailable) {
                     void probeService();
+                }
                 // a running app must hear about a required update too: an hour after the last read, start-up's included
                 const config = useConfigStore.getState();
-                if (Date.now() - config.checkedAt >= CONFIG_CHECK_INTERVAL_MS)
+                if (Date.now() - config.checkedAt >= CONFIG_CHECK_INTERVAL_MS) {
                     void config.refresh();
+                }
             }
         });
         return () => subscription.remove();
     }, []);
 
     useEffect(() => {
-        if (!locked || isAuthenticated || opening) return;
+        if (!locked || isAuthenticated || opening) {
+            return;
+        }
         const timer = setTimeout(
             () => useAppLockStore.getState().clearLock(),
             CLEAR_AFTER_SIGN_OUT_MS
@@ -142,7 +161,9 @@ export function useLocalAuthMethod(): LocalAuthMethod | undefined {
             void getLocalAuthMethod().then((m) => active && setMethod(m));
         read();
         const subscription = AppState.addEventListener("change", (state) => {
-            if (state === "active") read();
+            if (state === "active") {
+                read();
+            }
         });
         return () => {
             active = false;

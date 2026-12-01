@@ -30,7 +30,9 @@ module.exports = {
     Easing: { bezier: () => ({ factory: () => (t) => t }) },
     withSpring: (to) => to,
     withTiming: (to, config, done) => {
-        if (done) setTimeout(() => done(true), config?.duration ?? 0);
+        if (done) {
+            setTimeout(() => done(true), config?.duration ?? 0);
+        }
         return to;
     },
     useAnimatedScrollHandler: (handler) => handler,

@@ -19,16 +19,24 @@ export async function fetchReleasedBuild(
             headers: { Accept: "application/json" },
             signal: controller.signal,
         });
-        if (response.status !== 200)
+        if (response.status !== 200) {
             throw new Error(`The released build answered ${response.status}`);
+        }
         const body: unknown = await response.json();
         const value =
             typeof body === "object" && body !== null && "releasedBuild" in body
                 ? body.releasedBuild
                 : undefined;
-        if (value === null) return null;
-        if (typeof value === "number" && Number.isInteger(value) && value >= 0)
+        if (value === null) {
+            return null;
+        }
+        if (
+            typeof value === "number" &&
+            Number.isInteger(value) &&
+            value >= 0
+        ) {
             return value;
+        }
         throw new Error("The released build's answer has no usable build");
     } finally {
         clearTimeout(timer);

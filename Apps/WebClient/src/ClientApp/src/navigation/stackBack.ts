@@ -70,8 +70,9 @@ const topIndex = (state: StackState) => state.index ?? state.routes.length - 1;
 /** The page a navigator shows: the deepest focused route under `route`. */
 function shownRoute(route: StackRoute): StackRoute {
     let shown = route;
-    while (shown.state && shown.state.routes.length > 0)
+    while (shown.state && shown.state.routes.length > 0) {
         shown = shown.state.routes[topIndex(shown.state)] ?? shown;
+    }
     return shown;
 }
 
@@ -84,12 +85,13 @@ export function shownTitle(route: StackRoute): string {
         const tab = route.state.routes[topIndex(route.state)];
         const stack = tab?.state;
         const page = stack ? stack.routes[topIndex(stack)] : undefined;
-        if (tab && page && stack && topIndex(stack) > 0)
+        if (tab && page && stack && topIndex(stack) > 0) {
             return (
                 tabStackTitles[tab.name]?.[page.name] ??
                 tabTitle(tab.name) ??
                 DEFAULT_BACK_TITLE
             );
+        }
         return (tab && tabTitle(tab.name)) ?? DEFAULT_BACK_TITLE;
     }
     return outsidePageTitles[shownRoute(route).name] ?? DEFAULT_BACK_TITLE;
@@ -99,7 +101,9 @@ function indexInStack(
     route: { key?: string },
     navigation: StackNavigation
 ): number {
-    if (route.key === undefined) return -1;
+    if (route.key === undefined) {
+        return -1;
+    }
     return navigation
         .getState()
         .routes.findIndex((r) => r.key !== undefined && r.key === route.key);
@@ -110,7 +114,9 @@ export function routeBeneath(
     route: { key?: string },
     navigation: StackNavigation | undefined
 ): string | undefined {
-    if (!navigation) return undefined;
+    if (!navigation) {
+        return undefined;
+    }
     const index = indexInStack(route, navigation);
     return index > 0
         ? navigation.getState().routes[index - 1]?.name
@@ -128,14 +134,20 @@ export function outerBack(
     route: { key?: string },
     navigation: StackNavigation | undefined
 ): OuterBack | undefined {
-    if (!navigation || indexInStack(route, navigation) !== 0) return undefined;
+    if (!navigation || indexInStack(route, navigation) !== 0) {
+        return undefined;
+    }
     for (let outer = navigation.getParent(); outer; outer = outer.getParent()) {
         const state = outer.getState();
         // the tabs between them are not a way back
-        if (state.type !== "stack") continue;
+        if (state.type !== "stack") {
+            continue;
+        }
         const index = topIndex(state);
         const beneath = index > 0 ? state.routes[index - 1] : undefined;
-        if (!beneath) continue;
+        if (!beneath) {
+            continue;
+        }
         const target = outer;
         return {
             label: shownTitle(beneath),

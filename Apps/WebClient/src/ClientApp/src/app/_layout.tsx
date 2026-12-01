@@ -98,7 +98,9 @@ export default function RootLayout() {
 
     const ready = fontsLoaded && boot.status !== "booting";
     useEffect(() => {
-        if (ready) SplashScreen.hide();
+        if (ready) {
+            SplashScreen.hide();
+        }
     }, [ready]);
 
     const retry = useCallback(() => {
@@ -108,7 +110,9 @@ export default function RootLayout() {
     // Environment Selector: bootstraps again behind the loading overlay. The routes stay mounted; remounting restarts at Home.
     const environmentRestarts = useEnvironmentStore((s) => s.restarts);
     useEffect(() => {
-        if (environmentRestarts === 0) return;
+        if (environmentRestarts === 0) {
+            return;
+        }
         const { show, hide } = useLoadingStore.getState();
         show("environment");
         bootstrap(Path.Root)
@@ -130,7 +134,9 @@ export default function RootLayout() {
     // Native system chrome (tab bar, alerts, keyboard) follows the in-app appearance choice, not only the OS.
     const preference = useThemePreference();
     useEffect(() => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         Appearance.setColorScheme(
             preference === "system" ? "unspecified" : preference
         );

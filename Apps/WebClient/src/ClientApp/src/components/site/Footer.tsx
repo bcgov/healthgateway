@@ -21,7 +21,9 @@ export function Footer() {
     // stacked under md on web (v-footer cols=12 / md=auto); native uses the row from 600pt like the Home grid
     const stacked = isMobile && !(Platform.OS !== "web" && width >= 600);
     const shown = useSupportLinksShown();
-    if (!shown) return null;
+    if (!shown) {
+        return null;
+    }
 
     const open = (l: SupportLink) =>
         followSupportLink(l, (path) => router.push(toHref(path)));

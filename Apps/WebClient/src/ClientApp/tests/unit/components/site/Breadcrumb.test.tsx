@@ -43,7 +43,9 @@ describe("Breadcrumb", () => {
     });
 
     it("native: renders nothing (the navigation bar's back and title replace it)", async () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         signInRegistered();
         await render(
             <Breadcrumb
@@ -56,7 +58,9 @@ describe("Breadcrumb", () => {
     });
 
     it("web: prefixes Home, marks the active item, and tracks the Home link", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         signInRegistered();
         const track = jest
             .spyOn(services.tracking, "trackEvent")
@@ -84,7 +88,9 @@ describe("Breadcrumb", () => {
     });
 
     it("web: Home is a real link the keyboard can follow; the current page is text marked as the current page", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         signInRegistered();
         jest.spyOn(services.tracking, "trackEvent").mockImplementation(
             () => undefined
@@ -114,7 +120,9 @@ describe("Breadcrumb", () => {
     });
 
     it("web: a labelled navigation landmark that axe accepts", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         signInRegistered();
         await render(
             <Breadcrumb

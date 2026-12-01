@@ -77,7 +77,9 @@ describe("calls that need no login", () => {
     });
 
     it("failures with a login on hold are logged quietly, not as console errors", () => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         const error = jest
             .spyOn(console, "error")
             .mockImplementation(() => undefined);

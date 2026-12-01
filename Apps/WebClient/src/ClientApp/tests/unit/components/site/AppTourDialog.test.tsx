@@ -64,10 +64,11 @@ describe("AppTourDialog", () => {
                         document.querySelector("[aria-modal]")?.parentElement;
                     el && el !== document.body;
                     el = el.parentElement
-                )
+                ) {
                     el.dispatchEvent(
                         new Event("animationend", { bubbles: true })
                     );
+                }
             });
         endAnimation();
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();

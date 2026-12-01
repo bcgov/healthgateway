@@ -90,10 +90,18 @@ function Logo({ name }: { name: RecordSourceTile["logo"] }) {
 /** useGrid.ts columns, with the native two-column rule from 600pt (as on Home) */
 function useColumns() {
     const { width } = useBreakpoint();
-    if (width >= 1920) return 4;
-    if (width >= 1280) return 3;
-    if (width >= 960) return 2;
-    if (Platform.OS !== "web" && width >= 600) return 2;
+    if (width >= 1920) {
+        return 4;
+    }
+    if (width >= 1280) {
+        return 3;
+    }
+    if (width >= 960) {
+        return 2;
+    }
+    if (Platform.OS !== "web" && width >= 600) {
+        return 2;
+    }
     return 1;
 }
 
@@ -145,7 +153,9 @@ export function OtherRecordSourcesView() {
             return;
         }
         const url = urlFor(tile);
-        if (!url) return;
+        if (!url) {
+            return;
+        }
         trackClick(tile, text, url);
         if (tile.type === "AccessMyHealth") {
             setPending(tile); // AccessMyHealth prompts first
@@ -168,7 +178,9 @@ export function OtherRecordSourcesView() {
     function confirmExternal() {
         const url = pending ? urlFor(pending) : undefined;
         setPending(undefined);
-        if (!url) return;
+        if (!url) {
+            return;
+        }
         void openExternal(url);
         services.tracking.trackEvent({
             action: Action.ButtonClick,

@@ -58,7 +58,9 @@ export function useCollapsibleHeader() {
     }, [pathname]);
 
     useEffect(() => {
-        if (!isMobile || state.current.shown) return;
+        if (!isMobile || state.current.shown) {
+            return;
+        }
         state.current = { ...state.current, shown: true };
         setHeaderShown(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- show the bar when the window narrows to phone width
@@ -75,14 +77,17 @@ export function useCollapsibleHeader() {
             barHeight: headerHeight * shownFraction.current,
             alwaysShown: isMobile,
         });
-        if (state.current.shown !== previous.shown)
+        if (state.current.shown !== previous.shown) {
             setHeaderShown(state.current.shown);
+        }
     };
 
     const onLayout = (e: LayoutChangeEvent) => {
         // ignore layouts reported while collapsed; a 0 here would pin the bar shut
         const h = Math.round(e.nativeEvent.layout.height);
-        if (h > 0) setHeaderHeight(h);
+        if (h > 0) {
+            setHeaderHeight(h);
+        }
     };
 
     const style = {

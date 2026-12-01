@@ -31,7 +31,9 @@ export function FullscreenTimelineEntry({
 
     // simulate a history push so Back closes the dialog
     useEffect(() => {
-        if (!visible) return;
+        if (!visible) {
+            return;
+        }
         globalThis.history.pushState({}, "Entry Details", "?details");
         const onPop = () => close();
         globalThis.addEventListener("popstate", onPop);
@@ -39,12 +41,16 @@ export function FullscreenTimelineEntry({
     }, [visible, close]);
 
     function closeDialog() {
-        if (visible) globalThis.history.back();
+        if (visible) {
+            globalThis.history.back();
+        }
     }
 
     // leaving the mobile layout closes it, as the web client does
     useEffect(() => {
-        if (inlineEntryDetails && visible) closeDialog();
+        if (inlineEntryDetails && visible) {
+            closeDialog();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- closeDialog only reads current values
     }, [inlineEntryDetails]);
 

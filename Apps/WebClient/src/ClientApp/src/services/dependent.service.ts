@@ -41,7 +41,9 @@ export class DependentService implements IDependentService {
         hdid: string,
         dependent: AddDependentRequest
     ): Promise<AddDependentRequest | undefined> {
-        if (!this.isEnabled) return undefined;
+        if (!this.isEnabled) {
+            return undefined;
+        }
         let result: RequestResult<AddDependentRequest>;
         try {
             result = await this.http.post<RequestResult<AddDependentRequest>>(

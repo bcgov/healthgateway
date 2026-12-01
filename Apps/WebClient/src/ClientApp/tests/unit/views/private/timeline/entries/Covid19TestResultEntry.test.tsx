@@ -78,8 +78,9 @@ describe("Covid19TestResultEntry (Covid19TestResultTimelineComponent.vue port)",
         );
         expect(screen.getByText(/^2021-Jan-06, 8:15\sAM$/)).toBeTruthy();
         const link = screen.getByTestId("result-link");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("https://www.bccdc.ca/covid");
+        }
         await press(screen.getByTestId("covid-result-download-btn"));
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() =>

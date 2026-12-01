@@ -12,7 +12,7 @@ export function TooManyRequests({
     const warning = useErrorStore((s) => s.tooManyRequestsWarning);
     const clearError = useErrorStore((s) => s.clearTooManyRequestsError);
     const clearWarning = useErrorStore((s) => s.clearTooManyRequestsWarning);
-    if (error === location)
+    if (error === location) {
         return (
             <HgAlert
                 testID="too-many-requests-error"
@@ -24,7 +24,8 @@ export function TooManyRequests({
                 text="Unable to complete action as the site is too busy. Please try again later."
             />
         );
-    if (warning === location)
+    }
+    if (warning === location) {
         return (
             <HgAlert
                 testID="too-many-requests-warning"
@@ -36,5 +37,6 @@ export function TooManyRequests({
                 text="We are unable to complete all actions because the site is too busy. Please try again later."
             />
         );
+    }
     return null;
 }

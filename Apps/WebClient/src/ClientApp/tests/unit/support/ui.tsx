@@ -28,7 +28,9 @@ export type UiElement = ReturnType<RenderResult["getByTestId"]>;
 // The library's global `screen` does not rebind reliably across renders; keep the latest result here.
 let current: RenderResult | undefined;
 const q = () => {
-    if (!current) throw new Error("render() has not been called");
+    if (!current) {
+        throw new Error("render() has not been called");
+    }
     return current;
 };
 
@@ -60,7 +62,9 @@ const withProviders = (ui: ReactElement) => (
  */
 export const settle = async () => {
     await act(async () => {
-        for (let i = 0; i < 10; i++) await Promise.resolve();
+        for (let i = 0; i < 10; i++) {
+            await Promise.resolve();
+        }
     });
 };
 
@@ -204,8 +208,11 @@ export const textOf = (el: UiElement): string => {
 export const containsInput = (el: UiElement) =>
     typeof el.props.onChangeText === "function";
 export const isWithin = (el: UiElement, ancestor: UiElement): boolean => {
-    for (let node: UiElement | null = el; node; node = node.parent)
-        if (node === ancestor) return true;
+    for (let node: UiElement | null = el; node; node = node.parent) {
+        if (node === ancestor) {
+            return true;
+        }
+    }
     return false;
 };
 /** The current text of a text field (the input itself carries the test id on native). */

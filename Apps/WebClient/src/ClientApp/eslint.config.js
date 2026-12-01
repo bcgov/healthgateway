@@ -26,6 +26,9 @@ module.exports = defineConfig([
     },
     eslintConfigPrettier,
     {
+        rules: { curly: ["error", "all"] }, // ensure consistent control flow brace format
+    },
+    {
         plugins: { "unused-imports": unusedImports },
         rules: {
             // unused-imports/no-unused-vars replaces both

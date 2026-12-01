@@ -27,7 +27,9 @@ let sessionLock: SessionLock | undefined;
 export function setSessionLock(hooks: SessionLock): () => void {
     sessionLock = hooks;
     return () => {
-        if (sessionLock === hooks) sessionLock = undefined;
+        if (sessionLock === hooks) {
+            sessionLock = undefined;
+        }
     };
 }
 
@@ -87,7 +89,9 @@ async function attempt(
 export const useAppLockStore = create<AppLockState>((set, get) => {
     /** One system prompt at a time, as a second would cancel the first: `busy` is the answer while one is open. */
     const exclusive = async <T>(busy: T, work: () => Promise<T>) => {
-        if (get().authenticating) return busy;
+        if (get().authenticating) {
+            return busy;
+        }
         set({ authenticating: true });
         try {
             return await work();
@@ -105,19 +109,25 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         backgroundedAt: undefined,
 
         hydrate: async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             revision += 1;
             const started = revision;
             await attempt("read the app lock setting", async () => {
                 const stored = await SecureStore.getItemAsync(ENABLED_KEY);
                 // reset, or turned on or off, while this waited: this answer is out of date
-                if (started === revision) set({ enabled: stored === "true" });
+                if (started === revision) {
+                    set({ enabled: stored === "true" });
+                }
             });
         },
 
         lockOnLaunch: (signedIn) => {
             const locked = signedIn && get().enabled;
-            if (locked) vault.lock();
+            if (locked) {
+                vault.lock();
+            }
             set({ locked });
         },
 
@@ -127,13 +137,19 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
 
         appActivated: (signedIn, now, idleMs) => {
             const { backgroundedAt, enabled } = get();
-            if (backgroundedAt === undefined) return;
+            if (backgroundedAt === undefined) {
+                return;
+            }
             set({ backgroundedAt: undefined });
-            if (!signedIn || !enabled) return;
+            if (!signedIn || !enabled) {
+                return;
+            }
             // Real elapsed time: the old app took minutes modulo 60, so 61 minutes away did not ask.
             // A clock moved backwards also locks, or setting the date back would skip the prompt.
             const away = now - backgroundedAt;
-            if (away > idleMs || away < 0) get().lock();
+            if (away > idleMs || away < 0) {
+                get().lock();
+            }
         },
 
         authenticate: () => exclusive("cancelled", () => vault.unlock()),
@@ -142,11 +158,15 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         // would run it twice. It stays set until done, so the lock isn't dropped for want of a login meanwhile.
         unlock: () =>
             exclusive(false, async () => {
-                if ((await vault.unlock()) !== "unlocked") return false;
+                if ((await vault.unlock()) !== "unlocked") {
+                    return false;
+                }
                 const { beforeUnlock } = get();
                 // a lock that went on while the app was open: the login's tokens come back
                 const opening = beforeUnlock ?? sessionLock?.unseal;
-                if (opening && !(await opening())) return false;
+                if (opening && !(await opening())) {
+                    return false;
+                }
                 // done, unless signing out meanwhile replaced it
                 const done = get().beforeUnlock === beforeUnlock;
                 set(
@@ -159,14 +179,18 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
 
         enable: async () => {
             revision += 1;
-            if (!(await prompt())) return false;
+            if (!(await prompt())) {
+                return false;
+            }
             const saved = await attempt("save the app lock setting", () =>
                 SecureStore.setItemAsync(ENABLED_KEY, "true", {
                     keychainAccessible:
                         SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
                 })
             );
-            if (!saved) return false;
+            if (!saved) {
+                return false;
+            }
             if (
                 !(await attempt("seal the login", async () =>
                     sessionLock?.setSealed(true)
@@ -185,14 +209,17 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         // Asks first: otherwise anyone holding an unlocked phone could switch the lock off.
         disable: async () => {
             revision += 1;
-            if (!(await prompt())) return false;
+            if (!(await prompt())) {
+                return false;
+            }
             // before the key goes, or nothing could read the login after
             if (
                 !(await attempt("unseal the login", async () =>
                     sessionLock?.setSealed(false)
                 ))
-            )
+            ) {
                 return false;
+            }
             if (
                 !(await attempt("save the app lock setting", () =>
                     SecureStore.deleteItemAsync(ENABLED_KEY)

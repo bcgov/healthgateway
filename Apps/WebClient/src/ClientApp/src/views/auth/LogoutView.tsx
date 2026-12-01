@@ -16,7 +16,9 @@ export function LogoutView() {
     // whose refresh token is still sealed. Once the prompt has passed, the sign-out goes ahead.
     const locked = useAppLockStore((s) => s.locked);
     useEffect(() => {
-        if (locked) return;
+        if (locked) {
+            return;
+        }
         void useAuthStore
             .getState()
             .signOut()
@@ -24,7 +26,9 @@ export function LogoutView() {
                 logger.warn(`Sign out failed: ${describeError(error)}`)
             )
             .finally(() => {
-                if (Platform.OS !== "web") router.replace(Path.LogoutComplete);
+                if (Platform.OS !== "web") {
+                    router.replace(Path.LogoutComplete);
+                }
             });
     }, [router, locked]);
     return (

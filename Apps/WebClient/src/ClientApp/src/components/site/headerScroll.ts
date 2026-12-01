@@ -65,20 +65,30 @@ export function nextWebHeaderState(
     }: WebScrollSample
 ): WebScrollState {
     const next = { ...state, y, contentHeight, viewportHeight };
-    if (alwaysShown) return { ...next, shown: true };
+    if (alwaysShown) {
+        return { ...next, shown: true };
+    }
     const viewportWithBar = viewportHeight - (headerHeight - barHeight);
     const enoughSpace =
         contentHeight - viewportWithBar >
         HEADER_SCROLL_THRESHOLD + headerHeight;
-    if (!enoughSpace) return { ...next, shown: true };
+    if (!enoughSpace) {
+        return { ...next, shown: true };
+    }
     const resized =
         contentHeight !== state.contentHeight ||
         viewportHeight !== state.viewportHeight;
     // the browser pulled the offset back to the new end of the page: not the user scrolling up
-    if (resized && y >= contentHeight - viewportHeight - 1) return next;
-    if (y === state.y) return state;
+    if (resized && y >= contentHeight - viewportHeight - 1) {
+        return next;
+    }
+    if (y === state.y) {
+        return state;
+    }
     const nearBottom =
         y + viewportHeight >= contentHeight - HEADER_SCROLL_THRESHOLD;
-    if (nearBottom) return next;
+    if (nearBottom) {
+        return next;
+    }
     return { ...next, shown: y < state.y || y < HEADER_SCROLL_THRESHOLD };
 }

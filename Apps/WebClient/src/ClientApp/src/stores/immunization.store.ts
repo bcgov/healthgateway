@@ -85,9 +85,9 @@ export const useImmunizationStore = create<ImmunizationStoreState>(
                     resultError
                 ),
             }));
-            if (resultError?.statusCode === 429)
+            if (resultError?.statusCode === 429) {
                 useErrorStore.getState().setTooManyRequestsWarning("page");
-            else
+            } else {
                 useErrorStore
                     .getState()
                     .addError(
@@ -95,6 +95,7 @@ export const useImmunizationStore = create<ImmunizationStoreState>(
                         ErrorSourceType.Immunization,
                         resultError?.traceId
                     );
+            }
         }
 
         return {
@@ -116,12 +117,13 @@ export const useImmunizationStore = create<ImmunizationStoreState>(
                             await services.immunization.getPatientImmunizations(
                                 hdid
                             );
-                        if (result.immunizations.length > 0)
+                        if (result.immunizations.length > 0) {
                             services.tracking.trackEvent({
                                 action: Action.Load,
                                 text: Text.Data,
                                 dataset: Dataset.Immunizations,
                             });
+                        }
                         setImmunizations(hdid, result);
                     } catch (error) {
                         rethrowIfSessionEnded(error);

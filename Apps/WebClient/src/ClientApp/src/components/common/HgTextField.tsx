@@ -78,10 +78,11 @@ export function HgTextField({
         clearable && editable && Boolean(rest.value) && !!rest.onChangeText;
     const name = rest.accessibilityLabel ?? label ?? rest.placeholder;
     useEffect(() => {
-        if (__DEV__ && !name)
+        if (__DEV__ && !name) {
             logger.warn(
                 "HgTextField without an accessible name: give it a label, accessibilityLabel or placeholder"
             );
+        }
     }, [name]);
     const id = useId();
     const errorsId = `${id}-errors`;

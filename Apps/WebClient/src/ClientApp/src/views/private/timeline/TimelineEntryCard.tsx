@@ -75,15 +75,18 @@ export function TimelineEntryCard({
     const [wasInline, setWasInline] = useState(inlineEntryDetails);
     if (wasInline !== inlineEntryDetails) {
         setWasInline(inlineEntryDetails);
-        if (!inlineEntryDetails && !isMobileDetails) setDetailsOpen(false);
+        if (!inlineEntryDetails && !isMobileDetails) {
+            setDetailsOpen(false);
+        }
         // native (stated deviation): an entry open full screen carries on, expanded, when the window widens
         else if (
             Platform.OS !== "web" &&
             inlineEntryDetails &&
             !isMobileDetails &&
             isFullscreenEntry
-        )
+        ) {
             setDetailsOpen(true);
+        }
     }
     const detailsVisible =
         isMobileDetails || (detailsOpen && inlineEntryDetails);
@@ -92,7 +95,9 @@ export function TimelineEntryCard({
     const tracksInline =
         Platform.OS !== "web" && focused && detailsVisible && !isMobileDetails;
     useEffect(() => {
-        if (!tracksInline) return;
+        if (!tracksInline) {
+            return;
+        }
         addInlineEntry(entry);
         return () => removeInlineEntry(entry);
     }, [tracksInline, entry, addInlineEntry, removeInlineEntry]);
@@ -109,7 +114,9 @@ export function TimelineEntryCard({
         useCommentStore(selectEntryComments(entry.id))?.length ?? 0;
 
     function trackCardExpanded() {
-        if (!details) return;
+        if (!details) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.CardClick,
             text:
@@ -129,7 +136,9 @@ export function TimelineEntryCard({
         } else if (inlineEntryDetails && canShowDetails) {
             const next = !detailsOpen;
             setDetailsOpen(next);
-            if (next) trackCardExpanded();
+            if (next) {
+                trackCardExpanded();
+            }
         }
     }
 
@@ -145,8 +154,9 @@ export function TimelineEntryCard({
         if (
             (event.currentTarget as HTMLElement).contains(target) &&
             !target.closest("button, [role=button]")
-        )
+        ) {
             handleCardPress();
+        }
     }
 
     return (

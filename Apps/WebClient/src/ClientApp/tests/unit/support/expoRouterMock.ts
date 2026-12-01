@@ -58,17 +58,20 @@ export const Link = ({
                 )?.preventDefault?.();
             },
         });
-        if (prevented) return;
+        if (prevented) {
+            return;
+        }
         // like expo-router on web: in-app navigation instead of the browser following the anchor
         (e as { preventDefault?: () => void } | undefined)?.preventDefault?.();
         router.push(href);
     };
-    if (asChild && isValidElement(children))
+    if (asChild && isValidElement(children)) {
         return cloneElement(children as ReactElement<Record<string, unknown>>, {
             ...rest,
             href,
             onPress: handlePress,
         });
+    }
     return createElement(
         Text,
         { ...rest, href, onPress: handlePress } as Record<string, unknown>,

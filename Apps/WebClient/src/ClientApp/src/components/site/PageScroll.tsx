@@ -33,7 +33,9 @@ function usePillFlash() {
     const set = useCallback((active: boolean) => {
         clearTimeout(timer.current);
         setShown(active);
-        if (active) timer.current = setTimeout(() => setShown(false), PILL_MS);
+        if (active) {
+            timer.current = setTimeout(() => setShown(false), PILL_MS);
+        }
     }, []);
     return [shown, set] as const;
 }
@@ -85,7 +87,9 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
         (view: React.ComponentRef<typeof View>) => {
             const content = scroll.current;
             const inner = content?.getInnerViewRef();
-            if (!content || !inner) return;
+            if (!content || !inner) {
+                return;
+            }
             view.measureLayout(inner, (_x, y) =>
                 content.scrollTo({ y, animated: true })
             );
@@ -107,7 +111,9 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
     // set at once, so a second pull or Refresh press in the same moment cannot start another before state catches up
     const inFlight = useRef(false);
     const onRefresh = async () => {
-        if (inFlight.current) return;
+        if (inFlight.current) {
+            return;
+        }
         inFlight.current = true;
         setRefreshing(true);
         flashRefreshPill(true);
@@ -135,16 +141,21 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
     });
     const refreshable = refresh !== undefined;
     useEffect(() => {
-        if (!focused || !refreshable) return;
+        if (!focused || !refreshable) {
+            return;
+        }
         const run = () => void latestRefresh.current();
         usePageRefreshStore.setState({ refresh: run });
         return () => {
-            if (usePageRefreshStore.getState().refresh === run)
+            if (usePageRefreshStore.getState().refresh === run) {
                 usePageRefreshStore.setState({ refresh: undefined });
+            }
         };
     }, [focused, refreshable]);
     useEffect(() => {
-        if (!focused || !refreshing) return;
+        if (!focused || !refreshing) {
+            return;
+        }
         usePageRefreshStore.setState({ refreshing: true });
         return () => usePageRefreshStore.setState({ refreshing: false });
     }, [focused, refreshing]);

@@ -88,10 +88,11 @@ describe("HealthVisitEntry (HealthVisitTimelineComponent.vue port)", () => {
             "Clinic/Practitioner: Downtown Clinic"
         );
         // v-show: native skips hidden views; web keeps it in the DOM with display none
-        if (Platform.OS !== "web")
+        if (Platform.OS !== "web") {
             expect(
                 screen.queryByTestId("health-visit-clinic-name-info-popover")
             ).toBeNull();
+        }
         await press(screen.getByTestId("health-visit-clinic-info-button"));
         expect(
             screen.getByTestId("health-visit-clinic-name-info-popover")

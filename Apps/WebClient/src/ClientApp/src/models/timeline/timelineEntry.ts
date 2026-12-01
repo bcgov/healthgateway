@@ -55,7 +55,9 @@ export class DateGroup {
     ) {}
 
     public static createGroups(timelineEntries: TimelineEntry[]): DateGroup[] {
-        if (timelineEntries.length === 0) return [];
+        if (timelineEntries.length === 0) {
+            return [];
+        }
         const groups = timelineEntries.reduce<Record<string, TimelineEntry[]>>(
             (previous, entry) => {
                 const date = entry.date.valueOf().toString();
@@ -77,8 +79,12 @@ export class DateGroup {
     public static sortGroups(groupArrays: DateGroup[], ascending = true) {
         groupArrays.sort((a, b) => {
             const reverseMultiplier = ascending ? 1 : -1;
-            if (a.date < b.date) return 1 * reverseMultiplier;
-            if (a.date > b.date) return -1 * reverseMultiplier;
+            if (a.date < b.date) {
+                return 1 * reverseMultiplier;
+            }
+            if (a.date > b.date) {
+                return -1 * reverseMultiplier;
+            }
             return 0;
         });
         return groupArrays;

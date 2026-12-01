@@ -35,7 +35,7 @@ export function CommentSection({
 
     // backfill comments saved without an entry type
     useEffect(() => {
-        for (const c of comments)
+        for (const c of comments) {
             if (c.entryTypeCode === CommentEntryType.None) {
                 updateComment(hdid, {
                     ...c,
@@ -43,6 +43,7 @@ export function CommentSection({
                     updatedBy: "System_Backfill",
                 }).catch(() => undefined);
             }
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the section is created
     }, []);
 

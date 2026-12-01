@@ -26,11 +26,15 @@ export function HeaderMenuDialogs() {
     // Signed out (logged out, or the session ended while a dialog was open): the dialogs close and unmount, so nothing,
     // a Feedback draft included, carries over to the next sign-in; that sign-in starts with the bell's badge showing.
     useEffect(() => {
-        if (isAuthenticated) return;
+        if (isAuthenticated) {
+            return;
+        }
         useHeaderMenuStore.setState({ dialog: undefined, bellSeen: false });
     }, [isAuthenticated]);
 
-    if (!isAuthenticated) return null;
+    if (!isAuthenticated) {
+        return null;
+    }
     return (
         <>
             <FeedbackDialog

@@ -2,9 +2,13 @@
 export function decodeJwtPayload<T = Record<string, unknown>>(
     token: string | undefined
 ): T | undefined {
-    if (!token) return undefined;
+    if (!token) {
+        return undefined;
+    }
     const parts = token.split(".");
-    if (parts.length < 2) return undefined;
+    if (parts.length < 2) {
+        return undefined;
+    }
     try {
         const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
         const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);

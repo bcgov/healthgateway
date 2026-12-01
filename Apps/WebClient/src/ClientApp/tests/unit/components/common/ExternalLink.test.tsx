@@ -29,8 +29,11 @@ describe("ExternalLink", () => {
         }
         await press(link);
         expect(onPress).toHaveBeenCalled();
-        if (Platform.OS === "web") expect(openExternal).not.toHaveBeenCalled();
-        else expect(openExternal).toHaveBeenCalledWith("https://example.test");
+        if (Platform.OS === "web") {
+            expect(openExternal).not.toHaveBeenCalled();
+        } else {
+            expect(openExternal).toHaveBeenCalledWith("https://example.test");
+        }
     });
 
     it("web: a new-tab link is described by the hidden new-tab hint; a same-window link is not", async () => {

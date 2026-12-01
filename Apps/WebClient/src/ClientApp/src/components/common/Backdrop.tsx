@@ -30,7 +30,7 @@ export function Backdrop({
     testID,
     children,
 }: Props) {
-    if (Platform.OS === "web")
+    if (Platform.OS === "web") {
         return (
             <View
                 testID={testID}
@@ -41,6 +41,7 @@ export function Backdrop({
                 {children}
             </View>
         );
+    }
     return (
         <Pressable
             testID={testID}

@@ -55,7 +55,9 @@ function usePageDrawn() {
     const [drawn, setDrawn] = useState(false);
     useLayoutEffect(() => {
         const node = content as unknown as HTMLElement | null;
-        if (!node) return;
+        if (!node) {
+            return;
+        }
         const update = () => setDrawn(node.childElementCount > 0);
         update();
         const observer = new MutationObserver(update);
@@ -76,7 +78,9 @@ function usePhoneFooterReady(pathname: string) {
     const loading = useLoadingStore(selectIsLoading);
     const [readyOn, setReadyOn] = useState<string>();
     // set while rendering (React's "adjusting state when a prop changes"), so the footer comes in the same paint
-    if (drawn && !loading && readyOn !== pathname) setReadyOn(pathname);
+    if (drawn && !loading && readyOn !== pathname) {
+        setReadyOn(pathname);
+    }
     return [contentRef, readyOn === pathname] as const;
 }
 

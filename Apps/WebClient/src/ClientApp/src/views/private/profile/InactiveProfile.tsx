@@ -22,7 +22,9 @@ export function describeTimeForDeletion(ms: number): string {
     const duration = Duration.fromMillis(ms);
     for (const unit of ["day", "hour", "minute", "second"] as const) {
         const amount = Math.floor(duration.as(unit));
-        if (amount > 1) return `${amount} ${unit}s`;
+        if (amount > 1) {
+            return `${amount} ${unit}s`;
+        }
     }
     return "Your account will be closed imminently";
 }
@@ -47,7 +49,9 @@ export function InactiveProfile() {
         : -1;
 
     function recoverAccount() {
-        if (submitting) return;
+        if (submitting) {
+            return;
+        }
         setSubmitting(true);
         services.tracking.trackEvent({
             action: Action.ButtonClick,
@@ -59,18 +63,21 @@ export function InactiveProfile() {
             "recoverAccount",
             recoverUserAccount()
                 .catch((error: unknown) => {
-                    if (isSessionEnded(error)) return;
+                    if (isSessionEnded(error)) {
+                        return;
+                    }
                     logger.error(describeError(error));
                     if (
                         error instanceof ResultError &&
                         error.statusCode === 429
-                    )
+                    ) {
                         setTooMany(TooManyRequestsLocation.Page);
-                    else
+                    } else {
                         addCustomError(
                             `Unable to recover ${ErrorSourceType.Profile}`,
                             ErrorSourceType.Profile
                         );
+                    }
                 })
                 .finally(() => setSubmitting(false))
         );

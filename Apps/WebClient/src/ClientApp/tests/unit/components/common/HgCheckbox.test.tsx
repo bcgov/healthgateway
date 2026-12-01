@@ -70,7 +70,9 @@ describe("HgCheckbox", () => {
     });
 
     it("web: Space toggles it once, as Enter does, and neither does anything while disabled", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onChange = jest.fn();
         await render(
             <HgCheckbox
@@ -100,7 +102,9 @@ describe("HgCheckbox", () => {
     });
 
     it("web: its error messages describe the box", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgCheckbox
                 checked={false}

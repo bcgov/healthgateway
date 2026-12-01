@@ -117,7 +117,9 @@ export function LabResultEntry({
                 `Laboratory_Report_${dateString}.pdf`
             );
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             handleReportDownloadError(error, ErrorSourceType.LaboratoryReport);
         } finally {
             setIsLoadingDocument(false);

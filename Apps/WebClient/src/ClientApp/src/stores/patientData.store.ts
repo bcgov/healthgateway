@@ -66,12 +66,13 @@ function trackDataLoaded(
                 i.type === PatientDataToHealthDataTypeMap.get(patientDataType)
         );
         const entryType = patientDataTypeToEntryTypeMap.get(patientDataType);
-        if (dataSet.length > 0 && entryType !== undefined)
+        if (dataSet.length > 0 && entryType !== undefined) {
             services.tracking.trackEvent({
                 action: Action.Load,
                 text: Text.Data,
                 dataset: getDataset(entryType),
             });
+        }
     }
 }
 
@@ -135,24 +136,29 @@ export const usePatientDataStore = create<PatientDataStoreState>((set, get) => {
             statusMessage: resultError?.message ?? "Error occurred",
             status: LoadStatus.ERROR,
         };
-        if (fileId) putFile(fileId, errorState);
-        else putState(hdid, errorState);
+        if (fileId) {
+            putFile(fileId, errorState);
+        } else {
+            putState(hdid, errorState);
+        }
         const errorStore = useErrorStore.getState();
-        if (resultError?.statusCode === 429)
+        if (resultError?.statusCode === 429) {
             errorStore.setTooManyRequestsWarning("page");
-        else if (patientDataTypes.length > 0)
-            for (const t of patientDataTypes)
+        } else if (patientDataTypes.length > 0) {
+            for (const t of patientDataTypes) {
                 errorStore.addError(
                     errorType,
                     getErrorSource(t),
                     resultError?.traceId
                 );
-        else
+            }
+        } else {
             errorStore.addError(
                 errorType,
                 ErrorSourceType.PatientData,
                 resultError?.traceId
             );
+        }
     }
 
     return {
@@ -191,12 +197,13 @@ export const usePatientDataStore = create<PatientDataStoreState>((set, get) => {
                                     patientDataTypes
                                 );
                             const next = { ...stateOf(hdid).data };
-                            for (const t of patientDataTypes)
+                            for (const t of patientDataTypes) {
                                 next[t] = data.items.filter(
                                     (d) =>
                                         d.type ===
                                         PatientDataToHealthDataTypeMap.get(t)
                                 );
+                            }
                             putState(hdid, {
                                 data: next,
                                 error: undefined,

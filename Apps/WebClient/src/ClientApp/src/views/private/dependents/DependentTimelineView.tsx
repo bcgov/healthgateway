@@ -34,13 +34,17 @@ export function DependentTimelineView({ id }: { id: string }) {
         .map((d) => d.type);
 
     useEffect(() => {
-        if (!hdid) return;
+        if (!hdid) {
+            return;
+        }
         retrieveDependents(hdid, false)
             .then(() => {
                 const known = useDependentStore
                     .getState()
                     .dependents.some((d) => d.ownerId === id);
-                if (!known) router.push(Path.Unauthorized);
+                if (!known) {
+                    router.push(Path.Unauthorized);
+                }
             })
             .catch((error: unknown) => logger.error(describeError(error)));
     }, [hdid, id, retrieveDependents, router]);

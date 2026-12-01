@@ -15,9 +15,13 @@ const NO_BAR = ["loginCallback", "vppLogin"];
 /** These pages replace one another, as the Slot this replaced did: only the newest stays, so there is nothing to go back to. */
 function keepTopOnly(navigation: NavigationProp<ParamListBase>) {
     const state = navigation.getState();
-    if (state.routes.length < 2) return;
+    if (state.routes.length < 2) {
+        return;
+    }
     const top = state.routes[state.index];
-    if (!top) return;
+    if (!top) {
+        return;
+    }
     // same key: the top screen stays mounted; only the ones beneath go
     navigation.dispatch(
         CommonActions.reset({ ...state, index: 0, routes: [top] })

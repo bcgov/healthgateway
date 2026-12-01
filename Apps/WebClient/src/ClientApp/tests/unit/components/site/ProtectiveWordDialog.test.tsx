@@ -89,7 +89,9 @@ describe("ProtectiveWordDialog (ProtectiveWordComponent.vue port)", () => {
     });
 
     it("native: the field takes the cursor, and the return key submits the word (nothing while it is empty)", async () => {
-        if (Platform.OS === "web") return; // the web client's field has no Enter
+        if (Platform.OS === "web") {
+            return;
+        } // the web client's field has no Enter
         protectedState(1);
         const get = jest
             .spyOn(services.medication, "getPatientMedicationStatements")

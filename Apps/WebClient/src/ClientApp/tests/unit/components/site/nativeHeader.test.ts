@@ -84,10 +84,11 @@ describe("native navigation bar (iOS)", () => {
                 "Security",
                 "Support",
             ]);
-            for (const section of menu.menu.items)
+            for (const section of menu.menu.items) {
                 expect(section).toEqual(
                     expect.objectContaining({ type: "submenu", inline: true })
                 );
+            }
         });
 
         it("signed in: a gear too (the initials are web's), opening the account menu titled with the name", async () => {

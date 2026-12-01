@@ -19,7 +19,9 @@ export function TermsOfServiceBox({
         (view: React.ComponentRef<typeof View>) => {
             const content = scroll.current;
             const inner = content?.getInnerViewRef();
-            if (!content || !inner) return;
+            if (!content || !inner) {
+                return;
+            }
             view.measureLayout(inner, (_x, y) =>
                 content.scrollTo({ y, animated: true })
             );

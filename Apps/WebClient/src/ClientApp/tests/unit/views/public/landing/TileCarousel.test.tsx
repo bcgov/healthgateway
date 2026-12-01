@@ -99,7 +99,9 @@ describe("TileCarousel", () => {
         }
     });
     it("marks the slide on screen with aria-current on web, which a button allows (aria-selected it does not)", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <TileCarousel
                 tiles={tiles}

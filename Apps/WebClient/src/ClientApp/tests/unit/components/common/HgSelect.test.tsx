@@ -111,7 +111,9 @@ describe("HgSelect (v-select)", () => {
     });
 
     it("web: the field says it opens a list and whether the list is open", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgSelect
                 testID="s"
@@ -129,7 +131,9 @@ describe("HgSelect (v-select)", () => {
     });
 
     it("web: the list is a listbox of options, the first focused on open, Down moves the focus; axe is clean", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <HgSelect
                 testID="s"

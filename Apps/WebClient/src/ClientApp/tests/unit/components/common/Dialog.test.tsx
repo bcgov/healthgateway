@@ -40,7 +40,9 @@ describe("Dialog (v-dialog port)", () => {
         });
 
         it("native: not hidden by the lock, unlike a modal window (the lock screen is drawn above it)", async () => {
-            if (Platform.OS === "web") return;
+            if (Platform.OS === "web") {
+                return;
+            }
             useAppLockStore.setState({ locked: true });
             await render(
                 <>
@@ -60,7 +62,9 @@ describe("Dialog (v-dialog port)", () => {
     it("web: a press inside the card stays inside: it does not close the dialog", async () => {
         // only the web renderer can show this: RN Testing Library runs the nearest onPress up the tree instead of the
         // responder negotiation, in which the card claims the touch before the scrim sees it
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onRequestClose = jest.fn();
         await render(
             <Dialog visible title="Note" onRequestClose={onRequestClose}>
@@ -73,7 +77,9 @@ describe("Dialog (v-dialog port)", () => {
     });
 
     it("web: a press on the scrim closes it, unless the dialog is persistent", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         const onRequestClose = jest.fn();
         await render(
             <Dialog
@@ -108,7 +114,9 @@ describe("Dialog (v-dialog port)", () => {
     });
 
     it("web: the only tab stops inside the dialog are its controls, so focus never lands on a nameless box", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <Dialog
                 visible
@@ -144,7 +152,9 @@ describe("Dialog (v-dialog port)", () => {
     });
 
     it("web: the dialog is named by its title, which is a level 2 heading", async () => {
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         await render(
             <Dialog visible title="Add a note" onRequestClose={() => undefined}>
                 <AppText>Body</AppText>

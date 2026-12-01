@@ -41,7 +41,9 @@ export function HgDatePicker(props: HgDatePickerProps) {
         : DateTime.local({ zone: pacificTimeZone });
 
     function apply(date: Date | undefined) {
-        if (!date) return;
+        if (!date) {
+            return;
+        }
         const iso = formatDate(
             DateTime.fromJSDate(date).setZone(pacificTimeZone),
             "yyyy-MM-dd"
@@ -57,7 +59,7 @@ export function HgDatePicker(props: HgDatePickerProps) {
             // package was added: the JS still loads and iOS then shows an empty sheet, so rebuild after adding it.
             const picker =
                 await import("@react-native-community/datetimepicker");
-            if (Platform.OS === "android")
+            if (Platform.OS === "android") {
                 picker.DateTimePickerAndroid.open({
                     value: current.toJSDate(),
                     mode: "date",
@@ -65,7 +67,9 @@ export function HgDatePicker(props: HgDatePickerProps) {
                     maximumDate: maxDate.toJSDate(),
                     onValueChange: (_event, date) => apply(date),
                 });
-            else setIosPicker(picker);
+            } else {
+                setIosPicker(picker);
+            }
         } catch (error) {
             logger.warn(`Date picker unavailable: ${describeError(error)}`);
         }

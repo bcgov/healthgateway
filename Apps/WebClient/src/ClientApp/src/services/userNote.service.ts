@@ -36,7 +36,7 @@ export class UserNoteService implements IUserNoteService {
     }
 
     async getNotes(hdid: string): Promise<RequestResult<UserNote[]>> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.Note))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.Note)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -44,6 +44,7 @@ export class UserNoteService implements IUserNoteService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<UserNote[]>>(
                 this.url(hdid)

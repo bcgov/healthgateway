@@ -14,25 +14,30 @@ function iconNamesInSource(): string[] {
         for (const entry of readdirSync(dir)) {
             const p = join(dir, entry);
             if (statSync(p).isDirectory()) {
-                if (entry !== "test") walk(p); // src/test holds fixtures, not UI
+                if (entry !== "test") {
+                    walk(p);
+                } // src/test holds fixtures, not UI
             } else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) {
                 const s = readFileSync(p, "utf8");
                 for (const m of s.matchAll(
                     /<Icon\b[^>]*?\bname="([a-z0-9-]+)"/gs
-                ))
+                )) {
                     names.add(m[1]);
+                }
                 for (const m of s.matchAll(
                     /<Icon\b[^>]*?\bname=\{[^}]*?"([a-z0-9-]+)"[^}]*?:[^}]*?"([a-z0-9-]+)"/gs
                 )) {
                     names.add(m[1]);
                     names.add(m[2]);
                 }
-                for (const m of s.matchAll(/\bicon[:=] ?"([a-z0-9-]+)"/g))
+                for (const m of s.matchAll(/\bicon[:=] ?"([a-z0-9-]+)"/g)) {
                     names.add(m[1]);
+                }
                 for (const m of s.matchAll(
                     /\bquickLinkIcon\("([a-z0-9-]+)"\)/g
-                ))
+                )) {
                     names.add(m[1]);
+                }
                 // brand icons: quickLinkIcon(c ? "x" : "y", true)
                 for (const m of s.matchAll(
                     /\bquickLinkIcon\([^)]*?"([a-z0-9-]+)"[^)]*?:[^)]*?"([a-z0-9-]+)"/g

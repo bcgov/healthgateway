@@ -71,15 +71,18 @@ export function WebDropdown({
     useEffect(() => {
         focusFirstMenuItem(menu.current);
         return () => {
-            if (menu.current?.contains(document.activeElement)) element.focus();
+            if (menu.current?.contains(document.activeElement)) {
+                element.focus();
+            }
         };
     }, [element]);
 
     useEffect(() => {
         const pressed = (event: MouseEvent) => {
             const target = event.target as Node;
-            if (!element.contains(target) && !menu.current?.contains(target))
+            if (!element.contains(target) && !menu.current?.contains(target)) {
                 onClose();
+            }
         };
         document.addEventListener("mousedown", pressed);
         return () => document.removeEventListener("mousedown", pressed);

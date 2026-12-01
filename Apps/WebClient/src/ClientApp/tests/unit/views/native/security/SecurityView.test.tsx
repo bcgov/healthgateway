@@ -188,8 +188,9 @@ describe("SecurityView", () => {
         it("lists each environment by name, the current one checked", async () => {
             await open();
             // Jest runs as a development build, so Local is listed too
-            for (const id of ["local", "dev", "test", "prod"])
+            for (const id of ["local", "dev", "test", "prod"]) {
                 expect(screen.getByTestId(`environment-${id}`)).toBeTruthy();
+            }
             expect(screen.getByText("Production")).toBeTruthy();
             expect(
                 screen.queryByText("test.healthgateway.gov.bc.ca")
@@ -242,10 +243,11 @@ describe("SecurityView", () => {
                 });
                 await open();
                 expect(screen.queryByTestId("environment-local")).toBeNull();
-                for (const id of ["dev", "test", "prod"])
+                for (const id of ["dev", "test", "prod"]) {
                     expect(
                         screen.getByTestId(`environment-${id}`)
                     ).toBeTruthy();
+                }
                 expect(checked("test")).toBe(true);
             });
         });

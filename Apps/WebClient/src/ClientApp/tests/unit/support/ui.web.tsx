@@ -16,7 +16,9 @@ export type UiElement = HTMLElement;
 
 let current: RenderResult | undefined;
 const q = () => {
-    if (!current) throw new Error("render() has not been called");
+    if (!current) {
+        throw new Error("render() has not been called");
+    }
     return current;
 };
 
@@ -34,7 +36,9 @@ const withProviders = (ui: ReactElement) => (
 /** See ui.tsx: let promise chains started by a render or event finish inside act(). */
 export const settle = async () => {
     await act(async () => {
-        for (let i = 0; i < 10; i++) await Promise.resolve();
+        for (let i = 0; i < 10; i++) {
+            await Promise.resolve();
+        }
     });
 };
 

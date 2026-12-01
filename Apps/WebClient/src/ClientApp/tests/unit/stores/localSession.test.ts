@@ -437,8 +437,9 @@ describe("local session", () => {
                     sealed = true;
                 }),
                 unseal: jest.fn(async () => {
-                    if (result === "unsealed" || result === "unreadable")
+                    if (result === "unsealed" || result === "unreadable") {
                         sealed = false;
+                    }
                     return result;
                 }),
             };

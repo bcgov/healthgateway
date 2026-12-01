@@ -33,7 +33,9 @@ export function HgTabs({
         const enabled = tabs.filter((t) => !t.disabled);
         const at = enabled.findIndex((t) => t.value === from);
         const next = enabled[(at + step + enabled.length) % enabled.length];
-        if (!next) return;
+        if (!next) {
+            return;
+        }
         select(next);
         buttons.current.get(next.value)?.focus();
     };

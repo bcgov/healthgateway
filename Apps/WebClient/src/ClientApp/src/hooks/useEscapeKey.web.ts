@@ -12,13 +12,16 @@ const OpenModalSelector = '[aria-modal="true"]';
 export function useEscapeKey(isOpen: boolean, onEscape: () => void): void {
     const escape = useEffectEvent(onEscape);
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            return;
+        }
         function onKeydown(event: KeyboardEvent): void {
             if (
                 event.key !== "Escape" ||
                 document.querySelector(OpenModalSelector) !== null
-            )
+            ) {
                 return;
+            }
             escape();
         }
         globalThis.addEventListener("keydown", onKeydown);

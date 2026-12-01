@@ -68,8 +68,9 @@ describe("dependentFieldError (AddDependentComponent.vue rules)", () => {
     ) => dependentFieldError(field, { ...valid, [field]: value }, 12, phns);
 
     it("passes a valid dependent", () => {
-        for (const field of Object.keys(valid) as (keyof typeof valid)[])
+        for (const field of Object.keys(valid) as (keyof typeof valid)[]) {
             expect(error(field, valid[field])).toBeUndefined();
+        }
     });
 
     it("requires names", () => {

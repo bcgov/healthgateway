@@ -30,7 +30,7 @@ export class ClinicalDocumentService implements IClinicalDocumentService {
     }
 
     async getRecords(hdid: string): Promise<RequestResult<ClinicalDocument[]>> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.ClinicalDocument))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.ClinicalDocument)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -38,6 +38,7 @@ export class ClinicalDocumentService implements IClinicalDocumentService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<ClinicalDocument[]>>(
                 `${this.baseUri}${this.BASE_URI}/${hdid}`
@@ -53,7 +54,7 @@ export class ClinicalDocumentService implements IClinicalDocumentService {
         fileId: string,
         hdid: string
     ): Promise<RequestResult<EncodedMedia>> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.ClinicalDocument))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.ClinicalDocument)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -61,6 +62,7 @@ export class ClinicalDocumentService implements IClinicalDocumentService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<EncodedMedia>>(
                 `${this.baseUri}${this.BASE_URI}/${hdid}/file/${fileId}`

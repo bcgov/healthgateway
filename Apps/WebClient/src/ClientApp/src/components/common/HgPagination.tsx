@@ -27,16 +27,25 @@ export function paginationRange(
     page: number,
     visible: number
 ): (number | string)[] {
-    if (length <= 0) return [];
-    if (visible <= 0) return [];
-    if (visible === 1) return [page];
-    if (length <= visible) return createRange(length, 1);
+    if (length <= 0) {
+        return [];
+    }
+    if (visible <= 0) {
+        return [];
+    }
+    if (visible === 1) {
+        return [page];
+    }
+    if (length <= visible) {
+        return createRange(length, 1);
+    }
     const even = visible % 2 === 0;
     const middle = even ? visible / 2 : Math.floor(visible / 2);
     const left = even ? middle : middle + 1;
     const right = length - middle;
-    if (left - page >= 0)
+    if (left - page >= 0) {
         return [...createRange(Math.max(1, visible - 1), 1), ELLIPSIS, length];
+    }
     if (page - right >= (even ? 1 : 0)) {
         const rangeLength = visible - 1;
         return [
