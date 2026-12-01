@@ -11,6 +11,7 @@ import { ScreenStack, ScreenStackItem } from "react-native-screens";
 import { useThemeColors } from "@/hooks/useTheme";
 
 import { DevBanner } from "./DevBanner";
+import { useScreenStatusBarStyle } from "./screenStatusBarStyle";
 import { useNativeStackOptions } from "./useNativeStackOptions";
 
 /** The one route of the stack: no title, so its name shows nowhere. */
@@ -27,6 +28,7 @@ const ROUTE = { key: "overApp", name: "overApp" } as const;
 export function OverAppScreen({ children }: { children: React.ReactNode }) {
     const colors = useThemeColors();
     const insets = useSafeAreaInsets();
+    const statusBarStyle = useScreenStatusBarStyle();
     const options = useNativeStackOptions({ overApp: true })({ route: ROUTE });
     const headerConfig = useHeaderConfigProps({
         ...options,
@@ -57,6 +59,8 @@ export function OverAppScreen({ children }: { children: React.ReactNode }) {
                     stackPresentation="push"
                     stackAnimation="none"
                     gestureEnabled={false}
+                    // iOS: this screen is the one asked for the status bar while it shows (`useScreenStatusBarStyle`)
+                    statusBarStyle={statusBarStyle}
                     headerConfig={headerConfig}
                     contentStyle={{ backgroundColor: colors.background }}
                 >
