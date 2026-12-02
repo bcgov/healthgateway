@@ -17,7 +17,7 @@
         "cypress": "16.3.0",
         "cypress-real-events": "1.15.1",
         "eslint": "10.15.0",
-        "eslint-config-prettier": "10.1.8",
+        "eslint-config-prettier": "10.1.9",
         "eslint-plugin-chai-friendly": "1.2.1",
         "eslint-plugin-cypress": "7.2.0",
         "eslint-plugin-prettier": "5.5.7",
