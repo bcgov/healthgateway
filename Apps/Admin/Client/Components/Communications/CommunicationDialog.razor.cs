@@ -124,7 +124,7 @@ public partial class CommunicationDialog : FluxorComponent
     {
         this.Communication.EffectiveDateTime = (this.EffectiveDate!.Value + this.EffectiveTime!.Value).ToUniversalTime();
         this.Communication.ExpiryDateTime = (this.ExpiryDate!.Value + this.ExpiryTime!.Value).ToUniversalTime();
-        this.Communication.Text = await this.RichTextEditor.BlazoredComponent.GetHTML();
+        this.Communication.Text = await this.RichTextEditor.GetHtmlAsync();
     }
 
     private void HandleClickCancel()

@@ -18,11 +18,11 @@ namespace HealthGateway.Admin.Client.Layouts
     using System;
     using System.Threading.Tasks;
     using System.Timers;
-    using Blazored.LocalStorage;
     using Fluxor;
     using HealthGateway.Admin.Client.Components.Site;
     using HealthGateway.Admin.Client.Store.Configuration;
     using HealthGateway.Admin.Client.Theme;
+    using HealthGateway.Admin.Client.Utils;
     using HealthGateway.Common.Ui.Utils;
     using Microsoft.AspNetCore.Components;
     using Microsoft.AspNetCore.Components.Authorization;
@@ -36,8 +36,6 @@ namespace HealthGateway.Admin.Client.Layouts
     /// </summary>
     public partial class MainLayout : IDisposable
     {
-        private const string DarkThemeKey = "DarkMode";
-
         private readonly Timer tokenRefreshTimer = new();
 
         private bool disposed;
@@ -58,9 +56,6 @@ namespace HealthGateway.Admin.Client.Layouts
 
         [Inject]
         private IJSRuntime JsRuntime { get; set; } = default!;
-
-        [Inject]
-        private ILocalStorageService LocalStorage { get; set; } = default!;
 
         [Inject]
         private NavigationManager NavigationManager { get; set; } = default!;
@@ -142,9 +137,10 @@ namespace HealthGateway.Admin.Client.Layouts
         {
             await base.OnInitializedAsync();
 
-            if (await this.LocalStorage.ContainKeyAsync(DarkThemeKey))
+            bool? darkMode = await LocalStorageUtility.GetDarkModeAsync(this.JsRuntime);
+            if (darkMode != null)
             {
-                this.DarkMode = await this.LocalStorage.GetItemAsync<bool>(DarkThemeKey);
+                this.DarkMode = darkMode.Value;
                 this.StateHasChanged();
             }
 
@@ -199,7 +195,7 @@ namespace HealthGateway.Admin.Client.Layouts
         private async Task ToggleThemeAsync()
         {
             this.DarkMode = !this.DarkMode;
-            await this.LocalStorage.SetItemAsync(DarkThemeKey, this.DarkMode);
+            await LocalStorageUtility.SetDarkModeAsync(this.JsRuntime, this.DarkMode);
         }
 
         private void DrawerToggle()
