@@ -42,12 +42,51 @@ namespace HealthGateway.Admin.Tests.Services
             Assert.NotNull(actual);
         }
 
-        private static IConfigurationService GetConfigurationService()
+        /// <summary>
+        /// Get configuration includes the Keycloak identity provider hint, bound from the IDPHint and IDPHintKey settings.
+        /// </summary>
+        [Fact]
+        public void ShouldGetKeycloakIdpHint()
         {
-            return new ConfigurationService(GetIConfigurationRoot());
+            // Arrange
+            Dictionary<string, string?> keycloakConfiguration = new()
+            {
+                { "Keycloak:IDPHintKey", "custom_hint" },
+                { "Keycloak:IDPHint", "idir" },
+            };
+            IConfigurationService service = GetConfigurationService(keycloakConfiguration);
+
+            // Act
+            ExternalConfiguration actual = service.GetConfiguration();
+
+            // Assert
+            Assert.Equal("custom_hint", actual.Keycloak.IdpHintKey);
+            Assert.Equal("idir", actual.Keycloak.IdpHint);
         }
 
-        private static IConfigurationRoot GetIConfigurationRoot()
+        /// <summary>
+        /// Get configuration without Keycloak settings returns the default hint key and no hint.
+        /// </summary>
+        [Fact]
+        public void ShouldGetDefaultKeycloakConfiguration()
+        {
+            // Arrange
+            IConfigurationService service = GetConfigurationService();
+
+            // Act
+            ExternalConfiguration actual = service.GetConfiguration();
+
+            // Assert
+            Assert.Equal(KeycloakConfiguration.DefaultIdpHintKey, actual.Keycloak.IdpHintKey);
+            Assert.Null(actual.Keycloak.IdpHint);
+        }
+
+        private static IConfigurationService GetConfigurationService(Dictionary<string, string?>? additionalConfiguration = null)
+        {
+            return new ConfigurationService(GetIConfigurationRoot(additionalConfiguration));
+        }
+
+        private static IConfigurationRoot GetIConfigurationRoot(Dictionary<string, string?>? additionalConfiguration)
         {
             Dictionary<string, string?> myConfiguration = new()
             {
@@ -61,6 +100,7 @@ namespace HealthGateway.Admin.Tests.Services
 
             return new ConfigurationBuilder()
                 .AddInMemoryCollection(myConfiguration)
+                .AddInMemoryCollection(additionalConfiguration ?? [])
                 .Build();
         }
     }
