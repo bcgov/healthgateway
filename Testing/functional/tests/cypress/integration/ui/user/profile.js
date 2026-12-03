@@ -86,6 +86,11 @@ describe("User Profile", () => {
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
         cy.get("[data-testid=email-input]")
             .find(".v-messages__message")
+            .should("not.exist");
+        cy.get("[data-testid=email-input] input").clear().type(emailAddress);
+        cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
+        cy.get("[data-testid=email-input]")
+            .find(".v-messages__message")
             .contains("New email must be different from the previous one")
             .should("be.visible");
         cy.get("[data-testid=editEmailCancelBtn]").click();
