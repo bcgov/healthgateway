@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppModal } from "./AppModal";
 import { AppText } from "./AppText";
 import { Backdrop } from "./Backdrop";
 import { menuKeyDown } from "./menuKeys";
 import { webClassRef } from "./webClass";
+
+const EDGE_MARGIN = 8;
 
 export interface HgMenuItem {
     title: string;
@@ -30,7 +33,8 @@ interface Props {
 
 /**
  * Port of Vuetify's v-menu with a v-list of items, as the web client uses it (card ⋮ menu, Download Record
- * formats): opens under its activator in a transparent modal, closes on an outside tap or after an item runs.
+ * formats): opens under its activator in a transparent modal, or above it when there is no room below (as v-menu
+ * flips), and closes on an outside tap or after an item runs.
  */
 export function HgMenu({
     items,
@@ -42,7 +46,10 @@ export function HgMenu({
     const [open, setOpen] = useState(false);
     // undefined until the activator has been measured: the menu stays invisible until it can be placed
     const [anchor, setAnchor] = useState<{
-        top: number;
+        /** the activator's top edge, which a menu opening above it ends at */
+        above: number;
+        /** its bottom edge, where a menu opening below it starts */
+        below: number;
         /** start: the menu's left edge */
         left?: number;
         /** end: its right edge, from the window's; its own width comes from its items, as v-menu's does */
@@ -53,7 +60,10 @@ export function HgMenu({
     const [activator, setActivator] = useState<React.ComponentRef<
         typeof View
     > | null>(null);
-    const { width: windowWidth } = useWindowDimensions();
+    // the menu's height, from its layout: it stays invisible until known, so it can open above a button low on the screen
+    const [menuHeight, setMenuHeight] = useState<number>();
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
 
     const show = () => {
         setAnchor(undefined);
@@ -63,21 +73,38 @@ export function HgMenu({
             setAnchor(
                 align === "end"
                     ? {
-                          top: y + h,
-                          right: Math.max(8, windowWidth - (x + w)),
+                          above: y,
+                          below: y + h,
+                          right: Math.max(EDGE_MARGIN, windowWidth - (x + w)),
                           width: menuWidth,
                       }
                     : {
-                          top: y + h,
+                          above: y,
+                          below: y + h,
                           left: Math.max(
-                              8,
-                              Math.min(x, windowWidth - menuWidth - 8)
+                              EDGE_MARGIN,
+                              Math.min(x, windowWidth - menuWidth - EDGE_MARGIN)
                           ),
                           width: menuWidth,
                       }
             );
         });
     };
+
+    const placed = anchor !== undefined && menuHeight !== undefined;
+    let top = 0;
+    if (placed) {
+        const highest = insets.top + EDGE_MARGIN;
+        const lowest = windowHeight - insets.bottom - EDGE_MARGIN;
+        if (anchor.below + menuHeight <= lowest) {
+            top = anchor.below;
+        } else if (anchor.above - menuHeight >= highest) {
+            top = anchor.above - menuHeight;
+        } else {
+            // no room on either side: as low as it fits, its top never off the screen
+            top = Math.max(highest, lowest - menuHeight);
+        }
+    }
 
     return (
         <>
@@ -106,13 +133,16 @@ export function HgMenu({
                             : {})}
                         // v-list: 8px above and below its items
                         className="absolute bg-surface rounded shadow-lg border border-border-light py-2"
+                        onLayout={(event) =>
+                            setMenuHeight(event.nativeEvent.layout.height)
+                        }
                         style={{
-                            top: anchor?.top ?? 0,
+                            top,
                             ...(anchor?.right !== undefined
                                 ? { right: anchor.right }
                                 : { left: anchor?.left ?? 0 }),
                             minWidth: anchor?.width,
-                            opacity: anchor ? 1 : 0,
+                            opacity: placed ? 1 : 0,
                         }}
                     >
                         {items.map((item) => (
