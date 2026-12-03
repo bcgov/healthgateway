@@ -156,7 +156,7 @@ describe("answers from a login that has ended", () => {
                 if (statSync(path).isDirectory()) {
                     return files(path);
                 }
-                return /\.(store|service)\.ts$|createRequestResultStore\.ts$/.test(
+                return /\.(store|service)(\.(web|native|ios|android|shared))?\.ts$|createRequestResultStore\.ts$/.test(
                     name
                 )
                     ? [path]
