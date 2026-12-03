@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import {
     Action,
@@ -64,9 +63,7 @@ async function openDialog(onClose = jest.fn()) {
 /** Download Record: the format menu on web; native downloads a PDF straight away */
 async function chooseFormat(format: string) {
     await press(screen.getByTestId("export-recommendations-record-button"));
-    if (Platform.OS === "web") {
-        await press(screen.getByText(format));
-    }
+    await press(screen.getByText(format));
 }
 
 describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () => {
@@ -165,7 +162,7 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
                 new ResultError("ClientApp-CI-REP", "boom", 500, "t7")
             );
         await openDialog();
-        await chooseFormat("XLSX");
+        await chooseFormat("Excel");
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() =>
             expect(screen.getByTestId("too-many-requests-error")).toBeTruthy()
@@ -173,7 +170,7 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
         expect(useErrorStore.getState().tooManyRequestsError).toBe(
             "recommendationsDialog"
         );
-        await chooseFormat("XLSX");
+        await chooseFormat("Excel");
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() =>
             expect(useErrorStore.getState().errors[0]).toEqual({

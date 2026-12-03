@@ -334,7 +334,7 @@ describe("Dependents", () => {
             const generate = jest
                 .spyOn(services.report, "generateReport")
                 .mockResolvedValue(
-                    requestResult({ fileName: "r.pdf", data: "AAAA" })
+                    requestResult({ fileName: "r.xlsx", data: "AAAA" })
                 );
             await render(<DependentsView />);
             await press(screen.getByTestId("immunization-tab-title-KID"));
@@ -343,24 +343,15 @@ describe("Dependents", () => {
                     "download-immunization-history-report-btn-KID"
                 )
             );
-            // web: the format menu; native downloads a PDF straight away
-            if (Platform.OS === "web") {
-                await press(
-                    screen.getByTestId(
-                        "download-immunization-history-report-pdf-btn-KID"
-                    )
-                );
-            } else {
-                expect(
-                    screen.queryByTestId(
-                        "download-immunization-history-report-pdf-btn-KID"
-                    )
-                ).toBeNull();
-            }
+            await press(
+                screen.getByTestId(
+                    "download-immunization-history-report-xlsx-btn-KID"
+                )
+            );
             await press(screen.getByTestId("generic-message-submit-btn"));
             expect(generate.mock.calls[0][0]).toMatchObject({
                 template: "DependentImmunization",
-                type: "PDF",
+                type: "XLSX",
             });
         });
 
