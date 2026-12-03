@@ -35,5 +35,5 @@ export function getHtml(host) {
 
 export function dispose(host) {
     editors.delete(host);
-    host.replaceChildren();
+    host?.replaceChildren();
 }
