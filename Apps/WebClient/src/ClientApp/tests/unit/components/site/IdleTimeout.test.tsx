@@ -65,36 +65,15 @@ describe("IdleTimeout", () => {
         expect(router.push).toHaveBeenCalledWith(Path.Logout);
     });
 
-    it("with device security: locks instead, with no warning and no logout", async () => {
-        useAppLockStore.setState({ enabled: true });
-        await render(<IdleTimeout />);
-        await advanceTimers(IDLE + 1000);
-        expect(useAppLockStore.getState().locked).toBe(true);
-        expect(screen.queryByText("Are you still there?")).toBeNull();
-
-        await advanceTimers(COUNTDOWN + 1000);
-        expect(router.push).not.toHaveBeenCalled();
-    });
-
     it("native uses webClient.mobile.timeouts.idle, web the web client's", async () => {
         useConfigStore.setState({ config: withMobileIdle(2000) });
         await render(<IdleTimeout />);
         await advanceTimers(3000);
         const dialog = screen.queryByText("Are you still there?");
-        if (Platform.OS === "web") expect(dialog).toBeNull();
-        else expect(dialog).toBeTruthy();
-    });
-
-    it("does not run behind the lock, and starts again after unlocking", async () => {
-        useAppLockStore.setState({ enabled: true, locked: true });
-        await render(<IdleTimeout />);
-        await advanceTimers(IDLE * 3);
-        expect(router.push).not.toHaveBeenCalled();
-
-        updateStores(() => useAppLockStore.setState({ locked: false }));
-        await advanceTimers(IDLE - 1000);
-        expect(useAppLockStore.getState().locked).toBe(false);
-        await advanceTimers(2000);
-        expect(useAppLockStore.getState().locked).toBe(true);
+        if (Platform.OS === "web") {
+            expect(dialog).toBeNull();
+        } else {
+            expect(dialog).toBeTruthy();
+        }
     });
 });

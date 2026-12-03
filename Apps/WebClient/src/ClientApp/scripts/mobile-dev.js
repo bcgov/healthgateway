@@ -35,7 +35,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitFor(what, check, seconds) {
     for (let waited = 0; waited < seconds; waited += 2) {
         const result = check();
-        if (result) return result;
+        if (result) {
+            return result;
+        }
         await sleep(2000);
     }
     throw new Error(`Gave up waiting ${seconds} s for ${what}`);
@@ -48,8 +50,9 @@ async function waitForMetro() {
             const response = await fetch(
                 `http://localhost:${METRO_PORT}/status`
             );
-            if ((await response.text()).includes("packager-status:running"))
+            if ((await response.text()).includes("packager-status:running")) {
                 return;
+            }
         } catch {
             // not listening yet
         }
@@ -70,7 +73,9 @@ function localPort(value) {
     } catch {
         return undefined;
     }
-    if (!LOCAL_HOSTNAMES.has(url.hostname)) return undefined;
+    if (!LOCAL_HOSTNAMES.has(url.hostname)) {
+        return undefined;
+    }
     return Number(url.port || (url.protocol === "https:" ? 443 : 80));
 }
 
@@ -82,7 +87,9 @@ async function localServicePorts() {
     let config;
     try {
         const response = await fetch(CONFIG_URL);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
         config = await response.json();
     } catch (error) {
         throw new Error(
@@ -93,7 +100,9 @@ async function localServicePorts() {
     const ports = new Set([METRO_PORT, localPort(CONFIG_URL)]);
     for (const endpoint of endpoints) {
         const port = localPort(endpoint);
-        if (port !== undefined) ports.add(port);
+        if (port !== undefined) {
+            ports.add(port);
+        }
     }
     return [...ports];
 }
@@ -106,19 +115,23 @@ function expoRun(platform, device) {
         [cli, `run:${platform}`, "--no-bundler", "--device", device],
         { cwd: appDir, stdio: "inherit" }
     );
-    if (result.status !== 0)
+    if (result.status !== 0) {
         throw new Error(
             `expo run:${platform} failed (exit code ${result.status})`
         );
+    }
 }
 
 // ---- Android ----
 
 function sdkRoot() {
     const fromEnv = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
-    if (fromEnv) return fromEnv;
-    if (isWindows)
+    if (fromEnv) {
+        return fromEnv;
+    }
+    if (isWindows) {
         return path.join(process.env.LOCALAPPDATA ?? "", "Android", "Sdk");
+    }
     return path.join(
         os.homedir(),
         process.platform === "darwin" ? "Library/Android/sdk" : "Android/Sdk"
@@ -127,10 +140,11 @@ function sdkRoot() {
 
 function sdkTool(folder, name) {
     const file = path.join(sdkRoot(), folder, isWindows ? `${name}.exe` : name);
-    if (!fs.existsSync(file))
+    if (!fs.existsSync(file)) {
         throw new Error(
             `${file} not found: install the Android SDK (Android Studio), or set ANDROID_HOME to it`
         );
+    }
     return file;
 }
 
@@ -140,18 +154,23 @@ const adb = (...args) =>
 /** Fail early when an SDK CMake's ninja predates 1.12, the first to handle Windows's long paths. */
 function checkNinja() {
     const cmakeDir = path.join(sdkRoot(), "cmake");
-    if (!fs.existsSync(cmakeDir)) return;
+    if (!fs.existsSync(cmakeDir)) {
+        return;
+    }
     for (const version of fs.readdirSync(cmakeDir)) {
         const ninja = path.join(cmakeDir, version, "bin", "ninja.exe");
-        if (!fs.existsSync(ninja)) continue;
+        if (!fs.existsSync(ninja)) {
+            continue;
+        }
         const found = execFileSync(ninja, ["--version"], {
             encoding: "utf8",
         }).trim();
         const [major, minor] = found.split(".").map(Number);
-        if (major === 1 && minor < 12)
+        if (major === 1 && minor < 12) {
             throw new Error(
                 `${ninja} is ${found}: native builds fail on long paths before ninja 1.12. Replace it with ninja.exe from https://github.com/ninja-build/ninja/releases (ninja-win.zip)`
             );
+        }
     }
 }
 
@@ -193,14 +212,16 @@ const android = {
             .map((name) => name.trim())
             .filter(Boolean);
         const avd = wanted || avds[0];
-        if (!avd)
+        if (!avd) {
             throw new Error(
                 "No Android Virtual Device: create one in Android Studio (Device Manager)"
             );
-        if (!avds.includes(avd))
+        }
+        if (!avds.includes(avd)) {
             throw new Error(
                 `No AVD named "${avd}": the AVDs are ${avds.join(", ")}`
             );
+        }
         const extra =
             process.env.HG_MOBILE_EMULATOR_ARGS?.split(/\s+/).filter(Boolean) ??
             [];
@@ -233,7 +254,9 @@ const android = {
     },
 
     build(device) {
-        if (isWindows) checkNinja();
+        if (isWindows) {
+            checkNinja();
+        }
         expoRun("android", device.name);
     },
 
@@ -243,8 +266,9 @@ const android = {
 
     async open(device) {
         const ports = await localServicePorts();
-        for (const port of ports)
+        for (const port of ports) {
             adb("-s", device.id, "reverse", `tcp:${port}`, `tcp:${port}`);
+        }
         console.log(
             `Forwarded the emulator's localhost ports ${ports.join(", ")} to this computer`
         );
@@ -259,7 +283,9 @@ const android = {
         )
             .split(/\r?\n/)
             .some((line) => line.trim() === `package:${APP_ID}`);
-        if (!installed) throw notInstalled(device);
+        if (!installed) {
+            throw notInstalled(device);
+        }
         // stopped first: after an install, Expo opens it on its default Metro port, and a link to a running app can end
         // up behind that error screen
         adb("-s", device.id, "shell", "am", "force-stop", APP_ID);
@@ -334,22 +360,24 @@ function showSimulator(udid) {
 const ios = {
     /** The wanted simulator (by name or UDID; a booted one, or the newest iOS's), booted when it isn't. */
     async device(wanted) {
-        if (process.platform !== "darwin")
+        if (process.platform !== "darwin") {
             throw new Error(
                 "iOS simulators need macOS: set HG_MOBILE_PLATFORM to android"
             );
+        }
         const all = simulators();
         const candidates = wanted
             ? all.filter((s) => s.name === wanted || s.udid === wanted)
             : all.filter((s) => s.name.startsWith("iPhone"));
         const sim =
             candidates.find((s) => s.state === "Booted") ?? candidates[0];
-        if (!sim)
+        if (!sim) {
             throw new Error(
                 wanted
                     ? `No simulator named "${wanted}": see xcrun simctl list devices available`
                     : "No iPhone simulator: add one in Xcode (Window > Devices and Simulators)"
             );
+        }
         if (sim.state === "Booted") {
             console.log(`Using the booted simulator ${sim.name} (${sim.udid})`);
         } else {
@@ -401,10 +429,11 @@ function notInstalled(device) {
 function platformFrom(name) {
     const platformName = (name?.trim() || "android").toLowerCase();
     const platform = { android, ios }[platformName];
-    if (!platform)
+    if (!platform) {
         throw new Error(
             `HG_MOBILE_PLATFORM must be android or ios, not "${platformName}"`
         );
+    }
     return platform;
 }
 
@@ -425,8 +454,9 @@ const isRunning = (pid) => {
  */
 function shutDownWithAspire(platformName, device) {
     const aspirePid = Number(process.env.HG_ASPIRE_PID);
-    if (!device.started || !Number.isInteger(aspirePid) || aspirePid <= 0)
+    if (!device.started || !Number.isInteger(aspirePid) || aspirePid <= 0) {
         return;
+    }
     spawn(
         process.execPath,
         [__filename, "watch", platformName, device.id, String(aspirePid)],
@@ -437,7 +467,9 @@ function shutDownWithAspire(platformName, device) {
 
 async function watch(platformName, id, aspirePid) {
     const platform = platformFrom(platformName);
-    while (isRunning(Number(aspirePid))) await sleep(3000);
+    while (isRunning(Number(aspirePid))) {
+        await sleep(3000);
+    }
     try {
         platform.shutdown(id);
     } catch {
@@ -446,9 +478,12 @@ async function watch(platformName, id, aspirePid) {
 }
 
 async function main(command, ...rest) {
-    if (command === "watch") return watch(...rest);
-    if (command !== "open" && command !== "build")
+    if (command === "watch") {
+        return watch(...rest);
+    }
+    if (command !== "open" && command !== "build") {
         throw new Error('Use "open" or "build"');
+    }
     const platformName = process.env.HG_MOBILE_PLATFORM;
     const platform = platformFrom(platformName);
     await waitForMetro();
@@ -456,7 +491,9 @@ async function main(command, ...rest) {
         process.env.HG_MOBILE_DEVICE?.trim() || undefined
     );
     shutDownWithAspire(platformName?.trim() || "android", device);
-    if (command === "build") platform.build(device);
+    if (command === "build") {
+        platform.build(device);
+    }
     await platform.open(device);
     console.log(
         `Opened the dev app on ${device.name}, on Metro at port ${METRO_PORT}`

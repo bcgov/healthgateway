@@ -33,15 +33,27 @@ export function calculateUserState(): UserState {
     const auth = useAuthStore.getState();
     const user = useUserStore.getState();
 
-    if (selectIsOffline(config)) return UserState.offline;
-    if (!auth.isAuthenticated) return UserState.unauthenticated;
-    if (!selectIsValidIdentityProvider(user))
+    if (selectIsOffline(config)) {
+        return UserState.offline;
+    }
+    if (!auth.isAuthenticated) {
+        return UserState.unauthenticated;
+    }
+    if (!selectIsValidIdentityProvider(user)) {
         return UserState.invalidIdentityProvider;
-    if (user.patientRetrievalFailed) return UserState.noPatient;
-    if (!selectUserIsRegistered(user)) return UserState.notRegistered;
-    if (!selectUserIsActive(user)) return UserState.pendingDeletion;
-    if (selectHasTermsOfServiceUpdated(user))
+    }
+    if (user.patientRetrievalFailed) {
+        return UserState.noPatient;
+    }
+    if (!selectUserIsRegistered(user)) {
+        return UserState.notRegistered;
+    }
+    if (!selectUserIsActive(user)) {
+        return UserState.pendingDeletion;
+    }
+    if (selectHasTermsOfServiceUpdated(user)) {
         return UserState.acceptTermsOfService;
+    }
     return UserState.registered;
 }
 

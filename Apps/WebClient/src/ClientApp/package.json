@@ -98,7 +98,7 @@
         "build": "npm run typecheck && npm run lintcheck:app && node scripts/build-web.js",
         "lint": "eslint . --fix && prettier --write .",
         "types": "expo customize tsconfig.json",
-        "typecheck": "npm run types && tsc --noEmit",
+        "typecheck": "npm run types && tsc -b",
         "version:bump": "node scripts/bump-version.js",
         "lintcheck": "npm run lintcheck:app",
         "lintcheck:app": "npm run types && eslint . --max-warnings 0 && prettier --check .",

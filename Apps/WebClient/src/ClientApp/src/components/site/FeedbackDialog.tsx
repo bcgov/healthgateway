@@ -45,11 +45,13 @@ export function FeedbackDialog({ visible, onClose }: Props) {
     const hasEmail = user.verifiedEmail && user.hasEmail;
     const errors: string[] = [];
     if (touched) {
-        if (comment.length === 0) errors.push("Value is required");
-        else if (comment.length < 5)
+        if (comment.length === 0) {
+            errors.push("Value is required");
+        } else if (comment.length < 5) {
             errors.push("This field should be at least 5 characters long");
-        else if (comment.length > 500)
+        } else if (comment.length > 500) {
             errors.push("The maximum length allowed is 500");
+        }
     }
     const isValid = comment.length >= 5 && comment.length <= 500;
 
@@ -68,7 +70,9 @@ export function FeedbackDialog({ visible, onClose }: Props) {
 
     async function submit() {
         setTouched(true);
-        if (!isValid) return;
+        if (!isValid) {
+            return;
+        }
         setLoading(true);
         try {
             await services.userFeedback.submitFeedback(user.hdid, {
@@ -77,10 +81,13 @@ export function FeedbackDialog({ visible, onClose }: Props) {
             });
             setSuccess(true);
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             logger.error(describeError(error));
-            if (error instanceof ResultError && error.statusCode === 429)
+            if (error instanceof ResultError && error.statusCode === 429) {
                 errorStore.setTooManyRequestsError();
+            }
             setSuccess(false);
         } finally {
             setSubmitted(true);

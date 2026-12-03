@@ -72,12 +72,13 @@ describe("ImmunizationTimelineEntry (immunizationTimelineEntry.ts port)", () => 
             "agent a",
             "COMIRNATY",
             "clinic b",
-        ])
+        ]) {
             expect(
                 entry.matchesFilter(
                     TimelineFilterBuilder.create().withKeyword(keyword).build()
                 )
             ).toBe(true);
+        }
         expect(
             entry.matchesFilter(
                 TimelineFilterBuilder.create().withKeyword("flu").build()

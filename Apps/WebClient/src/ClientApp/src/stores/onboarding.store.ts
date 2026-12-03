@@ -28,7 +28,9 @@ interface OnboardingState {
 }
 
 const parseSeen = (raw: string | null): SeenScreen[] => {
-    if (!raw) return [];
+    if (!raw) {
+        return [];
+    }
     try {
         const parsed: unknown = JSON.parse(raw);
         return Array.isArray(parsed) ? (parsed as SeenScreen[]) : [];
@@ -44,7 +46,9 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     securityOffered: true,
 
     hydrate: async (lockEnabled) => {
-        if (Platform.OS === "web") return;
+        if (Platform.OS === "web") {
+            return;
+        }
         try {
             revision += 1;
             const started = revision;
@@ -53,7 +57,9 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
                 AsyncStorage.getItem(SECURITY_OFFERED_KEY),
             ]);
             // read again, or finished, while this waited: this answer is out of date
-            if (started !== revision) return;
+            if (started !== revision) {
+                return;
+            }
             set({
                 screens: onboardingScreens.filter(
                     (screen) =>

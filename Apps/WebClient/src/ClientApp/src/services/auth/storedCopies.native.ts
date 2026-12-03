@@ -3,11 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { describeError, logger } from "@/services/logger";
 import { vault } from "@/services/vault";
 
-import {
-    inOrder,
-    SEALED_STORAGE_KEY,
-    STORAGE_KEY,
-} from "./storedSession.native";
+import { inOrder, SEALED_STORAGE_KEY, STORAGE_KEY } from "./storedSession";
 
 export interface StoredSession {
     accessToken: string;
@@ -59,8 +55,9 @@ function parseSession(text: string): StoredSession | undefined {
         (value.issuedAt !== undefined && typeof value.issuedAt !== "number") ||
         (value.refreshToken !== undefined &&
             typeof value.refreshToken !== "string")
-    )
+    ) {
         return undefined;
+    }
     return value as StoredSession;
 }
 
@@ -71,8 +68,9 @@ function parseSealedCopy(text: string): SealedCopy | undefined {
         !value ||
         typeof value.data !== "string" ||
         (value.issuedAt !== undefined && typeof value.issuedAt !== "number")
-    )
+    ) {
         return undefined;
+    }
     return value as SealedCopy;
 }
 
@@ -82,7 +80,9 @@ function parseSealedCopy(text: string): SealedCopy | undefined {
  * a time to go by, or with a damaged sealed copy, it is not taken for newer.
  */
 function isNewerThan(unsealed: StoredSession, sealed?: SealedCopy): boolean {
-    if (unsealed.issuedAt === undefined || !sealed) return false;
+    if (unsealed.issuedAt === undefined || !sealed) {
+        return false;
+    }
     // only a login stored by an earlier build has no time, and every save of new tokens since has one
     return sealed.issuedAt === undefined || unsealed.issuedAt > sealed.issuedAt;
 }
@@ -136,9 +136,13 @@ export class StoredCopies {
         ended: () => boolean
     ): Promise<StoredAtLaunch> {
         const sealed = readSealed ? await this.readSealedCopy() : null;
-        if (ended()) return { sealed: false };
+        if (ended()) {
+            return { sealed: false };
+        }
         const unsealed = await this.readUnsealedCopy();
-        if (ended()) return { sealed: false };
+        if (ended()) {
+            return { sealed: false };
+        }
         if (
             sealed &&
             !(unsealed && isNewerThan(unsealed, parseSealedCopy(sealed)))
@@ -211,7 +215,9 @@ export class StoredCopies {
     /** What `unseal` returned is now the session in memory: an unsealed copy still beside it is tried again. */
     async unsealed(): Promise<void> {
         this.storedSealed = true;
-        if (this.unsealedCopyLeft) await this.removeUnsealedCopy();
+        if (this.unsealedCopyLeft) {
+            await this.removeUnsealedCopy();
+        }
     }
 
     /**
@@ -240,8 +246,12 @@ export class StoredCopies {
         } else {
             await SecureStore.setItemAsync(STORAGE_KEY, text, STORE_OPTIONS);
         }
-        if (this.storedSealed === sealed && !(sealed && this.unsealedCopyLeft))
+        if (
+            this.storedSealed === sealed &&
+            !(sealed && this.unsealedCopyLeft)
+        ) {
             return;
+        }
         const [saved, other] = sealed
             ? [SEALED_STORAGE_KEY, STORAGE_KEY]
             : [STORAGE_KEY, SEALED_STORAGE_KEY];
@@ -259,7 +269,9 @@ export class StoredCopies {
                     );
                 }
                 // as it was before the move
-                if (undone) throw error;
+                if (undone) {
+                    throw error;
+                }
             }
             // both are there. Sealed, the new copy is the login and the unsealed one is only left over. Unsealed, it
             // is no longer known that this is the only copy, so every save tries again, and the tokens stay in memory
@@ -270,13 +282,17 @@ export class StoredCopies {
             } else {
                 this.storedSealed = undefined;
             }
-            if (move) throw error;
+            if (move) {
+                throw error;
+            }
             logger.warn(
                 `Unable to delete the stored session's other copy: ${describeError(error)}`
             );
             return;
         }
         this.storedSealed = sealed;
-        if (sealed) this.unsealedCopyLeft = false;
+        if (sealed) {
+            this.unsealedCopyLeft = false;
+        }
     }
 }

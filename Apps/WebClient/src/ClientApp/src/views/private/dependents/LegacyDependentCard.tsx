@@ -279,7 +279,9 @@ export function LegacyDependentCard({
      * pressing the tab that is already open does not fetch again.
      */
     function selectTab(tabIndex: number) {
-        if (tabIndex === selectedTabIndex) return;
+        if (tabIndex === selectedTabIndex) {
+            return;
+        }
         setSelectedTabIndex(tabIndex);
         const logError = (error: unknown) => logger.error(describeError(error));
         switch (tabIndex) {
@@ -372,13 +374,15 @@ export function LegacyDependentCard({
             const { data, mimeType, fileName } = await getDownloadInfo();
             await saveBase64File(data, mimeType, fileName);
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             const resultError =
                 error instanceof ResultError ? error : undefined;
             logger.error(describeError(error));
-            if (resultError?.statusCode === 429)
+            if (resultError?.statusCode === 429) {
                 useErrorStore.getState().setTooManyRequestsError("page");
-            else
+            } else {
                 useErrorStore
                     .getState()
                     .addError(
@@ -386,6 +390,7 @@ export function LegacyDependentCard({
                         errorSource,
                         resultError?.traceId
                     );
+            }
         } finally {
             setIsReportDownloading(false);
         }
@@ -393,7 +398,9 @@ export function LegacyDependentCard({
 
     function downloadLaboratoryOrderReport() {
         const order = selectedLaboratoryOrder;
-        if (!order) return;
+        if (!order) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.Download,
             text: Text.Document,
@@ -458,7 +465,9 @@ export function LegacyDependentCard({
 
     function downloadClinicalDocument() {
         const document = selectedClinicalDocument;
-        if (!document) return;
+        if (!document) {
+            return;
+        }
         services.tracking.trackEvent({
             action: Action.Download,
             text: Text.Document,
@@ -480,12 +489,13 @@ export function LegacyDependentCard({
     }
 
     function downloadDocument() {
-        if (selectedTabIndex === tabIndices.immunization)
+        if (selectedTabIndex === tabIndices.immunization) {
             downloadImmunizationReport();
-        else if (selectedTabIndex === tabIndices.labResults)
+        } else if (selectedTabIndex === tabIndices.labResults) {
             downloadLaboratoryOrderReport();
-        else if (selectedTabIndex === tabIndices.clinicalDocs)
+        } else if (selectedTabIndex === tabIndices.clinicalDocs) {
             downloadClinicalDocument();
+        }
     }
 
     const showImmunizationDownload = (type: ReportFormatType) => {

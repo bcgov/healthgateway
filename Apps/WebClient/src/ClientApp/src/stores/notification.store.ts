@@ -48,14 +48,15 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
     function handleError(error: unknown) {
         const resultError = setError(error);
         const errors = useErrorStore.getState();
-        if (resultError?.statusCode === 429)
+        if (resultError?.statusCode === 429) {
             errors.setTooManyRequestsError("page");
-        else
+        } else {
             errors.addError(
                 ErrorType.Delete,
                 ErrorSourceType.Notification,
                 resultError?.traceId
             );
+        }
     }
 
     return {
@@ -131,7 +132,9 @@ export function newNotificationsOf(
     notifications: Notification[],
     lastLoginDateTime: string | undefined
 ): Notification[] {
-    if (!lastLoginDateTime) return notifications;
+    if (!lastLoginDateTime) {
+        return notifications;
+    }
     const lastLogin = fromIso(lastLoginDateTime);
     return notifications.filter(
         (n) => fromIso(n.scheduledDateTimeUtc) > lastLogin

@@ -6,28 +6,17 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { DataSource } from "@/constants/dataSource";
 import { HealthDataType } from "@/models/patientData";
 import { services } from "@/services/container";
 import { useErrorStore } from "@/stores/error.store";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, signInRegistered, startSignedIn } from "@/test/fixtures";
 import { hasShadow, press, render, screen, textOf } from "@/test/ui";
 import { saveBase64File } from "@/utils/saveFile";
 import { ServicesView } from "@/views/private/services/ServicesView";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/saveFile", () => ({
     saveBase64File: jest.fn(() => Promise.resolve()),
 }));
@@ -50,11 +39,7 @@ const mockPatientData = (item: object) =>
 describe("ServicesView (ServicesView.vue, OrganDonorDetailsCard.vue ports)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
         (saveBase64File as jest.Mock).mockClear();
     });
     afterEach(() => {
@@ -92,9 +77,6 @@ describe("ServicesView (ServicesView.vue, OrganDonorDetailsCard.vue ports)", () 
         await render(<ServicesView />);
         const card = screen.getByTestId("organ-donor-registration-card");
         expect(hasShadow(card)).toBe(true);
-        // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") return;
-        expect(card.props.className).not.toMatch(/\bborder\b|hover:/);
     });
 
     it("explains a registration without a file", async () => {

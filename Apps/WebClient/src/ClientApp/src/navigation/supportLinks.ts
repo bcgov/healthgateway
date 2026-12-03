@@ -62,6 +62,9 @@ export function followSupportLink(
         type: Type.Footer,
         ...link.event,
     });
-    if (link.to) navigate(link.to);
-    else if (link.href) void openExternal(link.href);
+    if (link.to) {
+        navigate(link.to);
+    } else if (link.href) {
+        void openExternal(link.href);
+    }
 }

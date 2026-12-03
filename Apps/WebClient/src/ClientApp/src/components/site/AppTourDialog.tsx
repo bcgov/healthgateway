@@ -22,19 +22,22 @@ export function AppTourDialog() {
     const [open, setOpen] = useState(false);
     if (requested !== wasRequested) {
         setWasRequested(requested);
-        if (requested) setOpen(true);
+        if (requested) {
+            setOpen(true);
+        }
     }
 
     // Clears the query from the address bar so a reload doesn't reopen it. Not through the router: replacing the route
     // would remount Home and this dialog with it, and setParams leaves the query in place. history.state is kept because
     // the router tracks its position in it.
     useEffect(() => {
-        if (requested)
+        if (requested) {
             globalThis.history.replaceState(
                 globalThis.history.state,
                 "",
                 Path.Home
             );
+        }
     }, [requested]);
 
     return (

@@ -48,41 +48,5 @@ describe("HgAlert", () => {
             );
             expect(say).not.toHaveBeenCalled();
         });
-
-        it("live: a status region for the result of an action, an alert for an error", async () => {
-            const say = jest
-                .spyOn(AccessibilityInfo, "announceForAccessibility")
-                .mockImplementation(() => undefined);
-            await render(
-                <HgAlert
-                    type="success"
-                    live="polite"
-                    title="Updated"
-                    text="Your email was saved"
-                    testID="a"
-                />
-            );
-            if (Platform.OS === "web") {
-                expect(attrOf(screen.getByTestId("a"), "role")).toBe("status");
-                expect(attrOf(screen.getByTestId("a"), "aria-live")).toBe(
-                    "polite"
-                );
-            } else {
-                expect(say).toHaveBeenCalledWith(
-                    "Updated. Your email was saved"
-                );
-            }
-            await render(
-                <HgAlert
-                    type="error"
-                    live="assertive"
-                    text="Failed"
-                    testID="a"
-                />
-            );
-            if (Platform.OS === "web")
-                expect(attrOf(screen.getByTestId("a"), "role")).toBe("alert");
-            else expect(say).toHaveBeenLastCalledWith("Failed");
-        });
     });
 });

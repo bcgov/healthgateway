@@ -57,11 +57,13 @@ export const useMedicationStore = create<MedicationStoreState>((set, get) => {
         if (result.resultStatus === ResultType.Success) {
             const payload = result.resourcePayload ?? [];
             // normalize DIN / PIN
-            for (const medication of payload)
-                if (medication?.medicationSummary)
+            for (const medication of payload) {
+                if (medication?.medicationSummary) {
                     medication.medicationSummary.din = formatDinPin(
                         medication.medicationSummary.din
                     );
+                }
+            }
             set((s) => ({
                 states: setStateData(s.states, hdid, defaultState, payload, {
                     protectiveWordAttempts: 0,
@@ -109,9 +111,9 @@ export const useMedicationStore = create<MedicationStoreState>((set, get) => {
         set((s) => ({
             states: setStateError(s.states, hdid, defaultState, resultError),
         }));
-        if (resultError?.statusCode === 429)
+        if (resultError?.statusCode === 429) {
             useErrorStore.getState().setTooManyRequestsWarning("page");
-        else
+        } else {
             useErrorStore
                 .getState()
                 .addError(
@@ -119,6 +121,7 @@ export const useMedicationStore = create<MedicationStoreState>((set, get) => {
                     ErrorSourceType.MedicationStatements,
                     resultError?.traceId
                 );
+        }
     }
 
     return {
@@ -146,22 +149,24 @@ export const useMedicationStore = create<MedicationStoreState>((set, get) => {
                             hdid,
                             protectiveWord
                         );
-                    if (result.resultStatus === ResultType.Error)
+                    if (result.resultStatus === ResultType.Error) {
                         throw result.resultError
                             ? ResultError.fromModel(result.resultError)
                             : new ResultError(
                                   "MedicationStore",
                                   "Unknown API error when retrieving medications."
                               );
+                    }
                     if (
                         result.resultStatus === ResultType.Success &&
                         result.resourcePayload.length > 0
-                    )
+                    ) {
                         services.tracking.trackEvent({
                             action: Action.Load,
                             text: Text.Data,
                             dataset: Dataset.Medications,
                         });
+                    }
                     setMedications(hdid, result);
                     return result;
                 } catch (error) {

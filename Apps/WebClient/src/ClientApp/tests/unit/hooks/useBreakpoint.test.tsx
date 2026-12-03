@@ -4,6 +4,9 @@ import { Dimensions, Platform } from "react-native";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { renderHook } from "@/test/ui";
 
+// the hook itself, not the setBreakpoint mock every other test gets (jest.setup.js)
+jest.unmock("@/hooks/useBreakpoint");
+
 const inlineAt = async (width: number, height: number) => {
     jest.spyOn(Dimensions, "get").mockReturnValue({
         width,

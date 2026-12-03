@@ -22,11 +22,6 @@ import { press, render, screen, textOf, waitFor } from "@/test/ui";
 import { confirmAction } from "@/utils/confirm";
 import { NoteEntry } from "@/views/private/timeline/entries/NoteEntry";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/confirm", () => ({
     confirmAction: jest.fn(async () => true),
 }));

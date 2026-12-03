@@ -17,7 +17,9 @@ export class ReliableTimer {
     }
 
     get elapsedTime(): number {
-        if (this.startingTimestamp === undefined) return 0;
+        if (this.startingTimestamp === undefined) {
+            return 0;
+        }
         return Date.now() - this.startingTimestamp;
     }
 

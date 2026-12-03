@@ -55,7 +55,9 @@ function Tile({
     carousel: boolean;
 }) {
     const open = (action: Action) => {
-        if (!tile.link) return;
+        if (!tile.link) {
+            return;
+        }
         void openExternal(tile.link);
         const text = LandingAccessLinkText[tile.type];
         if (!text) {
@@ -169,7 +171,9 @@ export function TileCarousel({
         const onTouchEnd = (e: GestureResponderEvent) => {
             const start = touchStart.current;
             touchStart.current = undefined;
-            if (!start) return;
+            if (!start) {
+                return;
+            }
             const end = touchPoint(e);
             const target = wrapPage(
                 start.page,
@@ -177,11 +181,12 @@ export function TileCarousel({
                 end.x - start.x,
                 end.y - start.y
             );
-            if (target !== undefined)
+            if (target !== undefined) {
                 scrollRef.current?.scrollTo({
                     x: target * pageWidth,
                     animated: true,
                 });
+            }
         };
         return (
             <View

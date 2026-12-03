@@ -11,7 +11,9 @@ import ts from "typescript";
 const sourceFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
         const path = join(dir, name);
-        if (statSync(path).isDirectory()) return sourceFiles(path);
+        if (statSync(path).isDirectory()) {
+            return sourceFiles(path);
+        }
         return name.endsWith(".tsx") ? [path] : [];
     });
 
@@ -25,8 +27,9 @@ function openingTags(file: string): ts.JsxOpeningLikeElement[] {
     );
     const tags: ts.JsxOpeningLikeElement[] = [];
     const visit = (node: ts.Node) => {
-        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
             tags.push(node);
+        }
         ts.forEachChild(node, visit);
     };
     visit(source);
@@ -44,8 +47,12 @@ const attribute = (tag: ts.JsxOpeningLikeElement, name: string) =>
     );
 const literal = (tag: ts.JsxOpeningLikeElement, name: string) => {
     const init = attribute(tag, name)?.initializer;
-    if (!init) return undefined;
-    if (ts.isStringLiteral(init)) return init.text;
+    if (!init) {
+        return undefined;
+    }
+    if (ts.isStringLiteral(init)) {
+        return init.text;
+    }
     if (
         ts.isJsxExpression(init) &&
         init.expression &&
@@ -54,8 +61,9 @@ const literal = (tag: ts.JsxOpeningLikeElement, name: string) => {
             init.expression.kind === ts.SyntaxKind.TrueKeyword ||
             init.expression.kind === ts.SyntaxKind.FalseKeyword ||
             ts.isPrefixUnaryExpression(init.expression))
-    )
+    ) {
         return init.expression.getText();
+    }
     return undefined;
 };
 const spreadsInclude = (tag: ts.JsxOpeningLikeElement, pattern: RegExp) =>
@@ -87,12 +95,24 @@ describe("accessible names and roles", () => {
                 .filter((tag) => attribute(tag, "onPress") !== undefined)
                 .filter((tag) => {
                     const names = attributeNames(tag);
-                    if (names.includes("accessibilityRole")) return false;
-                    if (names.includes("role")) return false;
-                    if (names.includes("href")) return false;
-                    if (spreadsInclude(tag, /\bhrefProps\(/)) return false;
-                    if (literal(tag, "tabIndex") === "-1") return false;
-                    if (literal(tag, "accessible") === "false") return false;
+                    if (names.includes("accessibilityRole")) {
+                        return false;
+                    }
+                    if (names.includes("role")) {
+                        return false;
+                    }
+                    if (names.includes("href")) {
+                        return false;
+                    }
+                    if (spreadsInclude(tag, /\bhrefProps\(/)) {
+                        return false;
+                    }
+                    if (literal(tag, "tabIndex") === "-1") {
+                        return false;
+                    }
+                    if (literal(tag, "accessible") === "false") {
+                        return false;
+                    }
                     return true;
                 })
                 .map((tag) => where(file, tag))
@@ -112,7 +132,9 @@ describe("accessible names and roles", () => {
                 .filter((tag) => {
                     const children = childElements(tag);
                     const [only] = children;
-                    if (children.length !== 1 || !only) return false;
+                    if (children.length !== 1 || !only) {
+                        return false;
+                    }
                     const element = ts.isJsxElement(only)
                         ? only.openingElement
                         : ts.isJsxSelfClosingElement(only)

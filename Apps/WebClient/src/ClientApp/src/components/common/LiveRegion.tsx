@@ -31,10 +31,12 @@ interface Props {
 export function textOfChildren(children: ReactNode): string {
     return Children.toArray(children)
         .map((child) => {
-            if (typeof child === "string" || typeof child === "number")
+            if (typeof child === "string" || typeof child === "number") {
                 return String(child);
-            if (isValidElement<{ children?: ReactNode }>(child))
+            }
+            if (isValidElement<{ children?: ReactNode }>(child)) {
                 return textOfChildren(child.props.children);
+            }
             return "";
         })
         .join("")
@@ -94,8 +96,9 @@ export function LiveRegion({
 }: Props) {
     const spoken = spokenText ?? textOfChildren(children);
     useEffect(() => {
-        if (Platform.OS === "ios" && spoken)
+        if (Platform.OS === "ios" && spoken) {
             AccessibilityInfo.announceForAccessibility(spoken);
+        }
     }, [spoken]);
     const web = Platform.OS === "web";
     return (

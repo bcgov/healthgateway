@@ -10,7 +10,9 @@ export function hrefProps(
     href: string | undefined,
     { newTab = false }: { newTab?: boolean } = {}
 ): object {
-    if (Platform.OS !== "web" || !href) return {};
+    if (Platform.OS !== "web" || !href) {
+        return {};
+    }
     return {
         href,
         hrefAttrs: newTab

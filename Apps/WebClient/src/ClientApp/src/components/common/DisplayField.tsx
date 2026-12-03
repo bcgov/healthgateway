@@ -30,7 +30,7 @@ export function DisplayField({
     testID,
     append,
 }: Props) {
-    if (horizontal)
+    if (horizontal) {
         return append ? (
             <View className="flex-row flex-wrap items-center" testID={testID}>
                 <AppText>
@@ -45,6 +45,7 @@ export function DisplayField({
                 <AppText className={valueClass}>{value || "N/A"}</AppText>
             </AppText>
         );
+    }
     return (
         <View testID={testID}>
             <FieldLabel title={name} className={nameClass} />

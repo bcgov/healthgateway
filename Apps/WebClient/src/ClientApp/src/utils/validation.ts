@@ -15,9 +15,15 @@ export function stripPhoneMask(value: string): string {
 /** Formats digits as (###) ###-#### progressively while typing. */
 export function maskPhone(value: string): string {
     const d = stripPhoneMask(value).slice(0, 10);
-    if (d.length === 0) return "";
-    if (d.length < 4) return `(${d}`;
-    if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+    if (d.length === 0) {
+        return "";
+    }
+    if (d.length < 4) {
+        return `(${d}`;
+    }
+    if (d.length < 7) {
+        return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+    }
     return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
@@ -34,10 +40,13 @@ const PHNsigDigits = [2, 4, 8, 5, 10, 9, 7, 3];
 /** Port of ValidationUtil.validatePhn */
 export function validatePhn(phn: string, ignoreWhitespace = true): boolean {
     const value = ignoreWhitespace ? phn.replaceAll(/\s/g, "") : phn;
-    if (!/^\d{10}$/.test(value) || !value.startsWith("9")) return false;
+    if (!/^\d{10}$/.test(value) || !value.startsWith("9")) {
+        return false;
+    }
     let checksum = 0;
-    for (let i = 1; i < 9; i++)
+    for (let i = 1; i < 9; i++) {
         checksum += (Number.parseInt(value[i]) * PHNsigDigits[i - 1]) % 11;
+    }
     checksum = 11 - (checksum % 11);
     return Number.parseInt(value[9]) === checksum;
 }

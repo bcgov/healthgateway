@@ -81,7 +81,9 @@ describe("ImmunizationService (restImmunizationService port)", () => {
             jest.useFakeTimers();
             withDatasets(true);
             const http = new FakeHttp();
-            for (let i = 0; i < 12; i++) http.reply(v1(true));
+            for (let i = 0; i < 12; i++) {
+                http.reply(v1(true));
+            }
             const result = service(http).getPatientImmunizations("H1");
             await jest.advanceTimersByTimeAsync(120000);
             await expect(result).resolves.toMatchObject({

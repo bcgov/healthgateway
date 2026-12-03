@@ -13,22 +13,15 @@ import { services } from "@/services/container";
 import { useErrorStore } from "@/stores/error.store";
 import { setBreakpoint } from "@/test/breakpointMock";
 import {
-    configFixture,
-    fakeAuth,
     laboratoryOrdersFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 import { press, render, screen, textOf, waitFor } from "@/test/ui";
 import { downloadEncodedMedia } from "@/utils/encodedMedia";
 import { LabResultEntry } from "@/views/private/timeline/entries/LabResultEntry";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/encodedMedia", () => ({
     ...jest.requireActual<object>("@/utils/encodedMedia"),
     downloadEncodedMedia: jest.fn(async () => undefined),
@@ -37,11 +30,7 @@ jest.mock("@/utils/encodedMedia", () => ({
 describe("LabResultEntry (LabResultTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

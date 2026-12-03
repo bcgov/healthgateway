@@ -56,8 +56,9 @@ export function useCommunicationRetrieval(): void {
     useEffect(() => {
         latest.current = { type, maxAgeMs };
         const retrieve = () => {
-            if (services.isInitialized)
+            if (services.isInitialized) {
                 void useCommunicationStore.getState().retrieve(type, maxAgeMs);
+            }
         };
         // A newly loaded configuration can arrive just before the services built from it (bootstrap): until they are,
         // asking would reach the previous environment, so wait the moment it takes.
@@ -76,7 +77,9 @@ export function useCommunicationRetrieval(): void {
     // back from the background (web: the tab shown again), with no page change to prompt a check
     useEffect(() => {
         const subscription = AppState.addEventListener("change", (state) => {
-            if (state !== "active" || !services.isInitialized) return;
+            if (state !== "active" || !services.isInitialized) {
+                return;
+            }
             const { type: current, maxAgeMs: maxAge } = latest.current;
             void useCommunicationStore.getState().retrieve(current, maxAge);
         });

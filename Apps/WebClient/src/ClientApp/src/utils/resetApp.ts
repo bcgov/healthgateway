@@ -19,7 +19,9 @@ import { clearSavedFiles } from "@/utils/saveFile";
  */
 export async function resetApp(leavePage: () => void): Promise<void> {
     // the app may never have started, on an environment that is down: the stored tokens still go
-    if (services.isInitialized) await useAuthStore.getState().signOut();
+    if (services.isInitialized) {
+        await useAuthStore.getState().signOut();
+    }
     // an environment switch is a reset too: the next environment's banner may differ
     useCommunicationStore.getState().reset();
     await clearStoredSession();

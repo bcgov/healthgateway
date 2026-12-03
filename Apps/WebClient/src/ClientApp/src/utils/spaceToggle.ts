@@ -16,12 +16,18 @@ export function spaceToggleProps(
     onToggle: (() => void) | undefined,
     disabled = false
 ): object {
-    if (Platform.OS !== "web" || !onToggle || disabled) return {};
+    if (Platform.OS !== "web" || !onToggle || disabled) {
+        return {};
+    }
     return {
         onKeyDown: (event: KeyEvent) => {
-            if (event.key !== " " && event.key !== "Spacebar") return;
+            if (event.key !== " " && event.key !== "Spacebar") {
+                return;
+            }
             event.preventDefault();
-            if (!event.repeat) onToggle();
+            if (!event.repeat) {
+                onToggle();
+            }
         },
     };
 }

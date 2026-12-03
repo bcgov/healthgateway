@@ -15,7 +15,9 @@ export function activateInfoTooltip(close: () => void): void {
  * @param close The close function it was recorded with.
  */
 export function deactivateInfoTooltip(close: () => void): void {
-    if (closeActive === close) closeActive = null;
+    if (closeActive === close) {
+        closeActive = null;
+    }
 }
 
 /** Closes the tooltip shown now, if any. */

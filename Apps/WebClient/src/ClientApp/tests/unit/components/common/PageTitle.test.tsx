@@ -13,8 +13,10 @@ describe("PageTitle (PageTitleComponent.vue port)", () => {
 
     it("a title the native navigation bar shows is left off the page on iOS and Android, kept on web", async () => {
         await render(<PageTitle title="Security" inNavigationBar />);
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(idOf(screen.getByText("Security"))).toBe("subject");
-        else expect(screen.queryByText("Security")).toBeNull();
+        } else {
+            expect(screen.queryByText("Security")).toBeNull();
+        }
     });
 });

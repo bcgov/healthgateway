@@ -38,8 +38,9 @@ export function LogoutCompleteView() {
             );
         }
         const t = setTimeout(() => {
-            if (pathname.toLowerCase() === Path.LogoutComplete.toLowerCase())
+            if (pathname.toLowerCase() === Path.LogoutComplete.toLowerCase()) {
                 router.push(Path.Root);
+            }
         }, timeout);
         return () => clearTimeout(t);
     }, [configured, timeout, pathname, router]);

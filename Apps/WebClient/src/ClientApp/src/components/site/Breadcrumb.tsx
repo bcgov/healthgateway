@@ -36,10 +36,14 @@ export function Breadcrumb({ items = [] }: { items?: BreadcrumbItem[] }) {
     const router = useRouter();
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const isValidIdp = useUserStore(selectIsValidIdentityProvider);
-    if (Platform.OS !== "web" || !isAuthenticated || !isValidIdp) return null;
+    if (Platform.OS !== "web" || !isAuthenticated || !isValidIdp) {
+        return null;
+    }
 
     function follow(item: BreadcrumbItem) {
-        if (!item.to) return;
+        if (!item.to) {
+            return;
+        }
         if (item.testId === "breadcrumb-home" || item.to === Path.Home) {
             services.tracking.trackEvent({
                 action: Action.InternalLink,

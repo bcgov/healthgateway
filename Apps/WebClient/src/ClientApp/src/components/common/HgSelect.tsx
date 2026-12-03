@@ -97,7 +97,9 @@ export function HgSelect(props: SingleProps | MultipleProps) {
                     ? props.value.filter((v) => v !== value)
                     : [...props.value, value]
             );
-            if (Platform.OS === "web") setOpen(false);
+            if (Platform.OS === "web") {
+                setOpen(false);
+            }
         } else {
             props.onChange(value);
             setOpen(false);

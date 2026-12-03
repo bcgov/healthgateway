@@ -79,10 +79,12 @@ export function RegistrationView() {
             .validateAge(oidcUserInfo.hdid ?? "")
             .then(setIsValidAge)
             .catch((error) => {
-                if (isSessionEnded(error)) return;
-                if (error instanceof ResultError && error.statusCode === 429)
+                if (isSessionEnded(error)) {
+                    return;
+                }
+                if (error instanceof ResultError && error.statusCode === 429) {
                     errorStore.setTooManyRequestsError();
-                else {
+                } else {
                     setClientRegistryError(true);
                     errorStore.addCustomError(
                         `Unable to validate ${ErrorSourceType.User.toLowerCase()}`,
@@ -103,15 +105,18 @@ export function RegistrationView() {
                 setTermsOfService(result);
             })
             .catch((error) => {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 logger.error(describeError(error));
-                if (error instanceof ResultError && error.statusCode === 429)
+                if (error instanceof ResultError && error.statusCode === 429) {
                     errorStore.setTooManyRequestsWarning();
-                else
+                } else {
                     errorStore.addError(
                         ErrorType.Retrieve,
                         ErrorSourceType.TermsOfService
                     );
+                }
             })
             .finally(() => setLoadingTerms(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +124,9 @@ export function RegistrationView() {
 
     // async SMS validation (IsValidPhoneNumber), debounced
     useEffect(() => {
-        if (!isSmsChecked || !sms || !PhoneNumberMaskedRegex.test(sms)) return;
+        if (!isSmsChecked || !sms || !PhoneNumberMaskedRegex.test(sms)) {
+            return;
+        }
         let cancelled = false;
         const t = setTimeout(() => {
             services.userProfile
@@ -144,14 +151,18 @@ export function RegistrationView() {
     const emailConfirmationErrors: string[] = [];
     const smsErrors: string[] = [];
     if (touched && isEmailChecked) {
-        if (!email) emailErrors.push("Value is required");
-        else if (!EmailRegex.test(email)) emailErrors.push("Invalid email");
-        if (!emailConfirmation)
+        if (!email) {
+            emailErrors.push("Value is required");
+        } else if (!EmailRegex.test(email)) {
+            emailErrors.push("Invalid email");
+        }
+        if (!emailConfirmation) {
             emailConfirmationErrors.push("Value is required");
-        else if (emailConfirmation !== email)
+        } else if (emailConfirmation !== email) {
             emailConfirmationErrors.push("Both email addresses must match");
-        else if (!EmailRegex.test(emailConfirmation))
+        } else if (!EmailRegex.test(emailConfirmation)) {
             emailConfirmationErrors.push("Invalid email");
+        }
     }
     const smsFormatOk = !sms || PhoneNumberMaskedRegex.test(sms);
     const smsValid =
@@ -161,12 +172,14 @@ export function RegistrationView() {
             smsServerValid?.digits === sms &&
             smsServerValid.ok);
     if (touched && isSmsChecked) {
-        if (!sms) smsErrors.push("Value is required");
-        else if (
+        if (!sms) {
+            smsErrors.push("Value is required");
+        } else if (
             !smsFormatOk ||
             (smsServerValid?.digits === sms && !smsServerValid.ok)
-        )
+        ) {
             smsErrors.push("Invalid phone number");
+        }
     }
     const emailValid =
         !isEmailChecked ||
@@ -187,7 +200,9 @@ export function RegistrationView() {
                 .catch(() => false);
             setSmsServerValid({ digits: sms, ok: smsIsValid });
         }
-        if (!emailValid || !smsIsValid || !accepted || !oidcUserInfo) return;
+        if (!emailValid || !smsIsValid || !accepted || !oidcUserInfo) {
+            return;
+        }
         setSubmitting(true);
         try {
             await createProfile({
@@ -345,7 +360,9 @@ export function RegistrationView() {
                 checked={isSmsChecked}
                 onChange={(v) => {
                     setIsSmsChecked(v);
-                    if (!v) setSmsMasked("");
+                    if (!v) {
+                        setSmsMasked("");
+                    }
                 }}
             />
             <AppText variant="body-medium" className="italic mb-2">

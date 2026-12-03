@@ -61,8 +61,11 @@ describe("AppErrorView (AppErrorView.vue port)", () => {
             );
             const banner = screen.queryByTestId("environmentBanner");
             // web keeps the web client's page, which has no banner here
-            if (Platform.OS === "web") expect(banner).toBeNull();
-            else expect(textOf(banner!)).toBe("Test");
+            if (Platform.OS === "web") {
+                expect(banner).toBeNull();
+            } else {
+                expect(textOf(banner!)).toBe("Test");
+            }
         });
 
         it("native: none on Production", async () => {
@@ -111,16 +114,22 @@ describe("AppErrorView (AppErrorView.vue port)", () => {
             });
             await renderError();
             const button = screen.queryByTestId("errorChangeEnvironmentBtn");
-            if (Platform.OS === "web") expect(button).toBeNull();
-            else expect(button).toBeTruthy();
+            if (Platform.OS === "web") {
+                expect(button).toBeNull();
+            } else {
+                expect(button).toBeTruthy();
+            }
         });
 
         it("native: a development build offers every environment", async () => {
             await renderError();
             const button = screen.queryByTestId("errorChangeEnvironmentBtn");
             // web has no environments to choose
-            if (Platform.OS === "web") expect(button).toBeNull();
-            else expect(button).toBeTruthy();
+            if (Platform.OS === "web") {
+                expect(button).toBeNull();
+            } else {
+                expect(button).toBeTruthy();
+            }
         });
     });
 });

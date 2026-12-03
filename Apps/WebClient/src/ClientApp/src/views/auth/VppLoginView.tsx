@@ -40,8 +40,11 @@ function trackNavigationClick(
 
 /** `globalThis.location.assign` on web (this window); the browser on native. */
 function leaveTo(url: string) {
-    if (Platform.OS === "web") globalThis.location.assign(url);
-    else void openExternal(url);
+    if (Platform.OS === "web") {
+        globalThis.location.assign(url);
+    } else {
+        void openExternal(url);
+    }
 }
 
 /** Port of VppLoginView.vue: the Virtual Patient Portal hand-off page. No header, drawer or footer. */
@@ -67,9 +70,11 @@ export function VppLoginView() {
             Destination.HealthGateway,
             InternalUrl.Home
         );
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             globalThis.location.assign(`${globalThis.location.origin}/login`);
-        else router.push(loginHref());
+        } else {
+            router.push(loginHref());
+        }
     }
 
     return (

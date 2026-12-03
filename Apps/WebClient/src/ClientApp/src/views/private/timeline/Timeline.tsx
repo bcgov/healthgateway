@@ -13,6 +13,7 @@ import {
     VisuallyHidden,
 } from "@/components/common";
 import {
+    type RecordPulls,
     usePageRefresh,
     usePageRetrieving,
     useScrollToTop,
@@ -72,7 +73,6 @@ import {
     useCovid19TestResultStore,
 } from "@/stores/covid19TestResult.store";
 import { useErrorStore } from "@/stores/error.store";
-import { pullDatasets, pulledRecordNames } from "@/stores/firstRecordSync";
 import {
     selectHealthVisits,
     selectHealthVisitsAreLoading,
@@ -187,7 +187,9 @@ function LoadingToast() {
         return () => clearTimeout(timer);
     }, []);
     usePageRetrieving(Platform.OS !== "web" && !expired);
-    if (expired || Platform.OS !== "web") return null;
+    if (expired || Platform.OS !== "web") {
+        return null;
+    }
     return (
         <View
             className="items-center absolute left-0 right-0 bottom-2"
@@ -305,39 +307,50 @@ export function Timeline({
 
     const unfilteredTimelineEntries = useMemo(() => {
         const entries: TimelineEntry[] = [];
-        for (const request of specialAuthorityRequests)
+        for (const request of specialAuthorityRequests) {
             entries.push(new SpecialAuthorityRequestTimelineEntry(request));
-        for (const medication of medications)
+        }
+        for (const medication of medications) {
             entries.push(new MedicationTimelineEntry(medication));
-        for (const result of covid19TestResults)
+        }
+        for (const result of covid19TestResults) {
             entries.push(new Covid19TestResultTimelineEntry(result));
-        for (const order of labResults)
+        }
+        for (const order of labResults) {
             entries.push(new LabResultTimelineEntry(order));
-        for (const healthVisit of healthVisits)
+        }
+        for (const healthVisit of healthVisits) {
             entries.push(new HealthVisitTimelineEntry(healthVisit));
-        for (const visit of hospitalVisits)
+        }
+        for (const visit of hospitalVisits) {
             entries.push(new HospitalVisitTimelineEntry(visit));
-        for (const doc of clinicalDocuments)
+        }
+        for (const doc of clinicalDocuments) {
             entries.push(new ClinicalDocumentTimelineEntry(doc));
-        for (const note of notes) entries.push(new NoteTimelineEntry(note));
-        for (const immunization of immunizations)
+        }
+        for (const note of notes) {
+            entries.push(new NoteTimelineEntry(note));
+        }
+        for (const immunization of immunizations) {
             entries.push(new ImmunizationTimelineEntry(immunization));
+        }
         for (const exam of patientDataRecords(patientDataState, [
             PatientDataType.DiagnosticImaging,
             PatientDataType.BcCancerScreening,
         ])) {
-            if (exam.type === HealthDataType.DiagnosticImagingExam)
+            if (exam.type === HealthDataType.DiagnosticImagingExam) {
                 entries.push(
                     new DiagnosticImagingTimelineEntry(
                         exam as DiagnosticImagingExam
                     )
                 );
-            else if (exam.type === HealthDataType.BcCancerScreening)
+            } else if (exam.type === HealthDataType.BcCancerScreening) {
                 entries.push(
                     new BcCancerScreeningTimelineEntry(
                         exam as BcCancerScreening
                     )
                 );
+            }
         }
         // newest first
         entries.sort((a, b) => descending(a.date, b.date));
@@ -465,11 +478,14 @@ export function Timeline({
         Date = "Date",
     }
     const filterLabels: [FilterLabelType, string][] = [];
-    if (filter.keyword)
+    if (filter.keyword) {
         filterLabels.push([FilterLabelType.Keyword, `"${filter.keyword}"`]);
+    }
     for (const entryType of selectedEntryTypes) {
         const label = getEntryTypeDetails(entryType)?.name;
-        if (label) filterLabels.push([FilterLabelType.Type, label]);
+        if (label) {
+            filterLabels.push([FilterLabelType.Type, label]);
+        }
     }
     const startDateLabel = filter.startDate
         ? `From ${formatDate(fromIsoDate(filter.startDate))}`
@@ -477,27 +493,30 @@ export function Timeline({
     const endDateLabel = filter.endDate
         ? `To ${formatDate(fromIsoDate(filter.endDate))}`
         : "";
-    if (startDateLabel && endDateLabel)
+    if (startDateLabel && endDateLabel) {
         filterLabels.push([
             FilterLabelType.Date,
             `${startDateLabel} ${endDateLabel}`,
         ]);
-    else if (startDateLabel)
+    } else if (startDateLabel) {
         filterLabels.push([FilterLabelType.Date, startDateLabel]);
-    else if (endDateLabel)
+    } else if (endDateLabel) {
         filterLabels.push([FilterLabelType.Date, endDateLabel]);
+    }
 
     function clearFilter(label: FilterLabelType, value: string) {
         let keyword = filter.keyword;
         let startDate = filter.startDate;
         let endDate = filter.endDate;
         let types = [...selectedEntryTypes];
-        if (label === FilterLabelType.Keyword) keyword = "";
-        else if (label === FilterLabelType.Date) {
+        if (label === FilterLabelType.Keyword) {
+            keyword = "";
+        } else if (label === FilterLabelType.Date) {
             startDate = "";
             endDate = "";
-        } else if (label === FilterLabelType.Type)
+        } else if (label === FilterLabelType.Type) {
             types = types.filter((e) => getEntryTypeDetails(e)?.name !== value);
+        }
         useTimelineStore
             .getState()
             .setFilter(
@@ -557,42 +576,47 @@ export function Timeline({
             logger.debug(
                 `Can access data source for ${getDataSource(entryType)}: ${canAccess}`
             );
-            if (!canAccess) blockedEntryTypes.push(entryType);
-            else if (entryTypeToPatientDataTypeMap.has(entryType))
+            if (!canAccess) {
+                blockedEntryTypes.push(entryType);
+            } else if (entryTypeToPatientDataTypeMap.has(entryType)) {
                 patientDataTypesToRequest.push(
                     entryTypeToPatientDataTypeMap.get(
                         entryType
                     ) as PatientDataType
                 );
-            else if (entryType === EntryType.Immunization)
+            } else if (entryType === EntryType.Immunization) {
                 promises.push(retrieveImmunizations(hdid));
-            else if (entryType === EntryType.Medication)
+            } else if (entryType === EntryType.Medication) {
                 promises.push(retrieveMedications(hdid));
-            else if (entryType === EntryType.LabResult)
+            } else if (entryType === EntryType.LabResult) {
                 promises.push(retrieveLabResults(hdid));
-            else if (entryType === EntryType.Covid19TestResult)
+            } else if (entryType === EntryType.Covid19TestResult) {
                 promises.push(retrieveCovid19TestResults(hdid));
-            else if (entryType === EntryType.HealthVisit)
+            } else if (entryType === EntryType.HealthVisit) {
                 promises.push(retrieveHealthVisits(hdid));
-            else if (entryType === EntryType.Note)
+            } else if (entryType === EntryType.Note) {
                 promises.push(retrieveNotes(hdid));
-            else if (entryType === EntryType.SpecialAuthorityRequest)
+            } else if (entryType === EntryType.SpecialAuthorityRequest) {
                 promises.push(retrieveSpecialAuthorityRequests(hdid));
-            else if (entryType === EntryType.ClinicalDocument)
+            } else if (entryType === EntryType.ClinicalDocument) {
                 promises.push(retrieveClinicalDocuments(hdid));
-            else if (entryType === EntryType.HospitalVisit)
+            } else if (entryType === EntryType.HospitalVisit) {
                 promises.push(retrieveHospitalVisits(hdid));
+            }
         }
-        if (patientDataTypesToRequest.length > 0)
+        if (patientDataTypesToRequest.length > 0) {
             promises.push(retrievePatientData(hdid, patientDataTypesToRequest));
-        if (commentsAreEnabled) promises.push(retrieveComments(hdid));
+        }
+        if (commentsAreEnabled) {
+            promises.push(retrieveComments(hdid));
+        }
         // showDatasetWarning
         if (blockedEntryTypes.length > 0) {
             let warningMessage: string;
-            if (blockedEntryTypes.length > 1)
+            if (blockedEntryTypes.length > 1) {
                 warningMessage =
                     "Multiple records are unavailable at this time. Please try again later.";
-            else {
+            } else {
                 const name = getEntryTypeDetails(blockedEntryTypes[0])?.name;
                 warningMessage = name
                     ? `${name} are unavailable at this time. Please try again later.`
@@ -617,7 +641,9 @@ export function Timeline({
 
     // once per hdid
     useEffect(() => {
-        if (hdid) void fetchTimelineData();
+        if (hdid) {
+            void fetchTimelineData();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the web client fetches once, on creation
     }, [hdid]);
 
@@ -625,32 +651,37 @@ export function Timeline({
      * Fetches everything again. `fromEmpty` (a pull with no saved copy) clears the list first, so it and its count build
      * up again as each source answers; a source still loading carries on, as the stores share a request in flight.
      * Otherwise (a pull with device security on, or a requested sync) each source keeps its records on screen until its
-     * own fetch succeeds, so a failed one keeps the saved records; the requested sync also waits for a first load.
+     * own fetch succeeds, so a failed one keeps the saved records; the requested sync also waits for a first load. `pulls`
+     * is given by a pull to refresh only.
      */
     async function syncRecords({
-        pulled,
+        pulls,
         fromEmpty,
     }: {
-        pulled: boolean;
+        pulls?: RecordPulls;
         fromEmpty: boolean;
     }) {
-        if (!hdid || (!pulled && !isFullyLoaded)) return;
+        if (!hdid || (!pulls && !isFullyLoaded)) {
+            return;
+        }
         const errors = useErrorStore.getState();
         errors.clearErrors();
         errors.clearTooManyRequestsWarning();
-        if (fromEmpty)
+        if (fromEmpty) {
             clearTimelineDatasets(hdid, useUserStore.getState().user.hdid);
-        else markTimelineDatasetsStale(hdid);
+        } else {
+            markTimelineDatasetsStale(hdid);
+        }
         // device security: each data API's saved time, or its failure, as its own fetch ends; started first, so the
         // page's fetches below join these calls rather than make their own
-        const pulls = pulled
-            ? pullDatasets(hdid, pulledRecordNames(hdid))
+        const pulled = pulls
+            ? pulls.datasets(hdid, pulls.recordNames(hdid))
             : Promise.resolve();
         // the page's own refresh indicator says this already
         setPulling(true);
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
-            Promise.all([fetchTimelineData(), pulls]),
+            Promise.all([fetchTimelineData(), pulled]),
             new Promise((resolve) => {
                 timer = setTimeout(resolve, REFRESH_SPINNER_MAX_MS);
             }),
@@ -661,10 +692,12 @@ export function Timeline({
     // with no saved copy a pull starts from empty; with one, nothing saved is lost until its source syncs (owner, 2026-11-05)
     usePageRefresh(
         refreshable && canFetch
-            ? () => {
+            ? (pulls) => {
                   // the list starts again from the first page, as it does on a first load
-                  if (!lockEnabled) setCurrentPage(1);
-                  return syncRecords({ pulled: true, fromEmpty: !lockEnabled });
+                  if (!lockEnabled) {
+                      setCurrentPage(1);
+                  }
+                  return syncRecords({ pulls, fromEmpty: !lockEnabled });
               }
             : undefined
     );
@@ -675,13 +708,19 @@ export function Timeline({
     const handledSyncRequests = useRef(syncRequests);
     useEffect(() => {
         // Device security: the saved copy stays until it is old enough (firstRecordSync) or refreshed by hand
-        if (!refreshable || lockEnabled) return;
-        if (handledSyncRequests.current === syncRequests) return;
-        if (!focused || locked || !canFetch) return;
+        if (!refreshable || lockEnabled) {
+            return;
+        }
+        if (handledSyncRequests.current === syncRequests) {
+            return;
+        }
+        if (!focused || locked || !canFetch) {
+            return;
+        }
         handledSyncRequests.current = syncRequests;
         // reacting to an outside request (a new login): starting the fetch, and saying so, is the point of this effect
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        void syncRecords({ pulled: false, fromEmpty: false });
+        void syncRecords({ fromEmpty: false });
         // only when a request arrives or the records come back into view, not when what they show changes
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focused, locked, canFetch, syncRequests]);
@@ -694,7 +733,9 @@ export function Timeline({
             const index = filteredTimelineEntries.findIndex((entry) =>
                 entry.date.hasSame(selectedDate, "day")
             );
-            if (index >= 0) setCurrentPage(Math.floor(index / pageSize) + 1);
+            if (index >= 0) {
+                setCurrentPage(Math.floor(index / pageSize) + 1);
+            }
         }
     }
 
@@ -711,7 +752,9 @@ export function Timeline({
         setCurrentPage(next);
         scrollToTop();
         const first = filteredTimelineEntries[(next - 1) * pageSize];
-        if (first) useTimelineStore.getState().setLinearDate(first.date);
+        if (first) {
+            useTimelineStore.getState().setLinearDate(first.date);
+        }
     }
 
     const showSkeleton =

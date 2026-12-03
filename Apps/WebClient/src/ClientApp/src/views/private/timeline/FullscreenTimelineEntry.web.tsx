@@ -14,7 +14,7 @@ import { EntryDetailsLayout } from "./EntryDetailsLayout";
 /**
  * Port of FullscreenTimelineEntryComponent.vue: on mobile an entry opens full screen with a back button. The dialog
  * pushes a `?details` history entry so the browser's back button closes it, as the web client does. iOS and Android:
- * `FullscreenTimelineEntry.tsx`, which opens the entry as a page of its own instead.
+ * `FullscreenTimelineEntry.native.tsx`, which opens the entry as a page of its own instead.
  */
 export function FullscreenTimelineEntry({
     hdid,
@@ -31,7 +31,9 @@ export function FullscreenTimelineEntry({
 
     // simulate a history push so Back closes the dialog
     useEffect(() => {
-        if (!visible) return;
+        if (!visible) {
+            return;
+        }
         globalThis.history.pushState({}, "Entry Details", "?details");
         const onPop = () => close();
         globalThis.addEventListener("popstate", onPop);
@@ -39,12 +41,16 @@ export function FullscreenTimelineEntry({
     }, [visible, close]);
 
     function closeDialog() {
-        if (visible) globalThis.history.back();
+        if (visible) {
+            globalThis.history.back();
+        }
     }
 
     // leaving the mobile layout closes it, as the web client does
     useEffect(() => {
-        if (inlineEntryDetails && visible) closeDialog();
+        if (inlineEntryDetails && visible) {
+            closeDialog();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- closeDialog only reads current values
     }, [inlineEntryDetails]);
 

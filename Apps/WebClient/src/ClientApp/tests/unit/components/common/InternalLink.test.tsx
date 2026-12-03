@@ -25,8 +25,9 @@ describe("InternalLink (router-link)", () => {
         );
         const link = screen.getByTestId("profile-page-link");
         expect(idOf(link)).toBe("profilePageLink");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("/profile");
+        }
         await press(link);
         expect(onPress).toHaveBeenCalled();
         expect(router.push).toHaveBeenCalledWith("/profile");

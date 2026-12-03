@@ -112,7 +112,9 @@ function useDatasetReport<Row>(
 
     useEffect(() => {
         // signed out while mounted (the store clears the hdid before navigation): nothing to load
-        if (!hdid) return;
+        if (!hdid) {
+            return;
+        }
         retrieve(hdid).catch((error: unknown) =>
             logger.error(
                 `Error loading ${errorName} data: ${describeError(error)}`
@@ -148,9 +150,15 @@ function ReportBody<Row extends Record<string, unknown>>({
 }: BodyProps<Row>) {
     const { mdAndUp } = useBreakpoint();
     // ReportsComponent's spinner shows while the records load
-    if (isLoading) return null;
-    if (isEmpty) return <AppText>No records found.</AppText>;
-    if (isDependent || !mdAndUp) return null;
+    if (isLoading) {
+        return null;
+    }
+    if (isEmpty) {
+        return <AppText>No records found.</AppText>;
+    }
+    if (isDependent || !mdAndUp) {
+        return null;
+    }
     return (
         <HgDataTable
             caption={caption}
@@ -448,25 +456,31 @@ export function formatActiveIngredients(
             const strengthUnitText = ingredient.strengthUnit?.trim() ?? "";
             const combinedStrength =
                 `${strengthText}${strengthUnitText}`.trim();
-            if (!ingredientText && !combinedStrength) return "";
-            if (activeIngredients.length === 1) return combinedStrength;
+            if (!ingredientText && !combinedStrength) {
+                return "";
+            }
+            if (activeIngredients.length === 1) {
+                return combinedStrength;
+            }
             return `${ingredientText} ${combinedStrength}`.trim();
         })
         .filter((value) => value.length > 0);
 
-    if (formatted.length === 0)
+    if (formatted.length === 0) {
         return { strength: notFoundText, check_din: "" };
+    }
 
     const result = formatted.join(", ");
     if (result.length > 120) {
         if (
             reportFormatType === ReportFormatType.XLSX ||
             reportFormatType === ReportFormatType.CSV
-        )
+        ) {
             return {
                 strength: `${checkDinText} (${checkDinUrl})`,
                 check_din: "",
             };
+        }
         return { strength: "", check_din: checkDinText };
     }
     return { strength: result, check_din: "" };

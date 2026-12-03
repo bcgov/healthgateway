@@ -64,15 +64,16 @@ export const useClinicalDocumentFileStore = create<ClinicalDocumentFileState>(
                         fileId,
                         hdid
                     );
-                    if (result.resultStatus === ResultType.Success)
+                    if (result.resultStatus === ResultType.Success) {
                         put(fileId, {
                             file: result.resourcePayload,
                             status: LoadStatus.LOADED,
                             error: undefined,
                         });
-                    else {
-                        if (result.resultError)
+                    } else {
+                        if (result.resultError) {
                             throw ResultError.fromModel(result.resultError);
+                        }
                         logger.warn(`Clinical document file retrieval failed!`);
                     }
                     return result.resourcePayload;
@@ -85,11 +86,11 @@ export const useClinicalDocumentFileStore = create<ClinicalDocumentFileState>(
                         error: resultError,
                         status: LoadStatus.ERROR,
                     });
-                    if (resultError?.statusCode === 429)
+                    if (resultError?.statusCode === 429) {
                         useErrorStore
                             .getState()
                             .setTooManyRequestsWarning("page");
-                    else
+                    } else {
                         useErrorStore
                             .getState()
                             .addError(
@@ -97,6 +98,7 @@ export const useClinicalDocumentFileStore = create<ClinicalDocumentFileState>(
                                 ErrorSourceType.ClinicalDocument,
                                 resultError?.traceId
                             );
+                    }
                     throw error;
                 }
             },

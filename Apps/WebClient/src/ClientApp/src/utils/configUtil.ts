@@ -54,7 +54,9 @@ export const ConfigUtil = {
     /** Matches the configured type name case-insensitively, like the web client. */
     isProfileNotificationTypeEnabled: (type: ProfileNotificationType) => {
         const feature = toggles()?.profile?.notifications;
-        if (!feature?.enabled || !feature.type) return false;
+        if (!feature?.enabled || !feature.type) {
+            return false;
+        }
         return feature.type.some(
             (t) => t.name.toLowerCase() === type.toLowerCase() && t.enabled
         );
@@ -64,7 +66,9 @@ export const ConfigUtil = {
         preference: ProfileNotificationPreference
     ) => {
         const feature = toggles()?.profile?.notifications;
-        if (!feature?.enabled || !feature.type) return false;
+        if (!feature?.enabled || !feature.type) {
+            return false;
+        }
         const setting = feature.type.find(
             (t) => t.name.toLowerCase() === type.toLowerCase() && t.enabled
         );

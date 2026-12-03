@@ -84,7 +84,9 @@ export function RecommendationsDialog({
                 format: getFormat(reportFormatType),
                 actor: isDependent ? Actor.Guardian : Actor.User,
             });
-            if (!report.current) return;
+            if (!report.current) {
+                return;
+            }
             const result = await report.current.generateReport(
                 reportFormatType,
                 getReportHeaderData(hdid, reportFilter)
@@ -96,17 +98,19 @@ export function RecommendationsDialog({
                 result.resourcePayload.fileName
             );
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             const resultError =
                 error instanceof ResultError ? error : undefined;
             logger.error(describeError(error));
-            if (resultError?.statusCode === 429)
+            if (resultError?.statusCode === 429) {
                 useErrorStore
                     .getState()
                     .setTooManyRequestsError(
                         TooManyRequestsLocation.RecommendationsDialog
                     );
-            else
+            } else {
                 useErrorStore
                     .getState()
                     .addError(
@@ -114,6 +118,7 @@ export function RecommendationsDialog({
                         ErrorSourceType.ExportRecords,
                         resultError?.traceId
                     );
+            }
         } finally {
             setIsGeneratingReport(false);
         }

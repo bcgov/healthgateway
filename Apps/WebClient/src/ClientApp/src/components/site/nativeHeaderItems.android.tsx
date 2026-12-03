@@ -15,7 +15,7 @@ import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
 
 import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
-import { icons, NativeMenuItems } from "./NativeMenuItems.android";
+import { icons, NativeMenuItems } from "./NativeMenuItems";
 import { useHeaderMenu, useSettingsMenu } from "./useHeaderMenu";
 
 const arrowBack = require("@/assets/icons/android/arrow_back.xml") as number;
@@ -64,7 +64,9 @@ function NativeHeaderMenu({ overApp }: { overApp: boolean }) {
     // hides its dialogs. The bar over the app keeps them: it is on the screen that covers the app.
     const locked = useAppLockStore((s) => s.locked);
     const updateRequired = useConfigStore(selectUpdateRequired);
-    if (!overApp && (locked || updateRequired)) return null;
+    if (!overApp && (locked || updateRequired)) {
+        return null;
+    }
 
     return (
         <Host matchContents colorScheme={scheme}>

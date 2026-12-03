@@ -11,7 +11,11 @@ import { Platform } from "react-native";
 export function LazyTab({ children }: { children: ReactNode }) {
     const focused = useIsFocused();
     const [opened, setOpened] = useState(focused);
-    if (focused && !opened) setOpened(true);
-    if (Platform.OS === "web" || opened || focused) return children;
+    if (focused && !opened) {
+        setOpened(true);
+    }
+    if (Platform.OS === "web" || opened || focused) {
+        return children;
+    }
     return null;
 }

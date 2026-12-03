@@ -16,7 +16,9 @@ export type UiElement = HTMLElement;
 
 let current: RenderResult | undefined;
 const q = () => {
-    if (!current) throw new Error("render() has not been called");
+    if (!current) {
+        throw new Error("render() has not been called");
+    }
     return current;
 };
 
@@ -34,7 +36,9 @@ const withProviders = (ui: ReactElement) => (
 /** See ui.tsx: let promise chains started by a render or event finish inside act(). */
 export const settle = async () => {
     await act(async () => {
-        for (let i = 0; i < 10; i++) await Promise.resolve();
+        for (let i = 0; i < 10; i++) {
+            await Promise.resolve();
+        }
     });
 };
 
@@ -128,6 +132,21 @@ export const idOf = (el: UiElement): string | undefined =>
 /** An HTML attribute (web only; native has none, so undefined). */
 export const attrOf = (el: UiElement, name: string): string | undefined =>
     el.getAttribute(name) ?? undefined;
+/** The element's ARIA role ("img", "heading", "status"…), undefined when it has none. */
+export const roleOf = (el: UiElement): string | undefined =>
+    el.getAttribute("role") ?? undefined;
+/** The name a label gives the element for the screen reader (`aria-label`), undefined when it has none. */
+export const labelOf = (el: UiElement): string | undefined =>
+    el.getAttribute("aria-label") ?? undefined;
+/** Whether the screen reader skips the element: it or an ancestor is `aria-hidden`. */
+export const isHiddenFromScreenReader = (el: UiElement): boolean =>
+    el.closest("[aria-hidden='true']") !== null;
+/** One of the element's style properties, as CSS writes it ("90px"); undefined when it is not set. */
+export const styleOf = (el: UiElement, property: string): string | undefined =>
+    (getComputedStyle(el) as unknown as Record<string, string>)[property] ||
+    undefined;
+/** The element the given one sits in, or null at the top. */
+export const parentOf = (el: UiElement): UiElement | null => el.parentElement;
 /** Whether the element casts a shadow (the port's v-card elevation: an inline `box-shadow` on web). */
 export const hasShadow = (el: UiElement): boolean => el.style.boxShadow !== "";
 /** Rendered text of an element and its descendants. */

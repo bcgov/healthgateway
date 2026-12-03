@@ -29,7 +29,9 @@ export class NotificationService implements INotificationService {
     }
 
     async getNotifications(hdid: string): Promise<Notification[]> {
-        if (!this.isEnabled) return [];
+        if (!this.isEnabled) {
+            return [];
+        }
         try {
             return await this.http.get<Notification[]>(
                 `${this.baseUri}${this.NOTIFICATION_BASE_URI}/${hdid}`
@@ -45,7 +47,9 @@ export class NotificationService implements INotificationService {
         hdid: string,
         notificationId: string
     ): Promise<void> {
-        if (!this.isEnabled) return;
+        if (!this.isEnabled) {
+            return;
+        }
         try {
             await this.http.delete<void>(
                 `${this.baseUri}${this.NOTIFICATION_BASE_URI}/${hdid}/${notificationId}`,
@@ -61,7 +65,9 @@ export class NotificationService implements INotificationService {
     }
 
     async dismissNotifications(hdid: string): Promise<void> {
-        if (!this.isEnabled) return;
+        if (!this.isEnabled) {
+            return;
+        }
         try {
             await this.http.delete<void>(
                 `${this.baseUri}${this.NOTIFICATION_BASE_URI}/${hdid}`,

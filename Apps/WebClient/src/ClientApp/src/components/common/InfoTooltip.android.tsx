@@ -14,9 +14,9 @@ import {
     InfoTooltipContent,
     InfoTooltipIcon,
     type InfoTooltipProps,
-} from "./infoTooltip.shared";
+} from "./InfoTooltip.shared";
 
-export type { InfoTooltipProps } from "./infoTooltip.shared";
+export type { InfoTooltipProps } from "./InfoTooltip.shared";
 
 // Material's rich tooltip is at most 320dp wide, with 16dp of padding on each side
 const RICH_TOOLTIP_PADDING = 16;
@@ -26,7 +26,7 @@ const RICH_TOOLTIP_CONTENT_WIDTH = 320 - 2 * RICH_TOOLTIP_PADDING;
  * Android: a tap on the "?" icon shows a Material rich tooltip above it (below when there is no room above), and a tap
  * anywhere dismisses it. The tooltip is its own window, so it is dismissed when the app locks or requires an update
  * rather than covering the lock screen or the dialog.
- * iOS: `InfoTooltip.ios.tsx`; web: `InfoTooltip.tsx`.
+ * iOS: `InfoTooltip.ios.tsx`; web: `InfoTooltip.web.tsx`.
  */
 export function InfoTooltip({
     text,
@@ -44,7 +44,9 @@ export function InfoTooltip({
     const tooltip = useRef<TooltipBoxRef>(null);
     const hidden = useNativeWindowsHidden();
     useEffect(() => {
-        if (hidden) void tooltip.current?.dismiss();
+        if (hidden) {
+            void tooltip.current?.dismiss();
+        }
     }, [hidden]);
     const { width: windowWidth } = useWindowDimensions();
     // Material aligns the tooltip with the icon's left edge, else its right edge, and otherwise centres it on the icon,

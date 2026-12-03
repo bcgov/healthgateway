@@ -22,12 +22,11 @@ import { setBreakpoint } from "@/test/breakpointMock";
 import { resetRouter, router } from "@/test/expoRouterMock";
 import {
     configFixture,
-    fakeAuth,
     immunizationResultFixture,
     laboratoryOrdersFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
 import {
@@ -44,12 +43,6 @@ import {
 import { formatDate, today } from "@/utils/dateUtil";
 import { DependentsView } from "@/views/private/dependents/DependentsView";
 import { DependentTimelineView } from "@/views/private/dependents/DependentTimelineView";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 /** A sideways swipe on an HgWindow (v-window): negative `dx` is a swipe to the left, to the next tab. */
 const swipe = (windowTestID: string, dx: number) =>
@@ -115,11 +108,7 @@ describe("Dependents", () => {
     beforeEach(() => {
         setBreakpoint(1366);
         resetRouter("/dependents");
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();
@@ -355,18 +344,19 @@ describe("Dependents", () => {
                 )
             );
             // web: the format menu; native downloads a PDF straight away
-            if (Platform.OS === "web")
+            if (Platform.OS === "web") {
                 await press(
                     screen.getByTestId(
                         "download-immunization-history-report-pdf-btn-KID"
                     )
                 );
-            else
+            } else {
                 expect(
                     screen.queryByTestId(
                         "download-immunization-history-report-pdf-btn-KID"
                     )
                 ).toBeNull();
+            }
             await press(screen.getByTestId("generic-message-submit-btn"));
             expect(generate.mock.calls[0][0]).toMatchObject({
                 template: "DependentImmunization",
@@ -486,14 +476,15 @@ describe("Dependents", () => {
                 "Health Records for Sam T"
             );
             // breadcrumbs are web only
-            if (Platform.OS === "web")
+            if (Platform.OS === "web") {
                 expect(
                     textOf(screen.getByTestId("breadcrumb-dependent-name"))
                 ).toContain("Sam T");
-            else
+            } else {
                 expect(
                     screen.queryByTestId("breadcrumb-dependent-name")
                 ).toBeNull();
+            }
             expect(screen.queryByTestId("add-comment-text-area")).toBeNull();
             await press(screen.getByTestId("backBtn"));
             expect(

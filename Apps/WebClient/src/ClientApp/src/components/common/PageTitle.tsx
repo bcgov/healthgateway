@@ -29,7 +29,9 @@ export function PageTitle({
 }) {
     const { isMobile } = useBreakpoint();
     usePageTitle(title);
-    if (inNavigationBar && Platform.OS !== "web") return null;
+    if (inNavigationBar && Platform.OS !== "web") {
+        return null;
+    }
     return (
         <View
             nativeID="pageTitle"

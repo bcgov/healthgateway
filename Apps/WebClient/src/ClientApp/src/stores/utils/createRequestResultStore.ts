@@ -71,12 +71,13 @@ export function createRequestResultStore<T>(options: {
                     try {
                         const result = await options.fetch(hdid);
                         if (result.resultStatus === ResultType.Success) {
-                            if (result.resourcePayload.length > 0)
+                            if (result.resourcePayload.length > 0) {
                                 services.tracking.trackEvent({
                                     action: Action.Load,
                                     text: Text.Data,
                                     dataset: options.dataset,
                                 });
+                            }
                             logger.info(`${options.name} loaded.`);
                             set((s) => ({
                                 states: setStateData(
@@ -87,8 +88,9 @@ export function createRequestResultStore<T>(options: {
                                 ),
                             }));
                         } else {
-                            if (result.resultError)
+                            if (result.resultError) {
                                 throw ResultError.fromModel(result.resultError);
+                            }
                             logger.warn(`${options.name} retrieval failed!`);
                         }
                         return result;
@@ -105,11 +107,11 @@ export function createRequestResultStore<T>(options: {
                                 resultError
                             ),
                         }));
-                        if (resultError?.statusCode === 429)
+                        if (resultError?.statusCode === 429) {
                             useErrorStore
                                 .getState()
                                 .setTooManyRequestsWarning("page");
-                        else
+                        } else {
                             useErrorStore
                                 .getState()
                                 .addError(
@@ -117,6 +119,7 @@ export function createRequestResultStore<T>(options: {
                                     options.errorSource,
                                     resultError?.traceId
                                 );
+                        }
                         throw error;
                     }
                 }),

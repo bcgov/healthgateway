@@ -20,6 +20,7 @@ import type { RequestResult } from "@/models/requestResult";
 import type { OidcTokenDetails, OidcUserInfo } from "@/models/user";
 import type { UserProfile } from "@/models/userProfile";
 import type { IAuthService } from "@/services/auth/authService";
+import { services } from "@/services/container";
 import type { IHttpClient } from "@/services/http/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import {
@@ -192,7 +193,9 @@ export class FakeHttp implements IHttpClient {
     ) {
         this.calls.push({ method, url, body, headers });
         const value = this.queue.shift();
-        if (value instanceof Error) return Promise.reject(value);
+        if (value instanceof Error) {
+            return Promise.reject(value);
+        }
         return Promise.resolve(value as T);
     }
     endSession() {}
@@ -235,8 +238,11 @@ export function fakeAuth(
  */
 export function updateStores(change: () => void) {
     const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    if (env.IS_REACT_ACT_ENVIRONMENT) act(change);
-    else change();
+    if (env.IS_REACT_ACT_ENVIRONMENT) {
+        act(change);
+    } else {
+        change();
+    }
 }
 
 /** Back to the state of a fresh app start. */
@@ -287,8 +293,9 @@ export function loadConfigWithDarkMode(enabled: boolean | undefined) {
         ...configFixture.webClient.featureToggleConfiguration,
         darkMode: { enabled: enabled ?? false },
     };
-    if (enabled === undefined)
+    if (enabled === undefined) {
         Reflect.deleteProperty(featureToggleConfiguration, "darkMode");
+    }
     updateStores(() =>
         useConfigStore.setState({
             config: {
@@ -313,6 +320,18 @@ export function signInRegistered(profile: Partial<UserProfile> = {}) {
         user.setProfile(makeProfile(profile));
         useUserStore.setState({ essentialDataLoaded: true });
     });
+}
+
+/**
+ * Starts the services on the fixture configuration, without analytics, and signs in the registered user
+ * (`signInRegistered`). Call it in `beforeEach`; `jest.restoreAllMocks()` takes the analytics stub off again.
+ */
+export function startSignedIn(profile: Partial<UserProfile> = {}) {
+    services.initialize(configFixture, fakeAuth());
+    jest.spyOn(services.tracking, "trackEvent").mockImplementation(
+        () => undefined
+    );
+    signInRegistered(profile);
 }
 
 /** A JSON `fetch` Response. */

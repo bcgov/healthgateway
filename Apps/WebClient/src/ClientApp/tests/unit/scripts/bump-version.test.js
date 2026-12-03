@@ -90,7 +90,9 @@ describe("versionName", () => {
 describe("main", () => {
     let dir;
     afterEach(() => {
-        if (dir) fs.rmSync(dir, { recursive: true, force: true });
+        if (dir) {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
     const versionFile = (version) => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), "version-"));

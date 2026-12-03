@@ -27,7 +27,9 @@ export class HospitalVisitService implements IHospitalVisitService {
     }
 
     async getHospitalVisits(hdid: string): Promise<HospitalVisit[]> {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.HospitalVisit)) return [];
+        if (!ConfigUtil.isDatasetEnabled(EntryType.HospitalVisit)) {
+            return [];
+        }
         try {
             return await this.http.get<HospitalVisit[]>(
                 `${this.baseUri}${this.HOSPITAL_VISIT_BASE_URI}/HospitalVisit/${hdid}?api-version=${this.API_VERSION}`

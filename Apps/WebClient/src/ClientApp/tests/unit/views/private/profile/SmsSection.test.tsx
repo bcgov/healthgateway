@@ -13,13 +13,7 @@ import {
     selectLoaderActive,
     useLoadingStore,
 } from "@/stores/loading.store";
-import {
-    configFixture,
-    fakeAuth,
-    makeProfile,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { makeProfile, resetStores, startSignedIn } from "@/test/fixtures";
 import {
     advanceTimers,
     changeText,
@@ -34,11 +28,7 @@ describe("SmsSection (UserProfileSmsComponent.vue port)", () => {
     beforeEach(() => {
         // the server check is debounced 500 ms; fake timers keep its state updates inside act()
         jest.useFakeTimers();
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         jest.useRealTimers();

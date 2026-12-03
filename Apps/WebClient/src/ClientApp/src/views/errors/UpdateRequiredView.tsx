@@ -26,8 +26,9 @@ export function UpdateRequiredView() {
         // again. Signed in, the lock screen covers the user's page as usual, and this shows once unlocked.
         const clear = () => {
             const lock = useAppLockStore.getState();
-            if (lock.locked && !useAuthStore.getState().isAuthenticated)
+            if (lock.locked && !useAuthStore.getState().isAuthenticated) {
                 lock.clearLock();
+            }
         };
         clear();
         const unsubscribe = useAppLockStore.subscribe(clear);

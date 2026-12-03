@@ -30,7 +30,9 @@ export const useLoadingStore = create<LoadingState>((set, get) => ({
         set((s) => ({ requests: { ...s.requests, [id]: text } })),
     hide: (id) =>
         set((s) => {
-            if (!(id in s.requests)) return s;
+            if (!(id in s.requests)) {
+                return s;
+            }
             const requests = { ...s.requests };
             delete requests[id];
             return { requests };
@@ -45,8 +47,11 @@ export const useLoadingStore = create<LoadingState>((set, get) => ({
                     : [...current, reason]
                 : current.filter((r) => r !== reason);
             const loaders = { ...s.loaders };
-            if (next.length > 0) loaders[loader] = next;
-            else delete loaders[loader];
+            if (next.length > 0) {
+                loaders[loader] = next;
+            } else {
+                delete loaders[loader];
+            }
             return { loaders };
         }),
     applyLoader: (loader, reason, promise) => {

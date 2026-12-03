@@ -25,8 +25,9 @@ export class NoteTimelineEntry extends TimelineEntry {
             0,
             NoteTimelineEntry.maxSumaryLength
         );
-        if (this.text.length > NoteTimelineEntry.maxSumaryLength)
+        if (this.text.length > NoteTimelineEntry.maxSumaryLength) {
             this.textSummary += "…";
+        }
         this.hdid = model.hdId ?? "";
         this.version = model.version;
     }

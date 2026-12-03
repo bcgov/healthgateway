@@ -146,7 +146,7 @@ export function HgAlert({
             ) : null}
         </>
     );
-    if (live)
+    if (live) {
         return (
             <LiveRegion
                 politeness={live}
@@ -157,6 +157,7 @@ export function HgAlert({
                 {content}
             </LiveRegion>
         );
+    }
     return (
         <View
             testID={testID}

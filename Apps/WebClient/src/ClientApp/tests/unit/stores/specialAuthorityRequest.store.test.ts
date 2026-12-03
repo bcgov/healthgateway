@@ -19,11 +19,10 @@ import {
 } from "@/stores/specialAuthorityRequest.store";
 import {
     configFixture,
-    fakeAuth,
     FakeHttp,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 const request = {
@@ -77,11 +76,7 @@ describe("SpecialAuthorityService (restSpecialAuthorityService port)", () => {
 
 describe("Special Authority store (stores/specialAuthorityRequest.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

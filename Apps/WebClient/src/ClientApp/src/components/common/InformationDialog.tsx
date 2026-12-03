@@ -19,7 +19,9 @@ interface Props {
 }
 
 function track(segment: InformationModalLinkSegment) {
-    if (!segment.analyticsText) return;
+    if (!segment.analyticsText) {
+        return;
+    }
     services.tracking.trackEvent({
         action: Action.ExternalLink,
         text: segment.analyticsText,

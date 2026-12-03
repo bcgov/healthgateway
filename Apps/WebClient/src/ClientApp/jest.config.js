@@ -17,10 +17,23 @@ const shared = {
 };
 
 /**
- * Two Jest projects so platform-specific modules (`.web.ts(x)` / `.native.ts(x)`) are both exercised:
- * unit tests (`*.test.ts`) run once on the native project; component tests (`*.test.tsx`) run on both.
- * @type {import('jest').Config}
+ * One Jest project per platform, each resolving `./X` to that platform's file as Metro does. A test's own suffix picks
+ * the platforms it runs on: `X.test.ts(x)` on all three, `X.web.test.ts(x)` on web, `X.native.test.ts(x)` on iOS and
+ * Android, `X.ios.test.ts(x)` on iOS, and `X.android.test.ts(x)` on Android.
  */
+const project = (displayName, preset, otherPlatforms, options = {}) => ({
+    ...shared,
+    displayName,
+    preset,
+    testMatch: ["<rootDir>/tests/unit/**/*.test.{ts,tsx,js}"],
+    testPathIgnorePatterns: [
+        "/node_modules/",
+        `\\.(${otherPlatforms.join("|")})\\.test\\.[jt]sx?$`,
+    ],
+    ...options,
+});
+
+/** @type {import('jest').Config} */
 module.exports = {
     // `npm run test:coverage`: the logic folders (gate 80%); views are covered by component and Maestro tests instead.
     // Root-level: in `projects` mode Jest reads coverage settings from the root config, not each project.
@@ -33,17 +46,16 @@ module.exports = {
     // Watchman's file list can lag right after files change (it reports repeated recrawls here), and a full crawl costs little
     watchman: false,
     projects: [
-        {
-            ...shared,
-            displayName: "native",
-            preset: "jest-expo/ios",
-            testMatch: ["<rootDir>/tests/unit/**/*.test.{ts,tsx,js}"],
-        },
-        {
-            ...shared,
-            displayName: "web",
-            preset: "jest-expo/web",
-            testMatch: ["<rootDir>/tests/unit/**/*.test.tsx"],
-        },
+        project("web", "jest-expo/web", ["native", "ios", "android"], {
+            testEnvironment:
+                "<rootDir>/tests/unit/support/webTestEnvironment.js",
+        }),
+        project("ios", "jest-expo/ios", ["web", "android"]),
+        project("android", "jest-expo/android", ["web", "ios"], {
+            setupFiles: [
+                ...shared.setupFiles,
+                "<rootDir>/tests/unit/support/androidSetup.js",
+            ],
+        }),
     ],
 };

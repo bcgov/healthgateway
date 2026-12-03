@@ -46,8 +46,12 @@ const categoryEntryTypes: Record<string, EntryType> = {
 const BCT_ODR_CATEGORY = "BctOdr";
 
 function actionText(actionType: NotificationActionType) {
-    if (actionType === NotificationActionType.InternalLink) return "View";
-    if (actionType === NotificationActionType.ExternalLink) return "More Info";
+    if (actionType === NotificationActionType.InternalLink) {
+        return "View";
+    }
+    if (actionType === NotificationActionType.ExternalLink) {
+        return "More Info";
+    }
     return undefined;
 }
 

@@ -49,11 +49,15 @@ export function useKeyboardClearanceBelowField(
     const setHeightFromFieldTop = useContext(ClearanceBelowFieldContext);
     const [focused, setFocused] = useState(false);
     // a field unmounted while focused never fires onBlur
-    if (!fieldShown && focused) setFocused(false);
+    if (!fieldShown && focused) {
+        setFocused(false);
+    }
     const reserving =
         setHeightFromFieldTop !== undefined && fieldShown && focused;
     useEffect(() => {
-        if (!reserving) return;
+        if (!reserving) {
+            return;
+        }
         setHeightFromFieldTop(heightFromFieldTop);
         return () => setHeightFromFieldTop(undefined);
     }, [reserving, setHeightFromFieldTop, heightFromFieldTop]);
@@ -73,7 +77,9 @@ export function usePinnedFooter(footer: ReactNode | undefined): boolean {
     const setFooter = useContext(PinnedFooterContext);
     const pinned = setFooter !== undefined && footer !== undefined;
     useEffect(() => {
-        if (!setFooter || footer === undefined) return;
+        if (!setFooter || footer === undefined) {
+            return;
+        }
         setFooter(footer);
         return () => setFooter(undefined);
     }, [setFooter, footer]);
@@ -119,14 +125,20 @@ function useFooterOnKeyboard(restInset: number) {
         {
             onStart: (e) => {
                 "worklet";
-                if (e.height === 0) return;
+                if (e.height === 0) {
+                    return;
+                }
                 const layout = measure(viewRef);
-                if (!layout) return;
+                if (!layout) {
+                    return;
+                }
                 const below = Math.max(
                     windowBottom - layout.pageY - layout.height,
                     0
                 );
-                if (below === belowView.value) return;
+                if (below === belowView.value) {
+                    return;
+                }
                 belowView.value = below;
                 scheduleOnRN(setBelowViewOnJs, below);
             },

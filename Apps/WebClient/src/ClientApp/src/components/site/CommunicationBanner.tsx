@@ -66,7 +66,9 @@ export function CommunicationBanner() {
         (s) => s.entries[type]?.communication?.text
     );
 
-    if (!text) return null;
+    if (!text) {
+        return null;
+    }
     return (
         <View
             // v-banner density default: 16px vertical padding, 16px start and 8px end, body-2 text (14px / 20px);

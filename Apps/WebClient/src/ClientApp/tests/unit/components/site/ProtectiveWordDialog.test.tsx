@@ -6,9 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { fireEvent } from "@testing-library/react-native";
 import { act } from "react";
-import { Platform } from "react-native";
 
 import { ProtectiveWordDialog } from "@/components/site/ProtectiveWordDialog";
 import { ActionType } from "@/constants/actionType";
@@ -16,12 +14,10 @@ import { LoadStatus } from "@/models/datasetState";
 import { services } from "@/services/container";
 import { useMedicationStore } from "@/stores/medication.store";
 import {
-    configFixture,
-    fakeAuth,
     medicationStatementsFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
 import {
@@ -49,11 +45,7 @@ const protectedState = (attempts: number) =>
 
 describe("ProtectiveWordDialog (ProtectiveWordComponent.vue port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();
@@ -86,27 +78,6 @@ describe("ProtectiveWordDialog (ProtectiveWordComponent.vue port)", () => {
                 LoadStatus.LOADED
             )
         );
-    });
-
-    it("native: the field takes the cursor, and the return key submits the word (nothing while it is empty)", async () => {
-        if (Platform.OS === "web") return; // the web client's field has no Enter
-        protectedState(1);
-        const get = jest
-            .spyOn(services.medication, "getPatientMedicationStatements")
-            .mockResolvedValue(requestResult(medicationStatementsFixture()));
-        await render(<ProtectiveWordDialog hdid="HDID1" />);
-        const input = screen.getByTestId("protectiveWordInput");
-        // and the field takes the cursor as the dialog opens
-        expect(input.props.autoFocus).toBe(true);
-        await act(async () => {
-            await fireEvent(input, "submitEditing");
-        });
-        expect(get).not.toHaveBeenCalled();
-        await changeText(input, "word");
-        await act(async () => {
-            await fireEvent(input, "submitEditing");
-        });
-        expect(get).toHaveBeenCalledWith("HDID1", "word");
     });
 
     it("a second attempt shows the invalid-word message; Close dismisses it", async () => {

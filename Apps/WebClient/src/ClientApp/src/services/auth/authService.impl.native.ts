@@ -21,8 +21,8 @@ import {
     type UnsealResult,
 } from "./authService";
 import { decodeJwtPayload } from "./jwt";
-import { StoredCopies, type StoredSession } from "./storedCopies.native";
-import { clearStoredSession, inOrder } from "./storedSession.native";
+import { StoredCopies, type StoredSession } from "./storedCopies";
+import { clearStoredSession, inOrder } from "./storedSession";
 
 const SCHEME = "healthgateway";
 
@@ -88,7 +88,9 @@ export class NativeAuthService implements IAuthService {
             this.sealStored,
             () => login !== this.login
         );
-        if (login !== this.login) return;
+        if (login !== this.login) {
+            return;
+        }
         if (stored.sealed) {
             this.awaitingUnseal = true;
             return;
@@ -98,7 +100,9 @@ export class NativeAuthService implements IAuthService {
             // kept unsealed by an earlier build, or newer than the sealed copy: sealed now, and opened after the prompt
             // like any other
             await this.persist(this.session, login);
-            if (login !== this.login) return;
+            if (login !== this.login) {
+                return;
+            }
             if (this.copies.isSealed) {
                 this.dropFromMemory();
                 return;
@@ -131,25 +135,33 @@ export class NativeAuthService implements IAuthService {
     }
 
     async unseal(options?: UnsealOptions): Promise<UnsealResult> {
-        if (!this.awaitingUnseal)
+        if (!this.awaitingUnseal) {
             return this.session ? "unsealed" : "unreadable";
+        }
         const login = this.login;
         let session: StoredSession | undefined;
         try {
             session = await this.copies.unseal();
         } catch (error) {
-            if (isVaultCancelled(error)) return "cancelled";
+            if (isVaultCancelled(error)) {
+                return "cancelled";
+            }
             logger.warn(
                 `Unable to unseal the stored session: ${describeError(error)}`
             );
             // signed out or reset while the prompt was open
-            if (login !== this.login) return "unreadable";
+            if (login !== this.login) {
+                return "unreadable";
+            }
             // only a key gone for good, or a damaged copy, ends the login: anything else may pass at the next try, and
             // it stays sealed
-            if (!isVaultKeyGone(error) && !isVaultCorrupt(error))
+            if (!isVaultKeyGone(error) && !isVaultCorrupt(error)) {
                 return "unavailable";
+            }
         }
-        if (login !== this.login) return "unreadable";
+        if (login !== this.login) {
+            return "unreadable";
+        }
         if (!session) {
             // nothing will ever read it: the key went with the device's security, or the copy is missing or damaged
             await this.clearSession();
@@ -158,8 +170,12 @@ export class NativeAuthService implements IAuthService {
         this.session = session;
         this.awaitingUnseal = false;
         await this.copies.unsealed();
-        if (login !== this.login) return "unreadable";
-        if (options?.restore) await this.restore(true);
+        if (login !== this.login) {
+            return "unreadable";
+        }
+        if (options?.restore) {
+            await this.restore(true);
+        }
         return "unsealed";
     }
 
@@ -176,9 +192,13 @@ export class NativeAuthService implements IAuthService {
             // its caller hears of a failure
             await this.refreshing?.catch(() => undefined);
             await inOrder(() => Promise.resolve());
-            if (login !== this.login) return;
+            if (login !== this.login) {
+                return;
+            }
         } while (this.refreshing);
-        if (!this.sealStored || !this.session || !this.copies.isSealed) return;
+        if (!this.sealStored || !this.session || !this.copies.isSealed) {
+            return;
+        }
         this.dropFromMemory();
     }
 
@@ -192,12 +212,15 @@ export class NativeAuthService implements IAuthService {
         const previous = this.sealStored;
         this.sealStored = sealed;
         const session = this.session;
-        if (!session) return;
+        if (!session) {
+            return;
+        }
         const login = this.login;
         try {
             await inOrder(async () => {
-                if (login === this.login)
+                if (login === this.login) {
                     await this.copies.write(session, sealed, true);
+                }
             });
         } catch (error) {
             this.sealStored = previous;
@@ -219,12 +242,16 @@ export class NativeAuthService implements IAuthService {
         idpHint?: string
     ): Promise<OidcTokenDetails> {
         const existing = this.getOidcTokenDetails();
-        if (existing && !existing.expired) return existing;
+        if (existing && !existing.expired) {
+            return existing;
+        }
 
         // signing out or resetting while this waits must not bring its login back, now or on the next launch
         const login = this.login;
         const discovery = await this.getDiscovery();
-        if (login !== this.login) throw new SessionEndedError();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         const request = new AuthSession.AuthRequest({
             clientId: this.oidcConfig.clientId,
             redirectUri: this.redirectUri,
@@ -239,7 +266,9 @@ export class NativeAuthService implements IAuthService {
         const result = await request.promptAsync(discovery, {
             preferEphemeralSession: true,
         });
-        if (login !== this.login) throw new SessionEndedError();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         if (result.type !== "success") {
             // "cancel"/"dismiss" = the sheet closed without returning to the redirect URI; "error" carries the
             // provider's error. Log enough to tell those apart when a login "just fails".
@@ -274,7 +303,9 @@ export class NativeAuthService implements IAuthService {
             throw new SessionEndedError();
         }
         await this.storeTokenResponse(token);
-        if (login !== this.login) throw new SessionEndedError();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         this.userInfo = undefined;
         return this.getOidcTokenDetails()!;
     }
@@ -286,10 +317,14 @@ export class NativeAuthService implements IAuthService {
     }
 
     private async endKeycloakSession(refreshToken?: string): Promise<void> {
-        if (!refreshToken) return;
+        if (!refreshToken) {
+            return;
+        }
         try {
             const discovery = await this.getDiscovery();
-            if (!discovery.endSessionEndpoint) return;
+            if (!discovery.endSessionEndpoint) {
+                return;
+            }
             const body = new URLSearchParams({
                 client_id: this.oidcConfig.clientId,
                 refresh_token: refreshToken,
@@ -301,18 +336,23 @@ export class NativeAuthService implements IAuthService {
                 },
                 body: body.toString(),
             });
-            if (!response.ok)
+            if (!response.ok) {
                 logger.warn(`Keycloak logout returned ${response.status}`);
+            }
         } catch (error) {
             logger.warn(`Keycloak logout failed: ${describeError(error)}`);
         }
     }
 
     async refreshToken(force = false): Promise<boolean> {
-        if (!this.session?.refreshToken) return false;
+        if (!this.session?.refreshToken) {
+            return false;
+        }
         const secondsLeft =
             this.session.expiresAt - Math.ceil(Date.now() / 1000);
-        if (!force && secondsLeft > REFRESH_CUSHION + 5) return false;
+        if (!force && secondsLeft > REFRESH_CUSHION + 5) {
+            return false;
+        }
         // One at a time: if Keycloak rotates refresh tokens, a second use of the same one is refused and ends the login
         this.refreshing ??= this.performRefresh(
             this.session.refreshToken
@@ -329,14 +369,18 @@ export class NativeAuthService implements IAuthService {
             discovery
         );
         // signed out while this was on its way: its tokens must not bring the login back
-        if (this.session?.refreshToken !== refreshToken) return false;
+        if (this.session?.refreshToken !== refreshToken) {
+            return false;
+        }
         await this.storeTokenResponse(token, this.session);
         return true;
     }
 
     getOidcTokenDetails(): OidcTokenDetails | null {
         const s = this.session;
-        if (!s) return null;
+        if (!s) {
+            return null;
+        }
         const claims = decodeJwtPayload<{ hdid?: string }>(s.idToken);
         return {
             idToken: s.idToken,
@@ -350,22 +394,31 @@ export class NativeAuthService implements IAuthService {
     }
 
     async getOidcUserInfo(): Promise<OidcUserInfo> {
-        if (this.userInfo) return this.userInfo;
+        if (this.userInfo) {
+            return this.userInfo;
+        }
         // this login's: signing out while waiting must not leave its identity behind for the next
         const login = this.login;
         const discovery = await this.getDiscovery();
-        if (login !== this.login) throw new SessionEndedError();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         if (!discovery.userInfoEndpoint || !this.session) {
             throw new Error("Not authenticated");
         }
         const response = await fetch(discovery.userInfoEndpoint, {
             headers: { Authorization: `Bearer ${this.session.accessToken}` },
         });
-        if (login !== this.login) throw new SessionEndedError();
-        if (!response.ok)
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
+        if (!response.ok) {
             throw new HttpError("Unable to load user info", response.status);
+        }
         const info = (await response.json()) as OidcUserInfo;
-        if (login !== this.login) throw new SessionEndedError();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         this.userInfo = info;
         return info;
     }
@@ -394,8 +447,9 @@ export class NativeAuthService implements IAuthService {
             !idToken ||
             typeof lifetime !== "number" ||
             !(lifetime > 0)
-        )
+        ) {
             throw new MalformedTokenError();
+        }
         this.restoreFailure = undefined;
         const issuedAt = token.issuedAt ?? Math.floor(Date.now() / 1000);
         const session: StoredSession = {
@@ -415,22 +469,28 @@ export class NativeAuthService implements IAuthService {
     /** Stores the session, sealed when device security is on. A failure is logged: the session still works in memory. */
     private async persist(session: StoredSession, login: number) {
         await inOrder(async () => {
-            if (login !== this.login) return;
+            if (login !== this.login) {
+                return;
+            }
             try {
                 await this.copies.write(session, this.sealStored);
                 return;
             } catch (error) {
                 if (this.sealStored)
-                    // an error, not a warning: device security is on, and the login is about to be stored without it
+                // an error, not a warning: device security is on, and the login is about to be stored without it
+                {
                     logger.error(
                         `Unable to seal session: ${describeError(error)}`
                     );
-                else
+                } else {
                     logger.warn(
                         `Unable to persist session: ${describeError(error)}`
                     );
+                }
             }
-            if (!this.sealStored) return;
+            if (!this.sealStored) {
+                return;
+            }
             // still there at the next start, which seals it then; until then it can't leave memory (`seal`)
             try {
                 await this.copies.write(session, false);

@@ -34,7 +34,7 @@ import { decorativeProps } from "@/utils/decorative";
 import { NotificationCentre } from "./NotificationCentre";
 import { RatingDialog } from "./RatingDialog";
 import { useLogoLink } from "./useLogoLink";
-import { UserMenu } from "./UserMenu.web";
+import { UserMenu } from "./UserMenu";
 
 /**
  * Port of HeaderComponent.vue (v-app-bar). Web only: native shows each stack's navigation bar (`useNativeStackOptions`).
@@ -100,8 +100,11 @@ export function Header() {
 
     function handleLogout() {
         setMenuOpen(false);
-        if (isValidIdp) setRatingOpen(true);
-        else processLogout();
+        if (isValidIdp) {
+            setRatingOpen(true);
+        } else {
+            processLogout();
+        }
     }
 
     function processLogout() {
@@ -209,8 +212,9 @@ export function Header() {
                                 type: Type.Profile,
                                 url: InternalUrl.Profile,
                             });
-                            if (pathname !== Path.Profile)
+                            if (pathname !== Path.Profile) {
                                 router.push(Path.Profile);
+                            }
                         }}
                         onLogout={handleLogout}
                     />

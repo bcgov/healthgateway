@@ -15,12 +15,6 @@ import { configFixture, fakeAuth, resetStores } from "@/test/fixtures";
 import { render, screen, textOf } from "@/test/ui";
 import { VppLoginView } from "@/views/auth/VppLoginView";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 describe("VppLoginView (VppLoginView.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);

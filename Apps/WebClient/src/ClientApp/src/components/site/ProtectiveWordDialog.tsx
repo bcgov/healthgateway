@@ -116,7 +116,9 @@ export function ProtectiveWordDialog({
                         Platform.OS === "web"
                             ? undefined
                             : () => {
-                                  if (protectiveWord) handleOk();
+                                  if (protectiveWord) {
+                                      handleOk();
+                                  }
                               }
                     }
                 />

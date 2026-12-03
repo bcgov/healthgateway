@@ -26,7 +26,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     preference: "light",
     hydrated: false,
     hydrate: async () => {
-        if (get().hydrated) return;
+        if (get().hydrated) {
+            return;
+        }
         try {
             revision += 1;
             const started = revision;

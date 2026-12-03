@@ -59,7 +59,7 @@ export class UserCommentService implements IUserCommentService {
         hdid: string,
         parentEntryId: string
     ): Promise<RequestResult<UserComment[]>> {
-        if (!this.isEnabled)
+        if (!this.isEnabled) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -67,6 +67,7 @@ export class UserCommentService implements IUserCommentService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         return this.call("getCommentsForEntry", () =>
             this.http.get<RequestResult<UserComment[]>>(
                 `${this.url(hdid)}/Entry?parentEntryId=${parentEntryId}`
@@ -77,7 +78,7 @@ export class UserCommentService implements IUserCommentService {
     async getCommentsForProfile(
         hdid: string
     ): Promise<RequestResult<Record<string, UserComment[]>>> {
-        if (!this.isEnabled)
+        if (!this.isEnabled) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -85,6 +86,7 @@ export class UserCommentService implements IUserCommentService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         return this.call("getCommentsForProfile", () =>
             this.http.get<RequestResult<Record<string, UserComment[]>>>(
                 this.url(hdid)
@@ -96,7 +98,9 @@ export class UserCommentService implements IUserCommentService {
         hdid: string,
         comment: UserComment
     ): Promise<UserComment | undefined> {
-        if (!this.isEnabled) return undefined;
+        if (!this.isEnabled) {
+            return undefined;
+        }
         const result = await this.call("createComment", () =>
             this.http.post<RequestResult<UserComment>>(this.url(hdid), comment)
         );

@@ -19,11 +19,10 @@ import { useConfigStore } from "@/stores/config.store";
 import { useErrorStore } from "@/stores/error.store";
 import {
     configFixture,
-    fakeAuth,
     FakeHttp,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 const doc = {
@@ -82,11 +81,7 @@ describe("ClinicalDocumentService (restClinicalDocumentService port)", () => {
 
 describe("clinical document stores (stores/clinicalDocument.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

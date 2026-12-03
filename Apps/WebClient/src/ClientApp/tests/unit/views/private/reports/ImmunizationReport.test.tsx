@@ -14,11 +14,9 @@ import { ReportFilterBuilder } from "@/models/reportFilter";
 import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
 import {
-    configFixture,
-    fakeAuth,
     immunizationResultFixture,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 import { render, screen, textOf, waitFor } from "@/test/ui";
 import {
@@ -26,22 +24,12 @@ import {
     type ImmunizationReportHandle,
 } from "@/views/private/reports/ImmunizationReport";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 const filter = ReportFilterBuilder.buildEmpty();
 
 describe("ImmunizationReport (ImmunizationReportComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

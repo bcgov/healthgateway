@@ -29,14 +29,16 @@ export class ReportFilter implements IReportFilter {
 
     public allowsDate(date: DateTime): boolean {
         let filterStart = true;
-        if (this.startDate !== null)
+        if (this.startDate !== null) {
             filterStart = date >= fromIsoDate(this.startDate);
+        }
 
         let filterEnd = true;
-        if (this.endDate !== null)
+        if (this.endDate !== null) {
             filterEnd =
                 date <
                 fromIsoDate(this.endDate).plus({ days: 1 }).startOf("day");
+        }
         return filterStart && filterEnd;
     }
 
@@ -57,7 +59,9 @@ export class ReportFilter implements IReportFilter {
     }
 
     public get filterText(): string {
-        if (!this.hasDateFilter()) return "";
+        if (!this.hasDateFilter()) {
+            return "";
+        }
         const start = this.startDate
             ? ` from ${formatDate(fromIsoDate(this.startDate))}`
             : "";

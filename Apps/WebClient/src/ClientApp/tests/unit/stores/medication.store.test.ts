@@ -18,21 +18,15 @@ import {
     useMedicationStore,
 } from "@/stores/medication.store";
 import {
-    configFixture,
-    fakeAuth,
     medicationStatementsFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 describe("medication store (stores/medication.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

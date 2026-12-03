@@ -224,8 +224,10 @@ describe("useRouteGuard (beforeEachGuard port)", () => {
         signInRegistered(makeProfile());
         resetRouter(Path.Root);
         await renderHook(() => useRouteGuard(true));
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(router.replace).not.toHaveBeenCalled();
-        else expect(router.replace).toHaveBeenCalledWith(Path.Home);
+        } else {
+            expect(router.replace).toHaveBeenCalledWith(Path.Home);
+        }
     });
 });

@@ -32,13 +32,16 @@ export function NoteEntry({
     async function handleDelete() {
         if (
             !(await confirmAction("Are you sure you want to delete this note?"))
-        )
+        ) {
             return;
+        }
         setIsSaving(true);
         deleteNote(hdid, entry.toModel())
             .catch((error: unknown) => {
-                if (isSessionEnded(error)) return;
-                if (error instanceof ResultError && error.statusCode !== 429)
+                if (isSessionEnded(error)) {
+                    return;
+                }
+                if (error instanceof ResultError && error.statusCode !== 429) {
                     useErrorStore
                         .getState()
                         .addError(
@@ -46,6 +49,7 @@ export function NoteEntry({
                             ErrorSourceType.Note,
                             error.traceId
                         );
+                }
             })
             .finally(() => setIsSaving(false));
     }

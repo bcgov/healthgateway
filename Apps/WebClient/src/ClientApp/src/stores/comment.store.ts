@@ -44,15 +44,18 @@ export const useCommentStore = create<CommentState>((set, get) => {
         });
         const errorStore = useErrorStore.getState();
         if (resultError?.statusCode === 429) {
-            if (errorType === ErrorType.Retrieve)
+            if (errorType === ErrorType.Retrieve) {
                 errorStore.setTooManyRequestsWarning("page");
-            else errorStore.setTooManyRequestsError("page");
-        } else
+            } else {
+                errorStore.setTooManyRequestsError("page");
+            }
+        } else {
             errorStore.addError(
                 errorType,
                 ErrorSourceType.Comment,
                 resultError?.traceId
             );
+        }
     }
 
     const withEntry = (
@@ -82,15 +85,16 @@ export const useCommentStore = create<CommentState>((set, get) => {
                 try {
                     const result =
                         await services.userComment.getCommentsForProfile(hdid);
-                    if (result.resultStatus === ResultType.Success)
+                    if (result.resultStatus === ResultType.Success) {
                         set({
                             comments: result.resourcePayload,
                             error: undefined,
                             status: LoadStatus.LOADED,
                         });
-                    else {
-                        if (result.resultError)
+                    } else {
+                        if (result.resultError) {
                             throw ResultError.fromModel(result.resultError);
+                        }
                         logger.warn(`Comments retrieval failed!`);
                     }
                 } catch (error) {
@@ -105,12 +109,13 @@ export const useCommentStore = create<CommentState>((set, get) => {
                     hdid,
                     comment
                 );
-                if (result === undefined)
+                if (result === undefined) {
                     logger.debug("Comment creation return undefined!");
-                else
+                } else {
                     withEntry(result.parentEntryId, (list) =>
                         [...list, result].sort(commentsSort)
                     );
+                }
                 return result;
             } catch (error) {
                 rethrowIfSessionEnded(error);

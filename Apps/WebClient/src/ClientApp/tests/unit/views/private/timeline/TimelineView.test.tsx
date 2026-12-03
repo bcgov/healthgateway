@@ -13,29 +13,18 @@ import { useNoteDialogStore } from "@/stores/note.store";
 import { setBreakpoint } from "@/test/breakpointMock";
 import {
     configFixture,
-    fakeAuth,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
 import { press, render, screen, unmount } from "@/test/ui";
 import { TimelineView } from "@/views/private/timeline/TimelineView";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 describe("TimelineView (UserTimelineView.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
         updateStores(() =>
             useConfigStore.setState({
                 config: {

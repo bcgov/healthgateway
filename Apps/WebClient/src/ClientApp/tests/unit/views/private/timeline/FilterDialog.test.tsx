@@ -27,12 +27,6 @@ import {
     formatFilterCount,
 } from "@/views/private/timeline/FilterDialog";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 describe("FilterDialog (FilterComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);

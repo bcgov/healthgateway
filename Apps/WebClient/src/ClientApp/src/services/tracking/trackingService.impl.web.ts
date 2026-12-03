@@ -44,7 +44,9 @@ class WebTrackingService implements ITrackingService {
 
     trackEvent(data: EventData) {
         logger.debug(`Tracking event: ${JSON.stringify(data)}`);
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
         trackSelfDescribingEvent({
             event: { schema: ACTION_SCHEMA, data: { ...data } },
         });
@@ -52,7 +54,9 @@ class WebTrackingService implements ITrackingService {
 
     trackPageView(_path: string) {
         logger.debug("Tracking page view");
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
         trackPageView();
     }
 }

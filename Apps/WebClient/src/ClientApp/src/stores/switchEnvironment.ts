@@ -15,7 +15,9 @@ export async function switchEnvironment(
     leavePage: () => void
 ): Promise<void> {
     const environment = useEnvironmentStore.getState();
-    if (selectEnvironment(environment).id === id) return;
+    if (selectEnvironment(environment).id === id) {
+        return;
+    }
     await resetApp(leavePage);
     await environment.select(id);
     environment.requestRestart();
@@ -28,7 +30,9 @@ export async function switchEnvironment(
  * as the last used. A reset that fails stops start-up (the error page), rather than carry a login across.
  */
 export async function settleEnvironment(): Promise<void> {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") {
+        return;
+    }
     const { effective, lastUsed } = useEnvironmentStore.getState();
     if (effective !== lastUsed) {
         logger.info(

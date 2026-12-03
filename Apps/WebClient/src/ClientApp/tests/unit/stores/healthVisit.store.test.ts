@@ -22,11 +22,10 @@ import {
 import {
     configFixture,
     encountersFixture,
-    fakeAuth,
     FakeHttp,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 describe("EncounterService (restEncounterService port)", () => {
@@ -73,11 +72,7 @@ describe("EncounterService (restEncounterService port)", () => {
 
 describe("health visit store (stores/healthVisit.ts port, createRequestResultStore)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

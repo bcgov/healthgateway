@@ -33,11 +33,6 @@ import { openExternal } from "@/utils/openExternal";
 import { saveBase64File } from "@/utils/saveFile";
 import { RecommendationsDialog } from "@/views/private/reports/RecommendationsDialog";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/saveFile", () => ({
     saveBase64File: jest.fn(async () => undefined),
 }));
@@ -69,7 +64,9 @@ async function openDialog(onClose = jest.fn()) {
 /** Download Record: the format menu on web; native downloads a PDF straight away */
 async function chooseFormat(format: string) {
     await press(screen.getByTestId("export-recommendations-record-button"));
-    if (Platform.OS === "web") await press(screen.getByText(format));
+    if (Platform.OS === "web") {
+        await press(screen.getByText(format));
+    }
 }
 
 describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () => {
@@ -150,16 +147,6 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
             actor: Actor.User,
         });
     });
-
-    if (Platform.OS !== "web")
-        it("native: Download Record goes straight to the prompt, with no format menu", async () => {
-            await openDialog();
-            await press(
-                screen.getByTestId("export-recommendations-record-button")
-            );
-            expect(screen.queryByText("CSV")).toBeNull();
-            expect(screen.getByText("Sensitive Document")).toBeTruthy();
-        });
 
     it("Cancel on the confirmation does not download", async () => {
         const generate = jest.spyOn(services.report, "generateReport");

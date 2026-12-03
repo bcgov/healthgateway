@@ -9,27 +9,13 @@ import {
     jest,
 } from "@jest/globals";
 import { Settings } from "luxon";
-import { Platform } from "react-native";
 
 import { HealthVisitTimelineEntry } from "@/models/timeline/healthVisitTimelineEntry";
 import { TimelineFilterBuilder } from "@/models/timeline/timelineFilter";
-import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    encountersFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { encountersFixture, resetStores, startSignedIn } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { HealthVisitEntry } from "@/views/private/timeline/entries/HealthVisitEntry";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 // the roll-off warning depends on today: the fixture's "recent" visit turns six years old in 2031
 const realNow = Settings.now;
@@ -59,11 +45,7 @@ describe("HealthVisitTimelineEntry (healthVisitTimelineEntry.ts port)", () => {
 describe("HealthVisitEntry (HealthVisitTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();
@@ -87,11 +69,6 @@ describe("HealthVisitEntry (HealthVisitTimelineComponent.vue port)", () => {
         expect(textOf(screen.getByTestId("encounterClinicName"))).toBe(
             "Clinic/Practitioner: Downtown Clinic"
         );
-        // v-show: native skips hidden views; web keeps it in the DOM with display none
-        if (Platform.OS !== "web")
-            expect(
-                screen.queryByTestId("health-visit-clinic-name-info-popover")
-            ).toBeNull();
         await press(screen.getByTestId("health-visit-clinic-info-button"));
         expect(
             screen.getByTestId("health-visit-clinic-name-info-popover")

@@ -41,18 +41,22 @@ export class ImmunizationService implements IImmunizationService {
     async getPatientImmunizations(hdid: string): Promise<ImmunizationResult> {
         logger.debug("Get patient immunizations");
         // read when called: the web client fixes it at construction, after the configuration has loaded
-        if (!ConfigUtil.isDatasetEnabled(EntryType.Immunization))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.Immunization)) {
             return { immunizations: [], recommendations: [] };
+        }
         try {
-            if (this.useV1) return await this.getV1(hdid);
+            if (this.useV1) {
+                return await this.getV1(hdid);
+            }
             try {
                 return await this.http.get<ImmunizationResult>(
                     `${this.baseUri}${this.IMMS_BASE_URI}?hdid=${hdid}&api-version=${this.API_VERSION}`
                 );
             } catch (error) {
                 rethrowIfSessionEnded(error);
-                if (!(error instanceof HttpError) || error.statusCode !== 400)
+                if (!(error instanceof HttpError) || error.statusCode !== 400) {
                     throw error;
+                }
             }
             // An environment not yet on V2 rejects the version with a 400; the wrong request would fail on V1 too
             const result = await this.getV1(hdid);
@@ -63,7 +67,9 @@ export class ImmunizationService implements IImmunizationService {
             logger.error(
                 "Error in RestImmunizationService.getPatientImmunizations()"
             );
-            if (error instanceof ResultError) throw error;
+            if (error instanceof ResultError) {
+                throw error;
+            }
             throw toResultError(error, ServiceCode.Immunization);
         }
     }
@@ -87,8 +93,9 @@ export class ImmunizationService implements IImmunizationService {
             }
             const { immunizations, recommendations, loadState } =
                 result.resourcePayload;
-            if (!loadState?.refreshInProgress || attempt >= V1_MAX_ATTEMPTS)
+            if (!loadState?.refreshInProgress || attempt >= V1_MAX_ATTEMPTS) {
                 return { immunizations, recommendations };
+            }
             logger.info("Immunizations load deferred");
             await new Promise((resolve) => setTimeout(resolve, V1_RETRY_MS));
         }

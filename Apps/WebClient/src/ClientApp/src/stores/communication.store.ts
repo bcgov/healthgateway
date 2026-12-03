@@ -76,7 +76,9 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
     ) {
         try {
             const result = await services.communication.getActive(type);
-            if (generation !== generationOf(type)) return;
+            if (generation !== generationOf(type)) {
+                return;
+            }
             update(type, {
                 communication: result.resourcePayload ?? null,
                 source,
@@ -84,8 +86,12 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
                 failedAt: undefined,
             });
         } catch (error) {
-            if (isSessionEnded(error)) return; // signed out while it ran: nothing to show, nothing to wait for
-            if (generation !== generationOf(type)) return;
+            if (isSessionEnded(error)) {
+                return;
+            } // signed out while it ran: nothing to show, nothing to wait for
+            if (generation !== generationOf(type)) {
+                return;
+            }
             update(type, {
                 source,
                 failedAt: Date.now(),
@@ -112,7 +118,9 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
             const source = services.communication.baseUri;
             const key = flightKey(type, source);
             const running = inFlight.get(key);
-            if (running) return running;
+            if (running) {
+                return running;
+            }
             let entry = get().entries[type];
             // another environment's (fetched as the app switched): not this one's, so neither shown nor kept
             if (entry && entry.source !== source) {
@@ -128,16 +136,20 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
             if (
                 entry?.fetchedAt !== undefined &&
                 now - entry.fetchedAt < maxAgeMs
-            )
+            ) {
                 return Promise.resolve();
+            }
             if (
                 entry?.failedAt !== undefined &&
                 now - entry.failedAt < COMMUNICATION_RETRY_MS
-            )
+            ) {
                 return Promise.resolve();
+            }
             const request = fetchType(type, generationOf(type), source).finally(
                 () => {
-                    if (inFlight.get(key) === request) inFlight.delete(key);
+                    if (inFlight.get(key) === request) {
+                        inFlight.delete(key);
+                    }
                 }
             );
             inFlight.set(key, request);
@@ -146,8 +158,11 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
 
         clear: (type) => {
             nextGeneration(type);
-            for (const key of [...inFlight.keys()])
-                if (key.startsWith(`${type}|`)) inFlight.delete(key);
+            for (const key of [...inFlight.keys()]) {
+                if (key.startsWith(`${type}|`)) {
+                    inFlight.delete(key);
+                }
+            }
             set((s) => {
                 const entries = { ...s.entries };
                 delete entries[type];
@@ -161,8 +176,9 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
                 CommunicationType.Email,
                 CommunicationType.InApp,
                 CommunicationType.Mobile,
-            ])
+            ]) {
                 nextGeneration(type);
+            }
             inFlight.clear();
             set({ entries: {} });
         },

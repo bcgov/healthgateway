@@ -23,7 +23,9 @@ class NativeTrackingService implements ITrackingService {
             return;
         }
         this.origin = config.origin;
-        if (this.tracker) return;
+        if (this.tracker) {
+            return;
+        }
         this.tracker = this.start(config);
         const waiting = this.waiting;
         this.waiting = [];
@@ -75,7 +77,9 @@ class NativeTrackingService implements ITrackingService {
             return;
         }
         void this.tracker.then((tracker) => {
-            if (tracker) event(tracker);
+            if (tracker) {
+                event(tracker);
+            }
         });
     }
 

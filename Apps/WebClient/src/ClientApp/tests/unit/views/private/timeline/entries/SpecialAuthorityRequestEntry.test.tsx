@@ -9,22 +9,10 @@ import {
 
 import { SpecialAuthorityRequestTimelineEntry } from "@/models/timeline/specialAuthorityRequestTimelineEntry";
 import { TimelineFilterBuilder } from "@/models/timeline/timelineFilter";
-import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, startSignedIn } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { SpecialAuthorityRequestEntry } from "@/views/private/timeline/entries/SpecialAuthorityRequestEntry";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 const model = {
     drugName: "OZEMPIC",
@@ -39,11 +27,7 @@ const model = {
 describe("SpecialAuthorityRequestEntry (SpecialAuthorityRequestTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

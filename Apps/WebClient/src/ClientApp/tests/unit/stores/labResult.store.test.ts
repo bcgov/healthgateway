@@ -17,21 +17,15 @@ import {
     useLabResultStore,
 } from "@/stores/labResult.store";
 import {
-    configFixture,
-    fakeAuth,
     laboratoryOrdersFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 describe("lab result store (stores/labResult.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         jest.useRealTimers();

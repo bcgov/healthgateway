@@ -22,6 +22,7 @@ import {
     updateStores,
 } from "@/test/fixtures";
 import {
+    attrOf,
     isDisabled,
     isOn,
     press,
@@ -31,12 +32,6 @@ import {
     waitFor,
 } from "@/test/ui";
 import { NotificationsSection } from "@/views/private/profile/NotificationsSection";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 const EMAIL = "BC Cancer Screening Letters email notifications";
 const SMS = "BC Cancer Screening Letters text (SMS) notifications";
@@ -271,12 +266,8 @@ describe("NotificationsSection (UserProfileNotificationsComponent.vue port)", ()
         ).toBeTruthy();
         const link = screen.getByTestId("information-modal-link-2-1");
         if (Platform.OS === "web") {
-            expect((link as unknown as HTMLElement).getAttribute("href")).toBe(
-                ExternalUrl.ScreeningContact
-            );
-            expect(
-                (link as unknown as HTMLElement).getAttribute("target")
-            ).toBe("_blank");
+            expect(attrOf(link, "href")).toBe(ExternalUrl.ScreeningContact);
+            expect(attrOf(link, "target")).toBe("_blank");
         }
         await press(link);
         expect(track).toHaveBeenCalledWith(
@@ -287,8 +278,9 @@ describe("NotificationsSection (UserProfileNotificationsComponent.vue port)", ()
                 url: ExternalUrl.ScreeningContact,
             })
         );
-        if (Platform.OS !== "web")
+        if (Platform.OS !== "web") {
             expect(open).toHaveBeenCalledWith(ExternalUrl.ScreeningContact);
+        }
         await press(screen.getByTestId("generic-message-ok-btn"));
         await waitFor(() =>
             expect(screen.queryByTestId("information-modal")).toBeNull()

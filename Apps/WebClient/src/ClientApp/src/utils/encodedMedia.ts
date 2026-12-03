@@ -22,12 +22,13 @@ export function handleReportDownloadError(
 ): void {
     const resultError = error instanceof ResultError ? error : undefined;
     logger.error(describeError(error));
-    if (resultError?.statusCode === 429)
+    if (resultError?.statusCode === 429) {
         useErrorStore
             .getState()
             .setTooManyRequestsError(TooManyRequestsLocation.Page);
-    else
+    } else {
         useErrorStore
             .getState()
             .addError(ErrorType.Download, errorSource, resultError?.traceId);
+    }
 }

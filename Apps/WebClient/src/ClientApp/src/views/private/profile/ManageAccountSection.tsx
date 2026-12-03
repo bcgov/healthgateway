@@ -29,7 +29,9 @@ export function ManageAccountSection() {
     const [closing, setClosing] = useState(false);
 
     function closeAccount() {
-        if (closing) return;
+        if (closing) {
+            return;
+        }
         setClosing(true);
         services.tracking.trackEvent({
             action: Action.ButtonClick,
@@ -42,18 +44,21 @@ export function ManageAccountSection() {
             closeUserAccount()
                 .then(() => setShowCloseWarning(false))
                 .catch((error: unknown) => {
-                    if (isSessionEnded(error)) return;
+                    if (isSessionEnded(error)) {
+                        return;
+                    }
                     logger.error(describeError(error));
                     if (
                         error instanceof ResultError &&
                         error.statusCode === 429
-                    )
+                    ) {
                         setTooMany(TooManyRequestsLocation.Page);
-                    else
+                    } else {
                         addCustomError(
                             `Unable to close ${ErrorSourceType.Profile}`,
                             ErrorSourceType.Profile
                         );
+                    }
                 })
                 .finally(() => setClosing(false))
         );

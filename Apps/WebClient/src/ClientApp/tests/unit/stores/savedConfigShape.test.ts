@@ -98,10 +98,14 @@ describe("what counts as a usable saved configuration", () => {
             unknown
         >;
         let node = copy;
-        for (const key of path.slice(0, -1))
+        for (const key of path.slice(0, -1)) {
             node = node[key] as Record<string, unknown>;
-        if (replacement === null) node[path[path.length - 1]] = null;
-        else delete node[path[path.length - 1]];
+        }
+        if (replacement === null) {
+            node[path[path.length - 1]] = null;
+        } else {
+            delete node[path[path.length - 1]];
+        }
         return copy;
     };
     const startsUp = (config: never) => {
@@ -116,8 +120,9 @@ describe("what counts as a usable saved configuration", () => {
         paths(configFixture).map((path) => [path.join("."), path] as const)
     )("without %s, it is rejected or still starts up", (_name, path) => {
         for (const config of [without(path), without(path, null)]) {
-            if (isUsableConfig(config))
+            if (isUsableConfig(config)) {
                 expect(() => startsUp(config as never)).not.toThrow();
+            }
         }
     });
 

@@ -67,7 +67,9 @@ describe("ProfileView (ProfileView.vue port)", () => {
         expect(levels[0]).toBe(Platform.OS === "web" ? 1 : 2);
         expect(levels).toContain(2);
         levels.forEach((level, i) => {
-            if (i > 0) expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
+            if (i > 0) {
+                expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
+            }
         });
     });
 });

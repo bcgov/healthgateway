@@ -30,7 +30,9 @@ export function AppModal({
     const shown = visible !== false && (overLock || !hidden);
     // before painting, so the tooltip does not flash over it
     useLayoutEffect(() => {
-        if (shown) closeActiveInfoTooltip();
+        if (shown) {
+            closeActiveInfoTooltip();
+        }
     }, [shown]);
     return (
         <Modal

@@ -91,16 +91,18 @@ export class PatientDataService implements IPatientDataService {
             const serviceName = serviceTypeMap.get(patientDataType);
             const datasetName =
                 patientDataTypeToEntryTypeMap.get(patientDataType);
-            if (serviceName && !ConfigUtil.isServiceEnabled(serviceName))
+            if (serviceName && !ConfigUtil.isServiceEnabled(serviceName)) {
                 throw new ResultError(
                     ServiceCode.PatientData,
                     `Service ${serviceName} is not enabled`
                 );
-            if (datasetName && !ConfigUtil.isDatasetEnabled(datasetName))
+            }
+            if (datasetName && !ConfigUtil.isDatasetEnabled(datasetName)) {
                 throw new ResultError(
                     ServiceCode.PatientData,
                     `Dataset ${datasetName} is not enabled`
                 );
+            }
         }
     }
 }

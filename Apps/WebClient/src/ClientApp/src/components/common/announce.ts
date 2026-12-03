@@ -23,7 +23,9 @@ const read = () => current;
  * Native: the platform's own announcement. Web: the hidden live regions `Announcer` keeps in the root layout.
  */
 export function announce(text: string, politeness: Politeness = "polite") {
-    if (!text) return;
+    if (!text) {
+        return;
+    }
     if (Platform.OS !== "web") {
         AccessibilityInfo.announceForAccessibility(text);
         return;

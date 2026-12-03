@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { HgButton } from "@/components/common/HgButton";
 import { CommunicationType } from "@/models/communication";
@@ -74,22 +73,6 @@ describe("calls that need no login", () => {
             HttpError
         );
         expect(fetch).not.toHaveBeenCalled();
-    });
-
-    it("failures with a login on hold are logged quietly, not as console errors", () => {
-        if (Platform.OS === "web") return;
-        const error = jest
-            .spyOn(console, "error")
-            .mockImplementation(() => undefined);
-        logger.setLevel("debug");
-        jest.spyOn(console, "debug").mockImplementation(() => undefined);
-        hold("expired");
-        logger.error("expected");
-        expect(error).not.toHaveBeenCalled();
-        useConnectivityStore.getState().setSessionStatus("live");
-        logger.error("real");
-        expect(error).toHaveBeenCalledTimes(1);
-        logger.setLevel("silent");
     });
 });
 

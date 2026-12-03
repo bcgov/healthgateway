@@ -23,8 +23,11 @@ function read(storage: () => Storage, key: string): string | null {
 
 function write(storage: () => Storage, key: string, value: string | null) {
     try {
-        if (value === null) storage().removeItem(key);
-        else storage().setItem(key, value);
+        if (value === null) {
+            storage().removeItem(key);
+        } else {
+            storage().setItem(key, value);
+        }
     } catch {
         // storage unavailable
     }

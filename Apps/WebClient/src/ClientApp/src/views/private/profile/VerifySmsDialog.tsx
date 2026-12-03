@@ -73,13 +73,16 @@ export function VerifySmsDialog({
 
     // showDialog(): send the code when the dialog opens with no resend timestamp yet
     useEffect(() => {
-        if (visible && resendIso === undefined)
+        if (visible && resendIso === undefined) {
             void Promise.resolve().then(sendUserSmsUpdate);
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible]);
 
     function sendUserSmsUpdate() {
-        if (sent) return;
+        if (sent) {
+            return;
+        }
         setSent(true);
         services.userProfile
             .updateSmsNumber(hdid, smsNumber)
@@ -89,16 +92,22 @@ export function VerifySmsDialog({
                 sentTimer.current = setTimeout(() => setSent(false), 5000);
             })
             .catch((error: unknown) => {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 setSent(false);
-                if (isTooManyRequestsError(error))
+                if (isTooManyRequestsError(error)) {
                     setTooManyWarning(TooManyRequestsLocation.Page);
-                else addError(ErrorType.Update, ErrorSourceType.Profile);
+                } else {
+                    addError(ErrorType.Update, ErrorSourceType.Profile);
+                }
             });
     }
 
     function verifySms(value: string) {
-        if (loading) return;
+        if (loading) {
+            return;
+        }
         const digits = value.replace(/\D/g, "");
         setLoading(true);
         services.userProfile
@@ -111,11 +120,15 @@ export function VerifySmsDialog({
                 }
             })
             .catch((error: unknown) => {
-                if (isSessionEnded(error)) return;
+                if (isSessionEnded(error)) {
+                    return;
+                }
                 logger.error(describeError(error));
-                if (error instanceof ResultError && error.statusCode === 429)
+                if (error instanceof ResultError && error.statusCode === 429) {
                     setTooManyError(TooManyRequestsLocation.VerifySmsModal);
-                else setUnexpectedError(true);
+                } else {
+                    setUnexpectedError(true);
+                }
             })
             .finally(() => {
                 setCode("");
@@ -204,7 +217,9 @@ export function VerifySmsDialog({
                             }
                             onChangeText={(v) => {
                                 setCode(v);
-                                if (v.length >= 6) verifySms(v);
+                                if (v.length >= 6) {
+                                    verifySms(v);
+                                }
                             }}
                             className="w-full mt-3"
                         />

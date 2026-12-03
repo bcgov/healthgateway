@@ -31,9 +31,15 @@ export async function expireSessionIfIdle(
     now: number,
     isStale: () => boolean = () => false
 ): Promise<void> {
-    if (Platform.OS === "web" || timeBeforeIdle <= 0) return;
-    if (useAppLockStore.getState().enabled) return;
-    if (!services.auth.getOidcTokenDetails()) return;
+    if (Platform.OS === "web" || timeBeforeIdle <= 0) {
+        return;
+    }
+    if (useAppLockStore.getState().enabled) {
+        return;
+    }
+    if (!services.auth.getOidcTokenDetails()) {
+        return;
+    }
     let stored: string | null = null;
     try {
         stored = await AsyncStorage.getItem(LAST_ACTIVE_KEY);
@@ -43,11 +49,15 @@ export async function expireSessionIfIdle(
         );
     }
     // replaced by a newer start-up while reading: this login may no longer be the one to judge
-    if (isStale()) return;
+    if (isStale()) {
+        return;
+    }
     const lastActive = Number(stored);
     const away = now - lastActive;
     const limit = timeBeforeIdle + MAX_IDLE_DIALOG_COUNTDOWN;
-    if (stored !== null && lastActive > 0 && away >= 0 && away <= limit) return;
+    if (stored !== null && lastActive > 0 && away >= 0 && away <= limit) {
+        return;
+    }
     logger.verbose("Session idle past the limit: signing out");
     await useAuthStore.getState().signOut();
 }

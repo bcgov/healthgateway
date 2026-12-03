@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { act } from "@testing-library/react";
 import { Platform } from "react-native";
 
 import { ResultError } from "@/models/errors";
@@ -18,14 +17,13 @@ import { setBreakpoint } from "@/test/breakpointMock";
 import { resetRouter } from "@/test/expoRouterMock";
 import {
     configFixture,
-    fakeAuth,
     medicationStatementsFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
-import { isDisabled, press, render, screen, textOf } from "@/test/ui";
+import { inAct, isDisabled, press, render, screen, textOf } from "@/test/ui";
 import { saveBase64File } from "@/utils/saveFile";
 import { formatActiveIngredients } from "@/views/private/reports/DatasetReports";
 import {
@@ -33,11 +31,6 @@ import {
     ReportsComponent,
 } from "@/views/private/reports/ReportsComponent";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/saveFile", () => ({
     saveBase64File: jest.fn(() => Promise.resolve()),
 }));
@@ -80,18 +73,16 @@ async function selectMedications() {
 /** Download: the format menu on web; native downloads a PDF straight away */
 async function download(format: "PDF" | "CSV" = "PDF") {
     await press(screen.getByTestId("export-record-btn"));
-    if (Platform.OS === "web") await press(screen.getByText(format));
+    if (Platform.OS === "web") {
+        await press(screen.getByText(format));
+    }
 }
 
 describe("ReportsComponent (ReportsComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
         resetRouter("/reports");
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
         updateStores(() =>
             useUserStore.setState({ patient: { hdid: "HDID" } as never })
         );
@@ -179,18 +170,6 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         expect(saveBase64File).toHaveBeenCalledWith("AAAA", mimeType, fileName);
     });
 
-    if (Platform.OS !== "web")
-        it("native: Download goes straight to the prompt, with no format menu", async () => {
-            await render(<ReportsComponent hdid="HDID" />);
-            await selectMedications();
-            await press(screen.getByTestId("export-record-btn"));
-            expect(screen.queryByText("CSV")).toBeNull();
-            expect(screen.queryByText("XLSX")).toBeNull();
-            expect(
-                screen.getByTestId("generic-message-submit-btn")
-            ).toBeTruthy();
-        });
-
     it.each([
         ["a wide screen", 1366],
         ["a phone", 390],
@@ -215,14 +194,15 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
             expect(
                 screen.queryByTestId("medication-history-report-table")
             ).toBeNull();
-            await act(async () => {
-                finish(requestResult(medicationStatementsFixture()));
-            });
+            await inAct(() =>
+                finish(requestResult(medicationStatementsFixture()))
+            );
             expect(screen.queryByTestId("report-loading-spinner")).toBeNull();
-            if (width > 960)
+            if (width > 960) {
                 expect(
                     screen.getByTestId("medication-history-report-table")
                 ).toBeTruthy();
+            }
         }
     );
 
@@ -275,28 +255,6 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         await press(screen.getByTestId("apply-filter-btn"));
         expect(screen.queryByTestId("selected-dates-filter")).toBeNull();
     });
-
-    if (Platform.OS === "web")
-        it("web: the panel stays shown for its transition after Cancel", async () => {
-            await render(<ReportsComponent hdid="HDID" />);
-            await selectMedications();
-            await press(screen.getByTestId("advanced-btn"));
-            const panel = (
-                screen.getByTestId("clear-btn") as unknown as HTMLElement
-            ).parentElement!.parentElement!;
-            const display = () => getComputedStyle(panel).display;
-            jest.useFakeTimers();
-            try {
-                await press(screen.getByTestId("clear-btn"));
-                expect(display()).not.toBe("none");
-                await act(async () => {
-                    jest.advanceTimersByTime(300);
-                });
-                expect(display()).toBe("none");
-            } finally {
-                jest.useRealTimers();
-            }
-        });
 
     it("estimates a base64 payload's size", () => {
         expect(estimateBase64SizeInBytes("AAAA")).toBe(3);

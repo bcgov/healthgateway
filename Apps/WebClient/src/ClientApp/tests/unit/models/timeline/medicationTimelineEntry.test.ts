@@ -32,12 +32,13 @@ describe("MedicationTimelineEntry (medicationTimelineEntry.ts port)", () => {
 
     it("keyword search covers practitioner, title and subtitle", () => {
         const e = new MedicationTimelineEntry(rx);
-        for (const k of ["smith", "AMOXI", "capsule"])
+        for (const k of ["smith", "AMOXI", "capsule"]) {
             expect(
                 e.matchesFilter(
                     TimelineFilterBuilder.create().withKeyword(k).build()
                 )
             ).toBe(true);
+        }
         expect(
             e.matchesFilter(
                 TimelineFilterBuilder.create().withKeyword("pharmacy").build()

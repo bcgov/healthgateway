@@ -6,7 +6,7 @@ import { selectIsDarkModeEnabled, useConfigStore } from "@/stores/config.store";
 import { selectUserName, useUserStore } from "@/stores/user.store";
 
 import { DarkModeMenuItem } from "./DarkModeMenuItem";
-import { HeaderMenu } from "./HeaderMenu.web";
+import { HeaderMenu } from "./HeaderMenu";
 
 interface Props {
     visible: boolean;

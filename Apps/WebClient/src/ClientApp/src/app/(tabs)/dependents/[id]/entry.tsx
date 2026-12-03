@@ -9,6 +9,8 @@ import { TimelineEntryPage } from "@/views/private/timeline/TimelineEntryPage";
 export default function DependentTimelineEntry() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const timelinePath = `${Path.Dependents}/${id}/timeline`;
-    if (Platform.OS === "web") return <Redirect href={toHref(timelinePath)} />;
+    if (Platform.OS === "web") {
+        return <Redirect href={toHref(timelinePath)} />;
+    }
     return <TimelineEntryPage timelinePath={timelinePath} />;
 }

@@ -34,7 +34,9 @@ export function pageIndex(
     pageWidth: number,
     pageCount: number
 ): number {
-    if (pageWidth <= 0 || pageCount <= 0) return 0;
+    if (pageWidth <= 0 || pageCount <= 0) {
+        return 0;
+    }
     const index = Math.round(offsetX / pageWidth);
     return Math.min(Math.max(index, 0), pageCount - 1);
 }
@@ -50,9 +52,15 @@ export function wrapPage(
     dx: number,
     dy: number
 ): number | undefined {
-    if (pageCount < 2) return undefined;
+    if (pageCount < 2) {
+        return undefined;
+    }
     const step = swipeStep(dx, dy);
-    if (step === 1 && startPage === pageCount - 1) return 0;
-    if (step === -1 && startPage === 0) return pageCount - 1;
+    if (step === 1 && startPage === pageCount - 1) {
+        return 0;
+    }
+    if (step === -1 && startPage === 0) {
+        return pageCount - 1;
+    }
     return undefined;
 }

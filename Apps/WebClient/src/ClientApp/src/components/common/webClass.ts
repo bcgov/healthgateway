@@ -6,10 +6,16 @@ import { Platform } from "react-native";
  */
 export function webClassRef(classes: Record<string, boolean>) {
     return (node: unknown) => {
-        if (Platform.OS !== "web" || !node) return;
+        if (Platform.OS !== "web" || !node) {
+            return;
+        }
         const list = (node as { classList?: DOMTokenList }).classList;
-        if (!list) return;
-        for (const [name, on] of Object.entries(classes)) list.toggle(name, on);
+        if (!list) {
+            return;
+        }
+        for (const [name, on] of Object.entries(classes)) {
+            list.toggle(name, on);
+        }
     };
 }
 
@@ -19,12 +25,17 @@ export function webClassRef(classes: Record<string, boolean>) {
  */
 export function webAttributeRef(name: string, value: string | false) {
     return (node: unknown) => {
-        if (Platform.OS !== "web" || !node) return;
+        if (Platform.OS !== "web" || !node) {
+            return;
+        }
         const element = node as {
             setAttribute?: (n: string, v: string) => void;
             removeAttribute?: (n: string) => void;
         };
-        if (value === false) element.removeAttribute?.(name);
-        else element.setAttribute?.(name, value);
+        if (value === false) {
+            element.removeAttribute?.(name);
+        } else {
+            element.setAttribute?.(name, value);
+        }
     };
 }

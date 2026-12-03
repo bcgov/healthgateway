@@ -35,8 +35,10 @@ export class MedicationService implements IMedicationService {
         protectiveWord?: string
     ): Promise<RequestResult<MedicationStatement[]>> {
         const headers: Record<string, string> = {};
-        if (protectiveWord) headers["protectiveWord"] = protectiveWord;
-        if (!ConfigUtil.isDatasetEnabled(EntryType.Medication))
+        if (protectiveWord) {
+            headers["protectiveWord"] = protectiveWord;
+        }
+        if (!ConfigUtil.isDatasetEnabled(EntryType.Medication)) {
             return {
                 pageIndex: 0,
                 pageSize: 0,
@@ -44,6 +46,7 @@ export class MedicationService implements IMedicationService {
                 resultStatus: ResultType.Success,
                 totalResultCount: 0,
             };
+        }
         try {
             return await this.http.get<RequestResult<MedicationStatement[]>>(
                 `${this.baseUri}${this.BASE_URI}/${hdid}`,

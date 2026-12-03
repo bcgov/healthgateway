@@ -8,22 +8,10 @@ import {
 } from "@jest/globals";
 
 import { HospitalVisitTimelineEntry } from "@/models/timeline/hospitalVisitTimelineEntry";
-import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, startSignedIn } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { HospitalVisitEntry } from "@/views/private/timeline/entries/HospitalVisitEntry";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 const visit = (overrides = {}) => ({
     encounterId: "h1",
@@ -40,11 +28,7 @@ const visit = (overrides = {}) => ({
 describe("HospitalVisitEntry (HospitalVisitTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();
@@ -73,8 +57,9 @@ describe("HospitalVisitEntry (HospitalVisitTimelineComponent.vue port)", () => {
             "hospital-visit-location",
             "hospital-visit-provider",
             "hospital-visit-date",
-        ])
+        ]) {
             expect(screen.getByTestId(`${id}-info-button`)).toBeTruthy();
+        }
     });
 
     it("an inpatient visit has no date tip", async () => {

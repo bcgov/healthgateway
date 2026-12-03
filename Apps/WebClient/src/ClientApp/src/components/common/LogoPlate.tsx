@@ -7,7 +7,9 @@ import { useColorScheme } from "@/hooks/useTheme";
  * (as brand guidelines usually require); in light mode the children render unchanged.
  */
 export function LogoPlate({ children }: { children: React.ReactNode }) {
-    if (useColorScheme() !== "dark") return <>{children}</>;
+    if (useColorScheme() !== "dark") {
+        return <>{children}</>;
+    }
     return (
         <View className="self-start rounded bg-brand-plate px-1.5 py-1">
             {children}

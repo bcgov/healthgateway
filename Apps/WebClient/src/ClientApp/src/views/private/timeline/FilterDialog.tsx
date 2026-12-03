@@ -23,7 +23,9 @@ import {
 
 /** "1.2K" past 999, as getFormattedFilterCount */
 export function formatFilterCount(num: number | undefined): string {
-    if (num === undefined) return "";
+    if (num === undefined) {
+        return "";
+    }
     return Math.abs(num) > 999
         ? Number.parseFloat(
               ((Math.round(num / 100) * 100) / 1000).toFixed(1)

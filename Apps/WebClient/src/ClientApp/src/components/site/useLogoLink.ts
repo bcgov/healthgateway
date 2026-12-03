@@ -29,8 +29,11 @@ export function useLogoLink() {
             destination: Destination.Home,
             url: InternalUrl.Home,
         });
-        if (Platform.OS === "web") router.push(destination);
-        else if (pathname !== destination) router.replace(destination);
+        if (Platform.OS === "web") {
+            router.push(destination);
+        } else if (pathname !== destination) {
+            router.replace(destination);
+        }
     }
 
     return { destination, follow };

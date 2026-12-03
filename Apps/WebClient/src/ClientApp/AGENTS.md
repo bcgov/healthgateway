@@ -21,8 +21,8 @@ npm run dev                      # Expo dev server on port 5002 (not alongside A
 npm run lintcheck                # ESLint (--max-warnings 0) + Prettier check, no writes
 npm run lint                     # ESLint --fix + Prettier --write
 npm run build                    # typecheck + lintcheck + web export to dist/
-npm test                         # Jest unit and component tests
-npm test -- --selectProjects web # one Jest project (native or web)
+npm test                         # Jest unit and component tests, on the web, ios and android projects
+npm test -- --selectProjects web # one Jest project (web, ios or android)
 npm run test:coverage            # Jest with an 80% coverage gate on stores, services, navigation, utils, and hooks
 npm run e2e:ios                  # Maestro flows on iOS
 npm run e2e:android              # Maestro flows on Android
@@ -30,11 +30,9 @@ npm run e2e:android              # Maestro flows on Android
 
 `build` already runs `typecheck` and `lintcheck`, so there's no need to run them separately first.
 
-Jest has two projects so that platform-specific modules are both exercised: unit tests (`*.test.ts`) run on the native project only, and component tests (`*.test.tsx`) run on both native and web.
-
 ## Project Layout Notes
 
-- `src/app/`: Expo Router routes. Keep these files thin; screens live in `src/views/`.
+- `src/app/`: Expo Router routes. Keep these files thin; screens live in `src/views/`, and route layouts in `src/views/layouts/`.
 - `src/components/`: UI primitives (`common/`) and the site shell (`site/`).
 - `src/theme/`: Design tokens, also used by Tailwind.
 - `modules/hg-secure-vault/`: native module for biometric-locked encryption.
@@ -48,12 +46,25 @@ Ignore `../ClientApp.old/` by default when searching or editing; it's the retire
 
 ## Code Conventions
 
-Source of truth: `eslint.config.js`, `.prettierrc`, and `tsconfig.json`.
+Source of truth: `eslint.config.js`, `.prettierrc`, and `tsconfig.json` (with `tsconfig.web.json`, `tsconfig.ios.json` and `tsconfig.android.json`).
 
 - `lintcheck` runs with `--max-warnings 0`, so warnings fail the check: remove unused imports and variables, and avoid `any` in favour of precise types.
 - Unused function parameters are allowed only when prefixed with `_`.
 - Type-aware `typescript-eslint` rules are enabled. Mark promises that are deliberately not awaited with `void`.
-- Platform-specific modules use `.web.ts(x)`, `.ios.ts(x)`, `.android.ts(x)`, and `.native.ts(x)` suffixes.
+- Platform-specific modules:
+    - A suffix-free `X.ts(x)` file runs on every platform. It may still branch on `Platform.OS` for small differences.
+    - A module that only one platform uses gets that platform's suffix, even with no sibling: `X.web.ts(x)`, `X.native.ts(x)` (iOS and Android), `X.ios.ts(x)` or `X.android.ts(x)`.
+    - Once a module needs different code per platform, split it into `X.web.ts(x)` and either `X.native.ts(x)` or both `X.ios.ts(x)` and `X.android.ts(x)`, with no suffix-free `X` left. Put code or types the platform files share in `X.shared.ts(x)`.
+    - Import a split or single-platform module without a suffix (`./X`); Metro, Jest and TypeScript each pick the platform's file. Shared code can't import a single-platform module, as the other platforms have no file to resolve: give the module a version for every platform its caller runs on (a `.web` version that does nothing, say), or split the caller.
+    - Route files in `src/app` never take a platform suffix: Expo Router bundles every file in `src/app` on every platform and picks the route at run time, so each one must resolve everywhere. A layout that differs by platform is a one-line re-export of a split module in `src/views/layouts/` (`export { default } from "@/views/layouts/HomeLayout";`, with `HomeLayout.web.tsx` and `HomeLayout.native.tsx`); a page renders a split view instead. Export the same names from every platform's file (an empty `unstable_settings` on web, say).
+    - TypeScript checks the code once per platform (`npm run typecheck` runs `tsc -b`): `tsconfig.json` only references `tsconfig.web.json`, `tsconfig.ios.json` and `tsconfig.android.json`, which resolve `./X` as that platform's bundle does (`moduleSuffixes`). The editor and ESLint check each file in the first of those that includes it: shared and `.web` files as web, `.native` and `.ios` files as iOS, and `.android` files as Android.
+
+### Tests
+
+- Jest has a project per platform (`web`, `ios` and `android`), each resolving `./X` to that platform's file as Metro does.
+- A test's own suffix picks the platforms it runs on: `X.test.ts(x)` on all three, `X.web.test.ts(x)` on web, `X.native.test.ts(x)` on iOS and Android, `X.ios.test.ts(x)` on iOS, and `X.android.test.ts(x)` on Android. Name a test for the platforms it's meaningful on: tests of a `.native` module are `.native.test.ts`.
+- Put a test that applies to some platforms only in that platform's test file, next to the shared one, rather than behind an `if (Platform.OS …)` return.
+- `@/test/ui` is `ui.web.tsx` on web and `ui.native.tsx` on iOS and Android, so a shared test uses only the helpers both export. Tests that read the DOM or the native test renderer's `.props` belong in a platform test file.
 
 ### Comments
 
@@ -74,7 +85,7 @@ Use `//` for everything except the TSDoc cases below:
 - A short note at the end of a line, e.g. on a guard clause or a constant.
 - A note on a non-exported function or constant.
 
-Write `// ` followed by a sentence or fragment. A capital letter and periods are required only when the comment has more than one sentence. Avoid `/* */` wherever possible.
+Write `//` followed by a space and a sentence or fragment. A capital letter and periods are required only when the comment has more than one sentence. Avoid `/* */` wherever possible.
 
 Examples:
 

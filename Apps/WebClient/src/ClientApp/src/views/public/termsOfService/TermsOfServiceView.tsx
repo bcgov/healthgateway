@@ -21,7 +21,9 @@ export function TermsOfServiceView() {
             .getTermsOfService()
             .then((t) => setHtml(t.content))
             .catch((e) => {
-                if (isSessionEnded(e)) return;
+                if (isSessionEnded(e)) {
+                    return;
+                }
                 logger.error("Unable to load terms of service", e);
                 setError(true);
             });

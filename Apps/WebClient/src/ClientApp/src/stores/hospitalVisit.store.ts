@@ -56,12 +56,13 @@ export const useHospitalVisitStore = create<HospitalVisitStoreState>(
                             await services.hospitalVisit.getHospitalVisits(
                                 hdid
                             );
-                        if (result.length > 0)
+                        if (result.length > 0) {
                             services.tracking.trackEvent({
                                 action: Action.Load,
                                 text: Text.Data,
                                 dataset: Dataset.HospitalVisits,
                             });
+                        }
                         logger.info("Hospital Visits loaded.");
                         set((s) => ({
                             states: setStateData(
@@ -85,11 +86,11 @@ export const useHospitalVisitStore = create<HospitalVisitStoreState>(
                                 resultError
                             ),
                         }));
-                        if (resultError?.statusCode === 429)
+                        if (resultError?.statusCode === 429) {
                             useErrorStore
                                 .getState()
                                 .setTooManyRequestsWarning("page");
-                        else
+                        } else {
                             useErrorStore
                                 .getState()
                                 .addError(
@@ -97,6 +98,7 @@ export const useHospitalVisitStore = create<HospitalVisitStoreState>(
                                     ErrorSourceType.HospitalVisit,
                                     resultError?.traceId
                                 );
+                        }
                         throw error;
                     }
                 }),

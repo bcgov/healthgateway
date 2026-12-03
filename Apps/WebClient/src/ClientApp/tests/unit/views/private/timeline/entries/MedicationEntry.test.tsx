@@ -8,33 +8,20 @@ import {
 } from "@jest/globals";
 
 import { MedicationTimelineEntry } from "@/models/timeline/medicationTimelineEntry";
-import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
 import {
-    configFixture,
-    fakeAuth,
     medicationStatementsFixture,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { MedicationEntry } from "@/views/private/timeline/entries/MedicationEntry";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 describe("MedicationEntry (MedicationTimelineComponent.vue port)", () => {
     const [rx, assessment] = medicationStatementsFixture();
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

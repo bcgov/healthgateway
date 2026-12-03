@@ -50,12 +50,13 @@ export class LaboratoryService implements ILaboratoryService {
     }
 
     async getCovid19LaboratoryOrders(hdid: string) {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.Covid19TestResult))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.Covid19TestResult)) {
             return empty<Covid19LaboratoryOrderResult>({
                 loaded: true,
                 retryin: 0,
                 orders: [],
             });
+        }
         try {
             return await this.http.get<
                 RequestResult<Covid19LaboratoryOrderResult>
@@ -72,13 +73,14 @@ export class LaboratoryService implements ILaboratoryService {
     }
 
     async getLaboratoryOrders(hdid: string) {
-        if (!ConfigUtil.isDatasetEnabled(EntryType.LabResult))
+        if (!ConfigUtil.isDatasetEnabled(EntryType.LabResult)) {
             return empty<LaboratoryOrderResult>({
                 loaded: true,
                 queued: false,
                 retryin: 0,
                 orders: [],
             });
+        }
         try {
             return await this.http.get<RequestResult<LaboratoryOrderResult>>(
                 `${this.baseUri}${this.LABORATORY_BASE_URI}/LaboratoryOrders?hdid=${hdid}`
@@ -101,12 +103,13 @@ export class LaboratoryService implements ILaboratoryService {
         const covidEnabled = ConfigUtil.isDatasetEnabled(
             EntryType.Covid19TestResult
         );
-        if ((!labEnabled && !isCovid19) || (!covidEnabled && isCovid19))
+        if ((!labEnabled && !isCovid19) || (!covidEnabled && isCovid19)) {
             return empty<LaboratoryReport>({
                 data: "",
                 encoding: "",
                 mediaType: "",
             });
+        }
         try {
             return await this.http.get<RequestResult<LaboratoryReport>>(
                 `${this.baseUri}${this.LABORATORY_BASE_URI}/${reportId}/Report?hdid=${hdid}&isCovid19=${isCovid19}`

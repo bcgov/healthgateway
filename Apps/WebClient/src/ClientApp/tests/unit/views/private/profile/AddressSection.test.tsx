@@ -71,9 +71,10 @@ describe("AddressSection (UserProfileAddressComponent.vue port)", () => {
         await renderWith(undefined, undefined);
         expect(screen.getByTestId("no-postal-address-text")).toBeTruthy();
         const link = screen.getByText("this page");
-        if (Platform.OS === "web")
+        if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe(
                 "https://www.addresschange.gov.bc.ca"
             );
+        }
     });
 });

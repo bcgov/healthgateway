@@ -21,9 +21,14 @@ export function neighbourTab(
     step: -1 | 1
 ): HgTab | undefined {
     const at = tabs.findIndex((t) => t.value === value);
-    if (at < 0) return undefined;
-    for (let i = at + step; i >= 0 && i < tabs.length; i += step)
-        if (!tabs[i].disabled) return tabs[i];
+    if (at < 0) {
+        return undefined;
+    }
+    for (let i = at + step; i >= 0 && i < tabs.length; i += step) {
+        if (!tabs[i].disabled) {
+            return tabs[i];
+        }
+    }
     return undefined;
 }
 
@@ -66,10 +71,14 @@ export function HgWindow({
         testID: testID ? `${testID}-swipe` : undefined,
         block: parent,
         onDeactivate: (e) => {
-            if (e.canceled || e.pointerType === PointerType.MOUSE) return;
+            if (e.canceled || e.pointerType === PointerType.MOUSE) {
+                return;
+            }
             const step = swipeStep(e.translationX, e.translationY);
             const tab = step ? neighbourTab(tabs, value, step) : undefined;
-            if (!tab) return;
+            if (!tab) {
+                return;
+            }
             tab.onPress?.();
             onChange(tab.value);
         },

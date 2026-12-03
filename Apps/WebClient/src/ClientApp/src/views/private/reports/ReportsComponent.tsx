@@ -110,8 +110,11 @@ const reportErrorSources = new Map<EntryType, ErrorSourceType>([
 /** estimateBase64SizeInBytes: the decoded size, to refuse a huge PDF before converting it */
 export function estimateBase64SizeInBytes(base64: string): number {
     let padding = 0;
-    if (base64.endsWith("==")) padding = 2;
-    else if (base64.endsWith("=")) padding = 1;
+    if (base64.endsWith("==")) {
+        padding = 2;
+    } else if (base64.endsWith("=")) {
+        padding = 1;
+    }
     return Math.floor((base64.length * 3) / 4) - padding;
 }
 
@@ -211,7 +214,9 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
 
     function closeAdvanced() {
         setIsAdvancedOpen(false);
-        if (Platform.OS !== "web") return;
+        if (Platform.OS !== "web") {
+            return;
+        }
         setIsAdvancedLeaving(true);
         setTimeout(() => setIsAdvancedLeaving(false), PANEL_TRANSITION_MS);
     }
@@ -248,7 +253,9 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
     }
 
     async function downloadReport() {
-        if (!selectedEntryType || !report.current) return;
+        if (!selectedEntryType || !report.current) {
+            return;
+        }
         const reportName =
             getEntryTypeDetails(selectedEntryType)?.name ?? "selected";
         setIsGeneratingReport(true);
@@ -265,38 +272,43 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                 getReportHeaderData(hdid, reportFilter)
             );
             // Prefer the backend error: it holds the report service's own failure message.
-            if (result.resultError)
+            if (result.resultError) {
                 throw ResultError.fromModel(result.resultError);
-            if (!result.resourcePayload?.data)
+            }
+            if (!result.resourcePayload?.data) {
                 throw new ResultError(
                     ServiceCode.Report,
                     `Unable to download the ${reportName} report.`,
                     500
                 );
+            }
             const base64Data = result.resourcePayload.data;
             // Large base64 payloads can exhaust memory during conversion: block PDFs over ~25 MB.
             if (
                 reportFormatType === ReportFormatType.PDF &&
                 estimateBase64SizeInBytes(base64Data) > 25 * 1024 * 1024
-            )
+            ) {
                 throw new ResultError(
                     ServiceCode.Report,
                     `The ${reportName} PDF report is too large to generate. Please reduce the date range or apply additional filters and try again.`,
                     413
                 );
+            }
             await saveBase64File(
                 base64Data,
                 reportMimeTypeMap.get(reportFormatType) ?? "",
                 result.resourcePayload.fileName
             );
         } catch (error) {
-            if (isSessionEnded(error)) return;
+            if (isSessionEnded(error)) {
+                return;
+            }
             const resultError =
                 error instanceof ResultError ? error : undefined;
             logger.error(describeError(error));
-            if (resultError?.statusCode === 429)
+            if (resultError?.statusCode === 429) {
                 useErrorStore.getState().setTooManyRequestsError("page");
-            else
+            } else {
                 useErrorStore
                     .getState()
                     .addError(
@@ -305,6 +317,7 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                             ErrorSourceType.ExportRecords,
                         resultError?.traceId ?? ""
                     );
+            }
         } finally {
             setIsGeneratingReport(false);
         }

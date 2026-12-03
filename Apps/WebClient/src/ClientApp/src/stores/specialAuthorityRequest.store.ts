@@ -66,21 +66,23 @@ export const useSpecialAuthorityRequestStore =
                             await services.specialAuthority.getPatientMedicationRequest(
                                 hdid
                             );
-                        if (result.resultStatus === ResultType.Error)
+                        if (result.resultStatus === ResultType.Error) {
                             throw result.resultError
                                 ? ResultError.fromModel(result.resultError)
                                 : new ResultError(
                                       "SpecialAuthorityStore",
                                       "Unknown API error when retrieving special authority requests."
                                   );
-                        if (result.resourcePayload.length > 0)
+                        }
+                        if (result.resourcePayload.length > 0) {
                             services.tracking.trackEvent({
                                 action: Action.Load,
                                 text: Text.Data,
                                 dataset: Dataset.SpecialAuthorityRequests,
                             });
+                        }
                         // setSpecialAuthorityRequests: anything but success is kept as an error state, without a banner
-                        if (result.resultStatus === ResultType.Success)
+                        if (result.resultStatus === ResultType.Success) {
                             set((s) => ({
                                 states: setStateData(
                                     s.states,
@@ -89,7 +91,7 @@ export const useSpecialAuthorityRequestStore =
                                     result.resourcePayload
                                 ),
                             }));
-                        else {
+                        } else {
                             const errorResult = result.resultError
                                 ? ResultError.fromModel(result.resultError)
                                 : new ResultError(
@@ -119,11 +121,11 @@ export const useSpecialAuthorityRequestStore =
                                 resultError
                             ),
                         }));
-                        if (resultError?.statusCode === 429)
+                        if (resultError?.statusCode === 429) {
                             useErrorStore
                                 .getState()
                                 .setTooManyRequestsWarning("page");
-                        else
+                        } else {
                             useErrorStore
                                 .getState()
                                 .addError(
@@ -131,6 +133,7 @@ export const useSpecialAuthorityRequestStore =
                                     ErrorSourceType.MedicationRequests,
                                     resultError?.traceId
                                 );
+                        }
                         throw error;
                     }
                 }),

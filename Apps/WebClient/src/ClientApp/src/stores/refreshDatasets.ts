@@ -18,7 +18,9 @@ function stale<S extends { status: LoadStatus }>(
     hdid: string
 ): Record<string, S> {
     const state = states[hdid];
-    if (state?.status !== LoadStatus.LOADED) return states;
+    if (state?.status !== LoadStatus.LOADED) {
+        return states;
+    }
     return { ...states, [hdid]: { ...state, status: LoadStatus.NONE } };
 }
 
@@ -48,10 +50,12 @@ export function markTimelineDatasetsStale(hdid: string): void {
             ? s
             : { states: stale(s.states, hdid) }
     );
-    if (useNoteStore.getState().status === LoadStatus.LOADED)
+    if (useNoteStore.getState().status === LoadStatus.LOADED) {
         useNoteStore.setState({ status: LoadStatus.NONE });
-    if (useCommentStore.getState().status === LoadStatus.LOADED)
+    }
+    if (useCommentStore.getState().status === LoadStatus.LOADED) {
         useCommentStore.setState({ status: LoadStatus.NONE });
+    }
 }
 
 /** Drops a loaded or failed dataset, so its next retrieve fetches from empty. One still being fetched is left to finish. */
@@ -60,7 +64,9 @@ function cleared<S extends { status: LoadStatus }>(
     hdid: string
 ): Record<string, S> {
     const state = states[hdid] as S | undefined;
-    if (!state || state.status === LoadStatus.REQUESTED) return states;
+    if (!state || state.status === LoadStatus.REQUESTED) {
+        return states;
+    }
     const rest = { ...states };
     delete rest[hdid];
     return rest;
@@ -100,10 +106,12 @@ export function clearTimelineDatasets(hdid: string, ownHdid: string): void {
     if (
         hdid === ownHdid &&
         (notes === LoadStatus.LOADED || notes === LoadStatus.ERROR)
-    )
+    ) {
         useNoteStore.setState({ notes: [], status: LoadStatus.NONE });
-    if (useCommentStore.getState().status === LoadStatus.LOADED)
+    }
+    if (useCommentStore.getState().status === LoadStatus.LOADED) {
         useCommentStore.setState({ status: LoadStatus.NONE });
+    }
 }
 
 /** Services pull to refresh: the stored status stays on screen until the new one arrives. */
@@ -188,34 +196,42 @@ const perPerson = {
 
 /** One data API's turn in a background refresh: its records stay on screen until the new ones arrive. */
 export function markDatasetStale(name: string, hdid: string): void {
-    if (name === "medication")
+    if (name === "medication") {
         useMedicationStore.setState((s) =>
             (s.states[hdid]?.protectiveWordAttempts ?? 0) > 0
                 ? s
                 : { states: stale(s.states, hdid) }
         );
-    else if (name === "notes") {
-        if (useNoteStore.getState().status === LoadStatus.LOADED)
+    } else if (name === "notes") {
+        if (useNoteStore.getState().status === LoadStatus.LOADED) {
             useNoteStore.setState({ status: LoadStatus.NONE });
+        }
     } else if (name === "comments") {
-        if (useCommentStore.getState().status === LoadStatus.LOADED)
+        if (useCommentStore.getState().status === LoadStatus.LOADED) {
             useCommentStore.setState({ status: LoadStatus.NONE });
+        }
     } else if (name === "dependents") {
-        if (useDependentStore.getState().status === LoadStatus.LOADED)
+        if (useDependentStore.getState().status === LoadStatus.LOADED) {
             useDependentStore.setState({ status: LoadStatus.NONE });
-    } else
+        }
+    } else {
         perPerson[name]?.setState((s) => ({ states: stale(s.states, hdid) }));
+    }
 }
 
 /** A clear by hand: the records go from memory, not just from being current. */
 export function clearDatasetRecords(name: string, hdid: string): void {
-    if (name === "notes") useNoteStore.getState().reset();
-    else if (name === "comments") useCommentStore.getState().reset();
-    else if (name === "dependents") useDependentStore.getState().reset();
-    else
+    if (name === "notes") {
+        useNoteStore.getState().reset();
+    } else if (name === "comments") {
+        useCommentStore.getState().reset();
+    } else if (name === "dependents") {
+        useDependentStore.getState().reset();
+    } else {
         perPerson[name]?.setState((s) => ({
             states: Object.fromEntries(
                 Object.entries(s.states).filter(([person]) => person !== hdid)
             ),
         }));
+    }
 }

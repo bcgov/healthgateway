@@ -104,8 +104,9 @@ export function AddQuickLinkDialog({ visible, onClose }: Props) {
         if (
             useErrorStore.getState().tooManyRequestsError ===
             TooManyRequestsLocation.AddQuickLinkModal
-        )
+        ) {
             errorStore.clearTooManyRequestsError();
+        }
     }
 
     function cancel() {
@@ -120,11 +121,12 @@ export function AddQuickLinkDialog({ visible, onClose }: Props) {
         const links: QuickLink[] = [...(quickLinks ?? [])];
         for (const module of selected) {
             const details = getEntryTypeByModule(module);
-            if (details)
+            if (details) {
                 links.push({
                     name: details.name,
                     filter: { modules: [module] },
                 });
+            }
         }
         try {
             const tasks: Promise<void>[] = [updateQuickLinks(links)];
@@ -141,13 +143,17 @@ export function AddQuickLinkDialog({ visible, onClose }: Props) {
             await Promise.all(tasks);
             onClose();
         } catch (e) {
-            if (isSessionEnded(e)) return;
+            if (isSessionEnded(e)) {
+                return;
+            }
             logger.error(describeError(e));
-            if (isTooManyRequestsError(e))
+            if (isTooManyRequestsError(e)) {
                 errorStore.setTooManyRequestsError(
                     TooManyRequestsLocation.AddQuickLinkModal
                 );
-            else setError(true);
+            } else {
+                setError(true);
+            }
         } finally {
             setSelected([]);
             setLoading(false);

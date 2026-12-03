@@ -34,10 +34,14 @@ interface NoteState {
  * showing it goes back (`TimelineEntryPage`), whatever the shared selection holds by then.
  */
 function timelineEntryUpdated(id?: string) {
-    if (!id) return;
+    if (!id) {
+        return;
+    }
     useTimelineStore.setState({ updatedEntry: { id } });
     const timeline = useTimelineStore.getState();
-    if (timeline.fullscreenEntry?.id === id) timeline.closeFullscreenEntry();
+    if (timeline.fullscreenEntry?.id === id) {
+        timeline.closeFullscreenEntry();
+    }
 }
 
 /** Port of stores/note.ts (one list for the signed-in user, not per hdid). */
@@ -53,20 +57,22 @@ export const useNoteStore = create<NoteState>((set, get) => {
         });
         const errorStore = useErrorStore.getState();
         if (resultError?.statusCode === 429) {
-            if (errorType === ErrorType.Retrieve)
+            if (errorType === ErrorType.Retrieve) {
                 errorStore.setTooManyRequestsWarning("page");
-            else if (errorType === ErrorType.Delete)
+            } else if (errorType === ErrorType.Delete) {
                 errorStore.setTooManyRequestsError("page");
-            else
+            } else {
                 errorStore.setTooManyRequestsError(
                     TooManyRequestsLocation.NoteDialog
                 );
-        } else
+            }
+        } else {
             errorStore.addError(
                 errorType,
                 ErrorSourceType.Note,
                 resultError?.traceId
             );
+        }
     }
 
     return {
@@ -90,15 +96,17 @@ export const useNoteStore = create<NoteState>((set, get) => {
                             error: undefined,
                             status: LoadStatus.LOADED,
                         });
-                        if (result.resourcePayload.length > 0)
+                        if (result.resourcePayload.length > 0) {
                             services.tracking.trackEvent({
                                 action: Action.Load,
                                 text: Text.Data,
                                 dataset: Dataset.Notes,
                             });
+                        }
                     } else {
-                        if (result.resultError)
+                        if (result.resultError) {
                             throw ResultError.fromModel(result.resultError);
+                        }
                         logger.warn(`Notes retrieval failed!`);
                     }
                 } catch (error) {

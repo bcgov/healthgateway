@@ -56,9 +56,9 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
         set((s) => ({
             states: setStateError(s.states, hdid, defaultState, resultError),
         }));
-        if (resultError?.statusCode === 429)
+        if (resultError?.statusCode === 429) {
             useErrorStore.getState().setTooManyRequestsWarning("page");
-        else
+        } else {
             useErrorStore
                 .getState()
                 .addError(
@@ -66,6 +66,7 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
                     ErrorSourceType.Laboratory,
                     resultError?.traceId
                 );
+        }
     }
 
     const retrieveLabResults = (
@@ -96,12 +97,13 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
                 const result =
                     await services.laboratory.getLaboratoryOrders(hdid);
                 const payload = result.resourcePayload;
-                if (payload.orders.length > 0)
+                if (payload.orders.length > 0) {
                     services.tracking.trackEvent({
                         action: Action.Load,
                         text: Text.Data,
                         dataset: Dataset.LabResults,
                     });
+                }
                 if (
                     result.resultStatus === ResultType.Success &&
                     payload.loaded
@@ -147,8 +149,9 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
                         );
                     }, payload.retryin);
                 } else {
-                    if (result.resultError)
+                    if (result.resultError) {
                         throw ResultError.fromModel(result.resultError);
+                    }
                     logger.warn(`Laboratory results retrieval failed!`);
                 }
                 return result;

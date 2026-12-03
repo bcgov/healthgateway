@@ -8,7 +8,7 @@ import {
     isValidDateText,
     maskDate,
     toIsoFormat,
-} from "./hgDatePicker.shared";
+} from "./HgDatePicker.shared";
 import { HgTextField } from "./HgTextField";
 
 /** The masked date field shared by both platforms; `calendar` is the platform's picker button. */
@@ -32,8 +32,11 @@ export function DateTextField({
     if (prevValue !== value) {
         // the model changed outside the field (e.g. from the calendar)
         setPrevValue(value);
-        if (value !== (isValidDateText(text) && text ? toIsoFormat(text) : ""))
+        if (
+            value !== (isValidDateText(text) && text ? toIsoFormat(text) : "")
+        ) {
             setText(fromIsoFormat(value));
+        }
     }
     const valid = isValidDateText(text);
     const internalErrors = touched && !valid ? ["Invalid date"] : [];

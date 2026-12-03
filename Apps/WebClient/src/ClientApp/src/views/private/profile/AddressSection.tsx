@@ -70,14 +70,16 @@ export function AddressSection() {
     const hasAddress = Boolean(physical) || Boolean(postal);
 
     let same: boolean;
-    if (!physical || !postal) same = !hasAddress;
-    else
+    if (!physical || !postal) {
+        same = !hasAddress;
+    } else {
         same =
             physical.streetLines.length === postal.streetLines.length &&
             physical.streetLines.every((l, i) => l === postal.streetLines[i]) &&
             physical.city === postal.city &&
             physical.state === postal.state &&
             physical.postalCode === postal.postalCode;
+    }
 
     const postalLabel =
         !same || (physical && !postal) ? "Mailing Address" : "Address";

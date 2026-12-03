@@ -15,14 +15,14 @@ import { selectIsLoading, useLoadingStore } from "@/stores/loading.store";
 
 import { DevBanner } from "./DevBanner";
 import { Footer } from "./Footer";
-import { Header } from "./Header.web";
+import { Header } from "./Header";
 import { IdleTimeout } from "./IdleTimeout";
 import { usePageChrome } from "./pageChrome";
 import { PageContainer } from "./PageContainer";
 import { ScrollToTopContext } from "./PageScrollContext";
 import { Sidebar } from "./Sidebar";
 import { SkipLink } from "./SkipLink";
-import { useCollapsibleHeader } from "./useCollapsibleHeader.web";
+import { useCollapsibleHeader } from "./useCollapsibleHeader";
 
 /**
  * After a client-side route change the focus would stay on the link that was pressed, in the drawer; move it to the
@@ -55,7 +55,9 @@ function usePageDrawn() {
     const [drawn, setDrawn] = useState(false);
     useLayoutEffect(() => {
         const node = content as unknown as HTMLElement | null;
-        if (!node) return;
+        if (!node) {
+            return;
+        }
         const update = () => setDrawn(node.childElementCount > 0);
         update();
         const observer = new MutationObserver(update);
@@ -76,7 +78,9 @@ function usePhoneFooterReady(pathname: string) {
     const loading = useLoadingStore(selectIsLoading);
     const [readyOn, setReadyOn] = useState<string>();
     // set while rendering (React's "adjusting state when a prop changes"), so the footer comes in the same paint
-    if (drawn && !loading && readyOn !== pathname) setReadyOn(pathname);
+    if (drawn && !loading && readyOn !== pathname) {
+        setReadyOn(pathname);
+    }
     return [contentRef, readyOn === pathname] as const;
 }
 

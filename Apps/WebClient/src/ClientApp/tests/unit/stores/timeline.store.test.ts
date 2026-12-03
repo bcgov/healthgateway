@@ -38,7 +38,8 @@ describe("timeline store (stores/timeline.ts port)", () => {
 
 describe("getDataSource (DataSourceUtil port)", () => {
     it("maps every entry type to its data source", () => {
-        for (const type of Object.values(EntryType))
+        for (const type of Object.values(EntryType)) {
             expect(getDataSource(type)).toBe(type);
+        }
     });
 });

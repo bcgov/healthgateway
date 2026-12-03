@@ -82,8 +82,9 @@ export class HttpClient implements IHttpClient {
     ): Promise<T> {
         // offline, or a login on hold: fail at once, the banner already says why
         const connectivity = useConnectivityStore.getState();
-        if (isPublic ? !connectivity.isOnline : !selectCanFetch(connectivity))
+        if (isPublic ? !connectivity.isOnline : !selectCanFetch(connectivity)) {
             throw new HttpError("Network request failed");
+        }
         const headers: Record<string, string> = {
             Accept: "application/json",
             ...extraHeaders,
@@ -94,13 +95,16 @@ export class HttpClient implements IHttpClient {
             payload = typeof body === "string" ? body : JSON.stringify(body);
             headers["Content-Type"] ??= "application/json; charset=utf-8";
         }
-        if (this.authorization && !isPublic)
+        if (this.authorization && !isPublic) {
             headers.Authorization = this.authorization;
+        }
 
         const session = sessionGeneration();
         const ended = () => !isPublic && session !== sessionGeneration();
         const controller = new AbortController();
-        if (!isPublic) this.running.add(controller);
+        if (!isPublic) {
+            this.running.add(controller);
+        }
 
         let response: Response;
         try {
@@ -112,7 +116,9 @@ export class HttpClient implements IHttpClient {
             });
         } catch (error) {
             this.running.delete(controller);
-            if (ended()) throw new SessionEndedError();
+            if (ended()) {
+                throw new SessionEndedError();
+            }
             // no answer at all, as opposed to an error response from a service that is up
             useConnectivityStore.getState().setServiceUnavailable(true);
             throw new HttpError(
@@ -123,7 +129,9 @@ export class HttpClient implements IHttpClient {
         }
 
         this.running.delete(controller);
-        if (ended()) throw new SessionEndedError();
+        if (ended()) {
+            throw new SessionEndedError();
+        }
         useConnectivityStore.getState().setServiceUnavailable(false);
 
         if (!response.ok) {
@@ -143,13 +151,19 @@ export class HttpClient implements IHttpClient {
             } catch {
                 // body was not JSON
             }
-            if (ended()) throw new SessionEndedError();
+            if (ended()) {
+                throw new SessionEndedError();
+            }
             throw new HttpError(message, response.status, traceId);
         }
 
-        if (response.status === 204) return undefined as T;
+        if (response.status === 204) {
+            return undefined as T;
+        }
         const text = await response.text();
-        if (ended()) throw new SessionEndedError();
+        if (ended()) {
+            throw new SessionEndedError();
+        }
         return (text ? JSON.parse(text) : undefined) as T;
     }
 }

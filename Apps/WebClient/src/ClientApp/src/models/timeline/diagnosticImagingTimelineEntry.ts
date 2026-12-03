@@ -23,7 +23,9 @@ export class DiagnosticImagingTimelineEntry extends TimelineEntry {
             fromIsoDate(model.examDate)
         );
         this.title = model.modality || "N/A";
-        if (model.isUpdated) this.title = `${this.title} - Recently Updated`;
+        if (model.isUpdated) {
+            this.title = `${this.title} - Recently Updated`;
+        }
         this.procedureDescription = model.procedureDescription || "N/A";
         this.bodyPart = model.bodyPart || "N/A";
         this.modality = model.modality || "N/A";
