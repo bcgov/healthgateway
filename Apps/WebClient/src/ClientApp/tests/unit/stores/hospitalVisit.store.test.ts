@@ -18,10 +18,9 @@ import {
 } from "@/stores/hospitalVisit.store";
 import {
     configFixture,
-    fakeAuth,
     FakeHttp,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 
 const visit = {
@@ -73,11 +72,7 @@ describe("HospitalVisitService (restHospitalVisitService port)", () => {
 
 describe("hospital visit store (stores/hospitalVisit.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

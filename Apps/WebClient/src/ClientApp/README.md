@@ -261,7 +261,7 @@ pkill -f maestro                                                                
 | `src/theme/`                 | Design tokens (also used by Tailwind)                  |
 | `src/types/`                 | CSS and SVG type declarations                          |
 | `src/utils/`                 | Helpers                                                |
-| `src/views/`                 | Screens                                                |
+| `src/views/`                 | Screens, and route layouts (`layouts/`)                |
 | `tests/maestro/`             | Maestro end-to-end flows                               |
 | `tests/unit/`                | Jest unit tests                                        |
 
@@ -285,19 +285,19 @@ Run each one from this folder (`Apps/WebClient/src/ClientApp`) as `npm run <scri
 
 **Test**
 
-| Script          | Runs                             | Typical use                                                                                                                                  |
-| --------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`          | `jest`                           | `npm test`: the unit tests in `tests/unit/`. `npm test -- RatingDialog` runs the matching files.                                             |
-| `test:coverage` | `jest --coverage`                | `npm run test:coverage`: the same, with a report in `coverage/`.                                                                             |
-| `e2e:ios`       | `scripts/maestro-all.sh ios`     | `npm run e2e:ios`, or `npm run e2e:ios -- "iPhone Duo"`: every Maestro flow on a simulator. See [End-to-end (Maestro)](#end-to-end-maestro). |
-| `e2e:android`   | `scripts/maestro-all.sh android` | `npm run e2e:android`, or `HG_ANDROID_AVD=Pixel_10_Pro_XL npm run e2e:android`: the same on an emulator.                                     |
+| Script          | Runs                             | Typical use                                                                                                                                                                                            |
+| --------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`          | `jest`                           | `npm test`: the unit tests in `tests/unit/`, on the `web`, `ios` and `android` Jest projects. `npm test -- RatingDialog` runs the matching files; `npm test -- --selectProjects web` runs one project. |
+| `test:coverage` | `jest --coverage`                | `npm run test:coverage`: the same, with a report in `coverage/`.                                                                                                                                       |
+| `e2e:ios`       | `scripts/maestro-all.sh ios`     | `npm run e2e:ios`, or `npm run e2e:ios -- "iPhone Duo"`: every Maestro flow on a simulator. See [End-to-end (Maestro)](#end-to-end-maestro).                                                           |
+| `e2e:android`   | `scripts/maestro-all.sh android` | `npm run e2e:android`, or `HG_ANDROID_AVD=Pixel_10_Pro_XL npm run e2e:android`: the same on an emulator.                                                                                               |
 
 **Check and build**
 
 | Script          | Runs                                                            | Typical use                                                                                                                                        |
 | --------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `types`         | `expo customize tsconfig.json`                                  | Run by `typecheck` and `lintcheck:app`; rarely on its own. Brings `tsconfig.json` up to date with Expo's.                                          |
-| `typecheck`     | `types`, then `tsc --noEmit`                                    | `npm run typecheck`: type errors only.                                                                                                             |
+| `typecheck`     | `types`, then `tsc -b`                                          | `npm run typecheck`: type errors only, once per platform (`tsconfig.web.json`, `tsconfig.ios.json`, `tsconfig.android.json`).                      |
 | `lint`          | `eslint . --fix && prettier --write .`                          | `npm run lint`: fixes what ESLint can and formats everything. Before you commit.                                                                   |
 | `lintcheck`     | `lintcheck:app`                                                 | `npm run lintcheck`: what CI checks, changing nothing.                                                                                             |
 | `lintcheck:app` | `types`, then `eslint . --max-warnings 0 && prettier --check .` | The check itself: zero ESLint warnings, and every file formatted. Run through `lintcheck` or `build`.                                              |

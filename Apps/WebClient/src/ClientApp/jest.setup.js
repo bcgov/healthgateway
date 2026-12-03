@@ -26,6 +26,10 @@ jest.mock("react-native-keyboard-controller", () =>
 jest.mock("@expo/ui/swift-ui", () =>
     require("./tests/unit/support/expoUiSwiftUiMock")
 );
+// The real window until a test calls setBreakpoint: see tests/unit/support/breakpointMock.
+jest.mock("@/hooks/useBreakpoint", () =>
+    require("./tests/unit/support/breakpointMock")
+);
 // react-native-gesture-handler uses Reanimated when it finds it; in Jest, have it behave as if it isn't there.
 jest.mock(
     "react-native-gesture-handler/lib/module/handlers/gestures/reanimatedWrapper",

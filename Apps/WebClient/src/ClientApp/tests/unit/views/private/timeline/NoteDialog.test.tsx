@@ -31,12 +31,6 @@ import {
 } from "@/test/ui";
 import { NoteDialog } from "@/views/private/timeline/NoteDialog";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 const existing = {
     id: "n1",
     hdId: "HDID1",

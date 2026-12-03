@@ -14,7 +14,7 @@ import { EntryDetailsLayout } from "./EntryDetailsLayout";
 /**
  * Port of FullscreenTimelineEntryComponent.vue: on mobile an entry opens full screen with a back button. The dialog
  * pushes a `?details` history entry so the browser's back button closes it, as the web client does. iOS and Android:
- * `FullscreenTimelineEntry.tsx`, which opens the entry as a page of its own instead.
+ * `FullscreenTimelineEntry.native.tsx`, which opens the entry as a page of its own instead.
  */
 export function FullscreenTimelineEntry({
     hdid,

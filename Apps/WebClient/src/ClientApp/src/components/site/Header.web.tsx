@@ -34,7 +34,7 @@ import { decorativeProps } from "@/utils/decorative";
 import { NotificationCentre } from "./NotificationCentre";
 import { RatingDialog } from "./RatingDialog";
 import { useLogoLink } from "./useLogoLink";
-import { UserMenu } from "./UserMenu.web";
+import { UserMenu } from "./UserMenu";
 
 /**
  * Port of HeaderComponent.vue (v-app-bar). Web only: native shows each stack's navigation bar (`useNativeStackOptions`).

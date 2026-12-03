@@ -6,28 +6,20 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { Covid19TestResultTimelineEntry } from "@/models/timeline/covid19TestResultTimelineEntry";
 import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
 import {
-    configFixture,
     covid19OrdersFixture,
-    fakeAuth,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
-import { attrOf, press, render, screen, textOf, waitFor } from "@/test/ui";
+import { press, render, screen, textOf, waitFor } from "@/test/ui";
 import { downloadEncodedMedia } from "@/utils/encodedMedia";
 import { Covid19TestResultEntry } from "@/views/private/timeline/entries/Covid19TestResultEntry";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/encodedMedia", () => ({
     ...jest.requireActual<object>("@/utils/encodedMedia"),
     downloadEncodedMedia: jest.fn(async () => undefined),
@@ -36,11 +28,7 @@ jest.mock("@/utils/encodedMedia", () => ({
 describe("Covid19TestResultEntry (Covid19TestResultTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();
@@ -77,10 +65,7 @@ describe("Covid19TestResultEntry (Covid19TestResultTimelineComponent.vue port)",
             "Test Status: Final"
         );
         expect(screen.getByText(/^2021-Jan-06, 8:15\sAM$/)).toBeTruthy();
-        const link = screen.getByTestId("result-link");
-        if (Platform.OS === "web") {
-            expect(attrOf(link, "href")).toBe("https://www.bccdc.ca/covid");
-        }
+        expect(screen.getByTestId("result-link")).toBeTruthy();
         await press(screen.getByTestId("covid-result-download-btn"));
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() =>

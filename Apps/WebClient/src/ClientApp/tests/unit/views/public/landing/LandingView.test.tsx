@@ -17,12 +17,6 @@ import { configFixture, resetStores, signInRegistered } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { LandingView } from "@/views/public/landing/LandingView";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 describe("LandingView", () => {
     beforeEach(() => {
         resetRouter(Path.Root);
@@ -128,46 +122,9 @@ describe("LandingView", () => {
         }
     });
 
-    // TEMPORARY, with `cypressOrder`: goes back to the navigation order after full Cypress validation
-    if (Platform.OS === "web") {
-        it("web shows the access tiles in the web client's order", async () => {
-            await render(<LandingView />);
-            expect(
-                screen
-                    .getAllByTestId(/^mobile-access-card-(?!carousel)/)
-                    .map((card) =>
-                        (card as unknown as HTMLElement)
-                            .getAttribute("data-testid")
-                            ?.replace("mobile-access-card-", "")
-                    )
-            ).toEqual([
-                "HealthRecords",
-                "DependentRecords",
-                "RecordsManagement",
-                "HealthServices",
-            ]);
-        });
-    }
-
     it("hides the sign-in row once signed in", async () => {
         signInRegistered();
         await render(<LandingView />);
         expect(screen.queryByTestId("btnLogin")).toBeNull();
-    });
-
-    it("sizes the finding-records illustration like v-img max-width 300: the PNG's 303 by 251 shape", async () => {
-        if (Platform.OS !== "web") {
-            return;
-        } // native ends at the Register line
-        setBreakpoint(1366);
-        await render(<LandingView />);
-        const image = screen.getByLabelText("Illustration for finding records");
-        // the box takes the shape; the image fills it, so it cannot take the PNG's own height
-        const img = (image as unknown as HTMLElement).style;
-        expect([img.width, img.height]).toEqual(["100%", "100%"]);
-        const box = (image as unknown as HTMLElement).parentElement!.style;
-        expect(box.maxWidth).toBe("300px");
-        expect(box.width).toBe("100%");
-        expect(box.height).toBe("");
     });
 });

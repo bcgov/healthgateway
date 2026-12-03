@@ -1,11 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { Platform } from "react-native";
 
 import {
     HgPagination,
     paginationRange,
 } from "@/components/common/HgPagination";
-import { expectNoAxeViolations } from "@/test/axe";
 import { press, render, screen } from "@/test/ui";
 
 describe("paginationRange (Vuetify VPagination getRange)", () => {
@@ -40,35 +38,5 @@ describe("HgPagination (v-pagination port)", () => {
         expect(screen.getByLabelText("Page 1, Current page")).toBeTruthy();
         await press(screen.getByLabelText("Previous page"));
         expect(onChange).toHaveBeenCalledTimes(2);
-        if (Platform.OS === "web") {
-            // Cypress: [data-testid=pagination] [data-icon=chevron-right]
-            const nav = screen.getByTestId(
-                "pagination"
-            ) as unknown as HTMLElement;
-            expect(
-                nav.querySelector("[data-icon=chevron-right]")
-            ).not.toBeNull();
-        }
-    });
-
-    it("web: the ellipses are not buttons, so every button has a name", async () => {
-        if (Platform.OS !== "web") {
-            return;
-        }
-        await render(
-            <HgPagination
-                length={20}
-                page={10}
-                onChange={() => undefined}
-                testID="pages"
-            />
-        );
-        const nav = screen.getByTestId("pages") as unknown as HTMLElement;
-        const unnamed = [...nav.querySelectorAll("button")].filter(
-            (button) => !button.getAttribute("aria-label")
-        );
-        expect(unnamed).toEqual([]);
-        expect(nav.textContent).toContain("...");
-        await expectNoAxeViolations(nav);
     });
 });

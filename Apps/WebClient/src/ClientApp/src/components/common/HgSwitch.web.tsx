@@ -1,6 +1,8 @@
 import { useThemeColors } from "@/hooks/useTheme";
 
-import type { HgSwitchProps } from "./HgSwitch";
+import type { HgSwitchProps } from "./HgSwitch.shared";
+
+export type { HgSwitchProps } from "./HgSwitch.shared";
 
 // v-switch inset, density compact, color primary (UserProfileNotificationsComponent.vue / Vuetify 4):
 // track 52×32 fully rounded, thumb 24 px (scaled to 2/3 when off), thumb centre ±10 px from the track centre.

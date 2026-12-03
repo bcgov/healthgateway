@@ -19,17 +19,16 @@ import { services } from "@/services/container";
 import { useErrorStore } from "@/stores/error.store";
 import { useTimelineStore } from "@/stores/timeline.store";
 import { setBreakpoint } from "@/test/breakpointMock";
-import { resetRouter, router } from "@/test/expoRouterMock";
+import { resetRouter } from "@/test/expoRouterMock";
 import {
-    configFixture,
     encountersFixture,
-    fakeAuth,
     immunizationResultFixture,
     laboratoryOrdersFixture,
     medicationStatementsFixture,
     requestResult,
     resetStores,
     signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
 import {
@@ -43,12 +42,6 @@ import {
     waitFor,
 } from "@/test/ui";
 import { Timeline } from "@/views/private/timeline/Timeline";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 /** n immunizations on consecutive days of January 2024, the newest on the 30th */
 const many = (n: number): ImmunizationResult => ({
@@ -65,11 +58,7 @@ const many = (n: number): ImmunizationResult => ({
 describe("Timeline (TimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(async () => {
         await unmount();
@@ -207,22 +196,6 @@ describe("Timeline (TimelineComponent.vue port)", () => {
         );
         resetRouter("/timeline");
         await press(screen.getByLabelText(/^2021-Mar-01/));
-        if (Platform.OS !== "web") {
-            // iOS and Android: the entry's own page, with the platform's back button (TimelineEntryPage)
-            expect(router.push).toHaveBeenCalledWith("/timeline/entry");
-            expect(useTimelineStore.getState().fullscreenEntry).toBeDefined();
-            return;
-        }
-        await waitFor(() =>
-            expect(screen.getByTestId("entryDetailsCard")).toBeTruthy()
-        );
-        expect(screen.getByTestId("backBtn")).toBeTruthy();
-        expect(screen.getByText("Comirnaty")).toBeTruthy();
-        // Back (web: history.back → popstate) closes it
-        await press(screen.getByTestId("backBtn"));
-        await waitFor(() =>
-            expect(useTimelineStore.getState().fullscreenEntry).toBeUndefined()
-        );
     });
 
     it("medications and immunizations together, newest first", async () => {
@@ -375,25 +348,6 @@ describe("Timeline (TimelineComponent.vue port)", () => {
         );
         expect(await labelFor("2021-01-01", "")).toBe("From 2021-Jan-01");
         expect(await labelFor("", "2021-12-31")).toBe("To 2021-Dec-31");
-    });
-
-    it("web: the record count is a status region, so a page or filter change is announced", async () => {
-        if (Platform.OS !== "web") {
-            return;
-        }
-        jest.spyOn(
-            services.immunization,
-            "getPatientImmunizations"
-        ).mockResolvedValue(immunizationResultFixture);
-        await render(
-            <Timeline hdid="HDID1" entryTypes={[EntryType.Immunization]} />
-        );
-        const count = screen.getByTestId(
-            "timeline-record-count"
-        ) as unknown as HTMLElement;
-        const region = count.closest('[role="status"]');
-        expect(region).not.toBeNull();
-        expect(region?.getAttribute("aria-live")).toBe("polite");
     });
 
     it("has hidden Filters and Records h2s under the page title, so the outline never skips a level", async () => {

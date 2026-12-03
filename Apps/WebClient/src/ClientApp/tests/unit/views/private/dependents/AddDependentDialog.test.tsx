@@ -11,12 +11,7 @@ import { ActionType } from "@/constants/actionType";
 import { ResultError } from "@/models/errors";
 import { services } from "@/services/container";
 import { useErrorStore } from "@/stores/error.store";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, startSignedIn } from "@/test/fixtures";
 import {
     changeText,
     inputValue,
@@ -107,11 +102,7 @@ describe("dependentFieldError (AddDependentComponent.vue rules)", () => {
 
 describe("AddDependentDialog (AddDependentComponent.vue port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

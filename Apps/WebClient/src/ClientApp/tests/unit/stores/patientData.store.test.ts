@@ -19,11 +19,10 @@ import {
 } from "@/stores/patientData.store";
 import {
     configFixture,
-    fakeAuth,
     FakeHttp,
     patientDataFixture,
     resetStores,
-    signInRegistered,
+    startSignedIn,
 } from "@/test/fixtures";
 import { bytesToBase64 } from "@/utils/bytes";
 
@@ -91,11 +90,7 @@ describe("PatientDataService (restPatientDataService port)", () => {
 
 describe("patient data store (stores/patientData.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

@@ -4,9 +4,9 @@ import { useThemeColors } from "@/hooks/useTheme";
 import { cn } from "@/utils/cn";
 
 import { AppText } from "./AppText";
-import type { TabsProps } from "./hgTabs.shared";
+import type { TabsProps } from "./HgTabs.shared";
 
-export { type HgTab, HgTabPanel } from "./hgTabs.shared";
+export { type HgTab, HgTabPanel } from "./HgTabs.shared";
 
 /**
  * Port of v-tabs on web: real `<button role="tab">` elements in a `tablist` (Cypress asserts `be.disabled` and finds

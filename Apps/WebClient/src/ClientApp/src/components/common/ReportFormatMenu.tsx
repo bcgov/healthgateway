@@ -22,7 +22,7 @@ interface Props {
 
 /**
  * A Download button's report formats. Web: the web client's PDF / CSV / XLSX menu. Native: PDF straight away, as the
- * file opens in the platform's viewer (saveFile.ts), which a spreadsheet may have no app for.
+ * file opens in the platform's viewer (saveFile.native.ts), which a spreadsheet may have no app for.
  */
 export function ReportFormatMenu({
     testID,

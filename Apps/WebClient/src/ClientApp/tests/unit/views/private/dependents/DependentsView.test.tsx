@@ -22,12 +22,11 @@ import { setBreakpoint } from "@/test/breakpointMock";
 import { resetRouter, router } from "@/test/expoRouterMock";
 import {
     configFixture,
-    fakeAuth,
     immunizationResultFixture,
     laboratoryOrdersFixture,
     requestResult,
     resetStores,
-    signInRegistered,
+    startSignedIn,
     updateStores,
 } from "@/test/fixtures";
 import {
@@ -44,12 +43,6 @@ import {
 import { formatDate, today } from "@/utils/dateUtil";
 import { DependentsView } from "@/views/private/dependents/DependentsView";
 import { DependentTimelineView } from "@/views/private/dependents/DependentTimelineView";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 /** A sideways swipe on an HgWindow (v-window): negative `dx` is a swipe to the left, to the next tab. */
 const swipe = (windowTestID: string, dx: number) =>
@@ -115,11 +108,7 @@ describe("Dependents", () => {
     beforeEach(() => {
         setBreakpoint(1366);
         resetRouter("/dependents");
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

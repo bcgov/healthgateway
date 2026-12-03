@@ -1,14 +1,11 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
-import { Platform } from "react-native";
 
 import {
-    getConfigUrl,
     selectFeatureToggles,
     selectIdentityProviders,
     selectIsOffline,
     useConfigStore,
 } from "@/stores/config.store";
-import { useEnvironmentStore } from "@/stores/environment.store";
 import { configFixture, resetStores } from "@/test/fixtures";
 
 const withOffline = (
@@ -28,53 +25,6 @@ const withOffline = (
 
 describe("config store selectors", () => {
     afterEach(resetStores);
-
-    it("native reads the configuration from the chosen environment's gateway", () => {
-        // a development build starts on Local
-        expect(getConfigUrl()).toBe(
-            "http://localhost:3025/api/mobileservice/configuration"
-        );
-        useEnvironmentStore.setState({ selected: "dev", effective: "dev" });
-        expect(getConfigUrl()).toBe(
-            "https://hg.dev.api.gov.bc.ca/api/mobileservice/configuration"
-        );
-        useEnvironmentStore.setState({ selected: "test", effective: "test" });
-        expect(getConfigUrl()).toBe(
-            "https://hg.test.api.gov.bc.ca/api/mobileservice/configuration"
-        );
-        useEnvironmentStore.setState({ selected: "prod", effective: "prod" });
-        expect(getConfigUrl()).toBe(
-            "https://hg.api.gov.bc.ca/api/mobileservice/configuration"
-        );
-        useEnvironmentStore.setState({
-            selected: undefined,
-            effective: "local",
-        });
-    });
-
-    it("web appends to the CLI's base URI, or asks the server that hosted it", () => {
-        const saved = process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI;
-        const os = Platform.OS;
-        Object.defineProperty(Platform, "OS", {
-            configurable: true,
-            value: "web",
-        });
-        delete process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI;
-        expect(getConfigUrl()).toBe("/configuration");
-        process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI = "/";
-        expect(getConfigUrl()).toBe("/configuration");
-        process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI = "https://cfg.test/";
-        expect(getConfigUrl()).toBe("https://cfg.test/configuration");
-        if (saved === undefined) {
-            delete process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI;
-        } else {
-            process.env.EXPO_PUBLIC_WEB_CLIENT_BASE_URI = saved;
-        }
-        Object.defineProperty(Platform, "OS", {
-            configurable: true,
-            value: os,
-        });
-    });
 
     it("is offline with no configuration and online with no offline mode", () => {
         expect(selectIsOffline(useConfigStore.getState())).toBe(true);

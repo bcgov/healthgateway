@@ -8,7 +8,7 @@ import {
     isValidDateText,
     maskDate,
     toIsoFormat,
-} from "./hgDatePicker.shared";
+} from "./HgDatePicker.shared";
 import { HgTextField } from "./HgTextField";
 
 /** The masked date field shared by both platforms; `calendar` is the platform's picker button. */

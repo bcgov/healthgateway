@@ -3,11 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { describeError, logger } from "@/services/logger";
 import { vault } from "@/services/vault";
 
-import {
-    inOrder,
-    SEALED_STORAGE_KEY,
-    STORAGE_KEY,
-} from "./storedSession.native";
+import { inOrder, SEALED_STORAGE_KEY, STORAGE_KEY } from "./storedSession";
 
 export interface StoredSession {
     accessToken: string;

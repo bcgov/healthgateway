@@ -21,7 +21,6 @@ import {
     selectDependentsAreLoading,
     useDependentStore,
 } from "@/stores/dependent.store";
-import { pullDependents } from "@/stores/firstRecordSync";
 import { useUserStore } from "@/stores/user.store";
 
 import { AddDependentDialog } from "./AddDependentDialog";
@@ -55,7 +54,7 @@ function DependentManagementView() {
     const retrieveDependents = useDependentStore((s) => s.retrieveDependents);
     const isLive = useConnectivityStore(selectIsLive);
     const syncing = useConnectivityStore((s) => s.syncing);
-    const pulling = usePagePull(() => pullDependents(hdid));
+    const pulling = usePagePull((pulls) => pulls.dependents(hdid));
 
     const refreshDependents = () => {
         retrieveDependents(hdid, true).catch((error: unknown) =>
@@ -99,7 +98,7 @@ function LegacyDependentsView() {
     const retrieveDependents = useDependentStore((s) => s.retrieveDependents);
     const isLive = useConnectivityStore(selectIsLive);
     const syncing = useConnectivityStore((s) => s.syncing);
-    const pulling = usePagePull(() => pullDependents(hdid));
+    const pulling = usePagePull((pulls) => pulls.dependents(hdid));
 
     const refreshDependents = () => {
         retrieveDependents(hdid, true).catch((error: unknown) =>

@@ -10,20 +10,9 @@ import {
 import { ImmunizationTimelineEntry } from "@/models/timeline/immunizationTimelineEntry";
 import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, startSignedIn } from "@/test/fixtures";
 import { press, render, screen, textOf } from "@/test/ui";
 import { ImmunizationEntry } from "@/views/private/timeline/entries/ImmunizationEntry";
-
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 
 const validDose = new ImmunizationTimelineEntry({
     id: "v1",
@@ -65,11 +54,7 @@ const invalidDose = new ImmunizationTimelineEntry({
 describe("ImmunizationEntry (ImmunizationTimelineComponent.vue port, ui/timeline/immunization.js)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

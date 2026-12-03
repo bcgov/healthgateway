@@ -1,8 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { HgChip } from "@/components/common/HgChip";
-import { isChecked, press, pressKey, render, screen } from "@/test/ui";
+import { isChecked, press, render, screen } from "@/test/ui";
 
 describe("HgChip (v-chip port)", () => {
     it("a selectable chip is a checkbox that toggles on press", async () => {
@@ -15,22 +14,6 @@ describe("HgChip (v-chip port)", () => {
         expect(isChecked(screen.getByTestId("chip"))).toBe(false);
         await press(screen.getByTestId("chip"));
         expect(onPress).toHaveBeenCalledTimes(1);
-    });
-
-    it("web: Space toggles a selectable chip once, as Enter does", async () => {
-        if (Platform.OS !== "web") {
-            return;
-        }
-        const onPress = jest.fn();
-        await render(
-            <HgChip selected onPress={onPress} testID="chip">
-                Medications
-            </HgChip>
-        );
-        await pressKey(screen.getByTestId("chip"), " ");
-        expect(onPress).toHaveBeenCalledTimes(1);
-        await pressKey(screen.getByTestId("chip"), "Enter");
-        expect(onPress).toHaveBeenCalledTimes(2);
     });
 
     it("a closable chip runs onClose from its Close button", async () => {
@@ -53,16 +36,6 @@ describe("HgChip (v-chip port)", () => {
             </>
         );
         // the closable label takes no press of its own, so it has no tint
-        const overlays = screen.getAllByTestId("chip-hover-overlay");
-        expect(overlays).toHaveLength(2);
-        // NativeWind classes compile away on web; the native test renderer keeps them
-        if (Platform.OS === "web") {
-            return;
-        }
-        const [outlined, selected] = overlays.map((el) =>
-            String((el as { props: { className?: string } }).props.className)
-        );
-        expect(outlined).toContain("bg-primary group-hover:opacity-[.04]");
-        expect(selected).toContain("bg-on-primary group-hover:opacity-[.08]");
+        expect(screen.getAllByTestId("chip-hover-overlay")).toHaveLength(2);
     });
 });

@@ -44,7 +44,7 @@ steps:
       command: "install"
       workingDir: "$(App.Home)/src/ClientApp"
 
-  # The client's Jest tests (native and web projects), before anything builds it. --ci: never writes new snapshots.
+  # The client's Jest tests (web, ios and android projects), before anything builds it. --ci: never writes new snapshots.
   - script: |
       npm test -- --ci
     displayName: "Running client unit tests"

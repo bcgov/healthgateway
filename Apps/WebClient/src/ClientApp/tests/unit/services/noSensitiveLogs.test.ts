@@ -11,8 +11,7 @@ import { join } from "path";
 
 import { HttpClient } from "@/services/http/httpClient";
 import { describeError, logger } from "@/services/logger";
-import { createTrackingService as nativeTracker } from "@/services/tracking/trackingService.impl.native";
-import { createTrackingService as webTracker } from "@/services/tracking/trackingService.impl.web";
+import { createTrackingService } from "@/services/tracking/trackingService.impl";
 import { UserCommentService } from "@/services/userComment.service";
 import { UserNoteService } from "@/services/userNote.service";
 import { UserProfileService } from "@/services/userProfile.service";
@@ -103,11 +102,10 @@ describe("logs at their most detailed hold nothing personal", () => {
         expect(logged).toContain("t-1");
     });
 
-    it("a page view's path stays out, on both trackers", () => {
-        for (const tracker of [nativeTracker(), webTracker()]) {
-            tracker.trackEvent({ action: "click" } as never);
-            tracker.trackPageView(`/dependents/${SECRET}/timeline`);
-        }
+    it("a page view's path stays out of this platform's tracker", () => {
+        const tracker = createTrackingService();
+        tracker.trackEvent({ action: "click" } as never);
+        tracker.trackPageView(`/dependents/${SECRET}/timeline`);
         expect(lines.join("\n")).toContain("click");
         expect(lines.join("\n")).not.toContain(SECRET);
     });

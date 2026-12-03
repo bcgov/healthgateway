@@ -20,6 +20,7 @@ import type { RequestResult } from "@/models/requestResult";
 import type { OidcTokenDetails, OidcUserInfo } from "@/models/user";
 import type { UserProfile } from "@/models/userProfile";
 import type { IAuthService } from "@/services/auth/authService";
+import { services } from "@/services/container";
 import type { IHttpClient } from "@/services/http/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import {
@@ -319,6 +320,18 @@ export function signInRegistered(profile: Partial<UserProfile> = {}) {
         user.setProfile(makeProfile(profile));
         useUserStore.setState({ essentialDataLoaded: true });
     });
+}
+
+/**
+ * Starts the services on the fixture configuration, without analytics, and signs in the registered user
+ * (`signInRegistered`). Call it in `beforeEach`; `jest.restoreAllMocks()` takes the analytics stub off again.
+ */
+export function startSignedIn(profile: Partial<UserProfile> = {}) {
+    services.initialize(configFixture, fakeAuth());
+    jest.spyOn(services.tracking, "trackEvent").mockImplementation(
+        () => undefined
+    );
+    signInRegistered(profile);
 }
 
 /** A JSON `fetch` Response. */

@@ -11,22 +11,11 @@ import { ClinicalDocumentTimelineEntry } from "@/models/timeline/clinicalDocumen
 import { TimelineFilterBuilder } from "@/models/timeline/timelineFilter";
 import { services } from "@/services/container";
 import { setBreakpoint } from "@/test/breakpointMock";
-import {
-    configFixture,
-    fakeAuth,
-    requestResult,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { requestResult, resetStores, startSignedIn } from "@/test/fixtures";
 import { press, render, screen, textOf, waitFor } from "@/test/ui";
 import { downloadEncodedMedia } from "@/utils/encodedMedia";
 import { ClinicalDocumentEntry } from "@/views/private/timeline/entries/ClinicalDocumentEntry";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/encodedMedia", () => ({
     ...jest.requireActual<object>("@/utils/encodedMedia"),
     downloadEncodedMedia: jest.fn(async () => undefined),
@@ -45,11 +34,7 @@ const doc = {
 describe("ClinicalDocumentEntry (ClinicalDocumentTimelineComponent.vue port)", () => {
     beforeEach(() => {
         setBreakpoint(1366);
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

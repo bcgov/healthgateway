@@ -12,7 +12,7 @@ import {
     readHadSession,
     removeLegacyTokens,
     setHadSession,
-} from "./storedSession.web";
+} from "./storedSession";
 
 const INIT_TIMEOUT_MS = 5000;
 

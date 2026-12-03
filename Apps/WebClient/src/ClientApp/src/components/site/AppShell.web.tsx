@@ -15,14 +15,14 @@ import { selectIsLoading, useLoadingStore } from "@/stores/loading.store";
 
 import { DevBanner } from "./DevBanner";
 import { Footer } from "./Footer";
-import { Header } from "./Header.web";
+import { Header } from "./Header";
 import { IdleTimeout } from "./IdleTimeout";
 import { usePageChrome } from "./pageChrome";
 import { PageContainer } from "./PageContainer";
 import { ScrollToTopContext } from "./PageScrollContext";
 import { Sidebar } from "./Sidebar";
 import { SkipLink } from "./SkipLink";
-import { useCollapsibleHeader } from "./useCollapsibleHeader.web";
+import { useCollapsibleHeader } from "./useCollapsibleHeader";
 
 /**
  * After a client-side route change the focus would stay on the link that was pressed, in the drawer; move it to the

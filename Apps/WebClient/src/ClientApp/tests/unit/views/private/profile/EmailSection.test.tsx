@@ -7,14 +7,8 @@ import {
     jest,
 } from "@jest/globals";
 
-import { services } from "@/services/container";
 import { useUserStore } from "@/stores/user.store";
-import {
-    configFixture,
-    fakeAuth,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { resetStores, startSignedIn } from "@/test/fixtures";
 import {
     changeText,
     isDisabled,
@@ -27,11 +21,7 @@ import { EmailSection } from "@/views/private/profile/EmailSection";
 
 describe("EmailSection (UserProfileEmailComponent.vue port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
-        signInRegistered();
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

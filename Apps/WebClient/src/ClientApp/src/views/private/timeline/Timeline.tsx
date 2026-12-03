@@ -13,6 +13,7 @@ import {
     VisuallyHidden,
 } from "@/components/common";
 import {
+    type RecordPulls,
     usePageRefresh,
     usePageRetrieving,
     useScrollToTop,
@@ -72,7 +73,6 @@ import {
     useCovid19TestResultStore,
 } from "@/stores/covid19TestResult.store";
 import { useErrorStore } from "@/stores/error.store";
-import { pullDatasets, pulledRecordNames } from "@/stores/firstRecordSync";
 import {
     selectHealthVisits,
     selectHealthVisitsAreLoading,
@@ -651,16 +651,17 @@ export function Timeline({
      * Fetches everything again. `fromEmpty` (a pull with no saved copy) clears the list first, so it and its count build
      * up again as each source answers; a source still loading carries on, as the stores share a request in flight.
      * Otherwise (a pull with device security on, or a requested sync) each source keeps its records on screen until its
-     * own fetch succeeds, so a failed one keeps the saved records; the requested sync also waits for a first load.
+     * own fetch succeeds, so a failed one keeps the saved records; the requested sync also waits for a first load. `pulls`
+     * is given by a pull to refresh only.
      */
     async function syncRecords({
-        pulled,
+        pulls,
         fromEmpty,
     }: {
-        pulled: boolean;
+        pulls?: RecordPulls;
         fromEmpty: boolean;
     }) {
-        if (!hdid || (!pulled && !isFullyLoaded)) {
+        if (!hdid || (!pulls && !isFullyLoaded)) {
             return;
         }
         const errors = useErrorStore.getState();
@@ -673,14 +674,14 @@ export function Timeline({
         }
         // device security: each data API's saved time, or its failure, as its own fetch ends; started first, so the
         // page's fetches below join these calls rather than make their own
-        const pulls = pulled
-            ? pullDatasets(hdid, pulledRecordNames(hdid))
+        const pulled = pulls
+            ? pulls.datasets(hdid, pulls.recordNames(hdid))
             : Promise.resolve();
         // the page's own refresh indicator says this already
         setPulling(true);
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
-            Promise.all([fetchTimelineData(), pulls]),
+            Promise.all([fetchTimelineData(), pulled]),
             new Promise((resolve) => {
                 timer = setTimeout(resolve, REFRESH_SPINNER_MAX_MS);
             }),
@@ -691,12 +692,12 @@ export function Timeline({
     // with no saved copy a pull starts from empty; with one, nothing saved is lost until its source syncs (owner, 2026-11-05)
     usePageRefresh(
         refreshable && canFetch
-            ? () => {
+            ? (pulls) => {
                   // the list starts again from the first page, as it does on a first load
                   if (!lockEnabled) {
                       setCurrentPage(1);
                   }
-                  return syncRecords({ pulled: true, fromEmpty: !lockEnabled });
+                  return syncRecords({ pulls, fromEmpty: !lockEnabled });
               }
             : undefined
     );
@@ -719,7 +720,7 @@ export function Timeline({
         handledSyncRequests.current = syncRequests;
         // reacting to an outside request (a new login): starting the fetch, and saying so, is the point of this effect
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        void syncRecords({ pulled: false, fromEmpty: false });
+        void syncRecords({ fromEmpty: false });
         // only when a request arrives or the records come back into view, not when what they show changes
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focused, locked, canFetch, syncRequests]);

@@ -13,10 +13,10 @@ import {
     defaultMaxDate,
     defaultMinDate,
     type HgDatePickerProps,
-} from "./hgDatePicker.shared";
+} from "./HgDatePicker.shared";
 import { Icon } from "./Icon";
 
-export type { HgDatePickerProps } from "./hgDatePicker.shared";
+export type { HgDatePickerProps } from "./HgDatePicker.shared";
 
 const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 

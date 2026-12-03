@@ -10,14 +10,14 @@ import {
     InfoTooltipContent,
     InfoTooltipIcon,
     type InfoTooltipProps,
-} from "./infoTooltip.shared";
+} from "./InfoTooltip.shared";
 
-export type { InfoTooltipProps } from "./infoTooltip.shared";
+export type { InfoTooltipProps } from "./InfoTooltip.shared";
 
 /**
  * iOS: a tap on the "?" icon presents a SwiftUI popover beside it, and a tap anywhere dismisses it. The popover is its
  * own window, so it closes when the app locks or requires an update rather than covering the lock screen or the dialog.
- * Android: `InfoTooltip.android.tsx`; web: `InfoTooltip.tsx`.
+ * Android: `InfoTooltip.android.tsx`; web: `InfoTooltip.web.tsx`.
  */
 export function InfoTooltip({
     text,

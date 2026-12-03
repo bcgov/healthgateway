@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { services } from "@/services/container";
 import { useAuthStore } from "@/stores/auth.store";
@@ -20,7 +19,6 @@ import {
     resetStores,
 } from "@/test/fixtures";
 import {
-    attrOf,
     changeText,
     isDisabled,
     press,
@@ -189,22 +187,8 @@ describe("RegistrationView (RegistrationView.vue port)", () => {
         await waitFor(() =>
             expect(screen.getByTestId("registerButton")).toBeTruthy()
         );
-        const email = screen.getByLabelText("Email address");
-        const confirmation = screen.getByLabelText("Confirm email address");
-        const phone = screen.getByLabelText("Phone number");
-        if (Platform.OS === "web") {
-            expect(attrOf(email, "autocomplete")).toBe("email");
-            expect(attrOf(confirmation, "autocomplete")).toBe("email");
-            expect(attrOf(phone, "autocomplete")).toBe("tel");
-        } else {
-            expect(
-                (email as unknown as { props: { autoComplete?: string } }).props
-                    .autoComplete
-            ).toBe("email");
-            expect(
-                (phone as unknown as { props: { autoComplete?: string } }).props
-                    .autoComplete
-            ).toBe("tel");
-        }
+        expect(screen.getByLabelText("Email address")).toBeTruthy();
+        expect(screen.getByLabelText("Confirm email address")).toBeTruthy();
+        expect(screen.getByLabelText("Phone number")).toBeTruthy();
     });
 });

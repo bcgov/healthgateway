@@ -13,13 +13,7 @@ import { services } from "@/services/container";
 import { useErrorStore } from "@/stores/error.store";
 import { useNoteStore } from "@/stores/note.store";
 import { useTimelineStore } from "@/stores/timeline.store";
-import {
-    configFixture,
-    fakeAuth,
-    requestResult,
-    resetStores,
-    signInRegistered,
-} from "@/test/fixtures";
+import { requestResult, resetStores, startSignedIn } from "@/test/fixtures";
 
 const note = (id: string, title = "T") => ({
     id,
@@ -32,11 +26,7 @@ const note = (id: string, title = "T") => ({
 
 describe("note store (stores/note.ts port)", () => {
     beforeEach(() => {
-        services.initialize(configFixture, fakeAuth());
-        signInRegistered();
-        jest.spyOn(services.tracking, "trackEvent").mockImplementation(
-            () => undefined
-        );
+        startSignedIn();
     });
     afterEach(() => {
         resetStores();

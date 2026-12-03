@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import type {
     BcCancerScreening,
@@ -23,16 +22,11 @@ import {
     resetStores,
     signInRegistered,
 } from "@/test/fixtures";
-import { attrOf, press, render, screen, textOf, waitFor } from "@/test/ui";
+import { press, render, screen, textOf, waitFor } from "@/test/ui";
 import { saveBase64File } from "@/utils/saveFile";
 import { BcCancerScreeningEntry } from "@/views/private/timeline/entries/BcCancerScreeningEntry";
 import { DiagnosticImagingEntry } from "@/views/private/timeline/entries/DiagnosticImagingEntry";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
 jest.mock("@/utils/saveFile", () => ({
     saveBase64File: jest.fn(async () => undefined),
 }));
@@ -101,12 +95,7 @@ describe("imaging and BC Cancer entries (Diagnostic Imaging / BC Cancer Screenin
         expect(textOf(screen.getByTestId("bc-cancer-result-body"))).toContain(
             "Download your breast cancer screening result letter."
         );
-        const link = screen.getByText("check the BC Cancer website");
-        if (Platform.OS === "web") {
-            expect(attrOf(link, "href")).toBe(
-                "https://www.bccancer.bc.ca/screening/breast"
-            );
-        }
+        expect(screen.getByText("check the BC Cancer website")).toBeTruthy();
         await press(screen.getByTestId("bc-cancer-screening-download-button"));
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() =>

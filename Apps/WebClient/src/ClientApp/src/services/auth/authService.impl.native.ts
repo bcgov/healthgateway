@@ -21,8 +21,8 @@ import {
     type UnsealResult,
 } from "./authService";
 import { decodeJwtPayload } from "./jwt";
-import { StoredCopies, type StoredSession } from "./storedCopies.native";
-import { clearStoredSession, inOrder } from "./storedSession.native";
+import { StoredCopies, type StoredSession } from "./storedCopies";
+import { clearStoredSession, inOrder } from "./storedSession";
 
 const SCHEME = "healthgateway";
 

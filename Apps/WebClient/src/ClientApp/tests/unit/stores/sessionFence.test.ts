@@ -40,7 +40,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** Their calls do not belong to a login: storage, configuration, and the login itself. */
 const ALLOWED_CATCH_FILES = [
-    "appLock.store.ts",
+    "appLock.store.native.ts",
     "config.store.ts",
     "connectivity.store.ts",
     "environment.store.ts",

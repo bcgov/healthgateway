@@ -26,12 +26,6 @@ import {
 } from "@/test/fixtures";
 import { render, renderHook, screen, unmount, waitFor } from "@/test/ui";
 
-jest.mock(
-    "@/hooks/useBreakpoint",
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted, so they must require
-    () => require("@/test/breakpointMock") as object
-);
-
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const START = Date.UTC(2026, 10, 16, 12);
 

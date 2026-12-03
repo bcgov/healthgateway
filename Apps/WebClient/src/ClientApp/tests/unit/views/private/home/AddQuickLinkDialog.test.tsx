@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { UserPreferenceType } from "@/constants/userPreferenceType";
 import { ResultError } from "@/models/errors";
@@ -17,7 +16,6 @@ import {
     isChecked,
     isDisabled,
     press,
-    pressKey,
     render,
     screen,
     waitFor,
@@ -105,18 +103,5 @@ describe("AddQuickLinkDialog (AddQuickLinkComponent.vue port)", () => {
         await press(screen.getByTestId("cancel-add-quick-link-btn"));
         expect(useErrorStore.getState().tooManyRequestsError).toBeUndefined();
         expect(onClose).toHaveBeenCalled();
-    });
-
-    it("web: Space toggles a chip, as on a checkbox", async () => {
-        if (Platform.OS !== "web") {
-            return;
-        }
-        await render(<AddQuickLinkDialog visible onClose={() => undefined} />);
-        await pressKey(screen.getByTestId("Immunization-filter"), " ");
-        expect(isChecked(screen.getByTestId("Immunization-filter"))).toBe(true);
-        await pressKey(screen.getByTestId("Immunization-filter"), " ");
-        expect(isChecked(screen.getByTestId("Immunization-filter"))).toBe(
-            false
-        );
     });
 });

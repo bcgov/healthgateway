@@ -1,0 +1,30 @@
+// iOS: shared, `.native` and `.ios` files, resolving `./X` as Metro's iOS bundle does.
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "moduleSuffixes": [".ios", ".native", ""],
+        // A referenced project has to be composite, and composite projects have to emit: declarations only, out of the way.
+        "composite": true,
+        "noEmit": false,
+        "emitDeclarationOnly": true,
+        "outDir": "node_modules/.cache/tsc/ios",
+        "tsBuildInfoFile": "node_modules/.cache/tsc/ios.tsbuildinfo"
+    },
+    "include": [
+        "**/*.ts",
+        "**/*.tsx",
+        "src/**/*.js",
+        ".expo/types/**/*.ts",
+        "expo-env.d.ts",
+        "nativewind-env.d.ts",
+        "version.json"
+    ],
+    "exclude": [
+        "node_modules",
+        "android",
+        "ios",
+        "dist",
+        "**/*.web.*",
+        "**/*.android.*"
+    ]
+}

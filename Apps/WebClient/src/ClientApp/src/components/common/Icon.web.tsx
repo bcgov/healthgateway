@@ -94,7 +94,7 @@ type Props = Omit<ComponentProps<typeof FontAwesome6>, "name"> & {
 /**
  * Web: FontAwesome as inline SVG from the same packages the web client uses (`@fortawesome/free-*-svg-icons`).
  * Each icon is imported from its own file (Metro does not tree-shake the package index), so only these reach the bundle, instead of the 424 KB FontAwesome 6 icon font that
- * `@expo/vector-icons` loads on web. Native keeps the icon font (see Icon.tsx). Add new icons to these maps;
+ * `@expo/vector-icons` loads on web. Native keeps the icon font (see Icon.native.tsx). Add new icons to these maps;
  * `Icon.test.ts` checks that every name used in `src` is covered. Unmapped names fall back to the font.
  */
 const solid: Record<string, IconDefinition> = {

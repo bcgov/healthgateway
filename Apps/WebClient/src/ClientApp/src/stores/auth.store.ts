@@ -311,7 +311,7 @@ export async function refreshTokenIfDue(): Promise<void> {
 
 /**
  * Device security, the lock going on: the tokens leave memory, sealed by the vault until the prompt passes again
- * (`unsealSession`, which is in `localSession.ts` as it may go on to recover the session). The signed-in screens and
+ * (`unsealSession`, which is in `localSession.native.ts` as it may go on to recover the session). The signed-in screens and
  * records stay under the lock.
  */
 export function sealSession(): Promise<void> {
