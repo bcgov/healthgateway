@@ -91,6 +91,9 @@ steps:
     displayName: "Build client"
     condition: and(succeeded(), eq(variables['NPMInstall'], true), eq(variables['WebBuild'], true))
     workingDirectory: "$(App.Home)/src/ClientApp"
+    # The client's type-aware lint needs more than Node's default heap on a 7 GB agent (about 1.75 GB).
+    env:
+      NODE_OPTIONS: --max-old-space-size=3072
 
   - task: CopyFiles@2
     displayName: "Copy client build output to artifact staging directory"
@@ -204,6 +207,10 @@ steps:
       projects: "$(App.Home)/src"
       arguments: "-o $(Build.BinariesDirectory)"
       zipAfterPublish: false
+    # WebClient's publish runs the client's `npm run build` (PublishRunWebpack), whose type-aware lint needs more than
+    # Node's default heap on a 7 GB agent (about 1.75 GB).
+    env:
+      NODE_OPTIONS: --max-old-space-size=3072
 
   - task: DotNetCoreCLI@2
     displayName: "Publishing code for Blazor Solution $(App.Name)"
