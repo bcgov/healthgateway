@@ -1,0 +1,428 @@
+# Builds the iOS app (Apps/WebClient/src/ClientApp) and, when asked, uploads it to BrowserStack and TestFlight. Run it by
+# hand (Actions > iOS > Run workflow) with a WebClient run's version; the Azure DevOps iOS pipeline will later start it
+# with the version and commit of the WebClient run it was queued from. One archive is exported as an App Store IPA (built
+# on every run, uploaded to TestFlight when ticked) and, for BrowserStack, an Ad Hoc IPA: BrowserStack re-signs the app
+# for its devices and doesn't take App Store exports.
+#
+# The repository is public, so the IPAs are not kept as workflow artifacts (anyone signed in to GitHub could download
+# them): the uploads run in the same job, and the dSYMs go to App Store Connect with the TestFlight upload.
+#
+# Signing follows the BC Gov mobile developer guide (bcgov/mobile-developer-guide, apple_app_signing.md and publish.md).
+# The Province's distribution certificate and the App Store Connect API key are bcgov organization secrets, shared with
+# this repository by the Developer Experience team. The provisioning profiles are this app's own, made on
+# developer.apple.com (team L796QSLV3E) with that certificate. Remake both when they expire (a year at most) and after the
+# Developer Experience team renews the certificate (yearly); remake the Ad Hoc one to add a device.
+#
+# Organization secrets (Developer Experience team):
+#   APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64  distribution certificate and private key (.p12, base64)
+#   APPLE_APP_STORE_BUILD_CERTIFICATE_PASSWD  its password
+#   APP_STORE_CONNECT_ISSUER_ID               App Store Connect API issuer ID (TestFlight upload only)
+#   APP_STORE_CONNECT_KEY_IDENTIFIER_95       App Store Connect API key ID (TestFlight upload only)
+#   APP_STORE_CONNECT_PRIVATE_KEY_95          its private key, the .p8 file's text (TestFlight upload only)
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   IOS_PROVISION_PROFILE_BASE64              App Store Connect profile for ca.bc.gov.myhealth (base64)
+#   IOS_ADHOC_PROVISION_PROFILE_BASE64        Ad Hoc profile for ca.bc.gov.myhealth, with at least one device (base64;
+#                                             BrowserStack upload only)
+#   BROWSERSTACK_USERNAME                     (BrowserStack upload only)
+#   BROWSERSTACK_ACCESS_KEY                   (BrowserStack upload only)
+# Repository variable (optional):
+#   XCODE_VERSION                             an installed Xcode to use instead of the image's default, e.g. 27.2
+name: iOS
+
+run-name: iOS ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, major.minor.fix.build (a dev WebClient run name, e.g. 3.0.0.0268)
+        required: true
+        type: string
+      ref:
+        description: Commit to build (empty builds the branch the workflow runs from)
+        required: false
+        type: string
+        default: ""
+      upload_browserstack:
+        description: Upload to BrowserStack (App Automate and App Live)
+        type: boolean
+        default: false
+      upload_testflight:
+        description: Upload to TestFlight
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time: App Store Connect takes each build number once.
+concurrency:
+  group: ios
+  cancel-in-progress: false
+
+env:
+  # The store identity (app.config.ts): any APP_ENV but "local" gives ca.bc.gov.myhealth and the app name with no suffix.
+  APP_ENV: prod
+  BUNDLE_ID: ca.bc.gov.myhealth
+  APPLE_TEAM_ID: L796QSLV3E # Government of British Columbia
+  APP_DIR: Apps/WebClient/src/ClientApp
+
+jobs:
+  build:
+    name: Build and upload
+    # Expo SDK 58 / React Native 0.88 must be built against the iOS 27 SDK; the macos-26 image has no Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      # A missing secret would otherwise show up only at signing or upload, after a long build.
+      - name: Check the secrets
+        env:
+          APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64: ${{ secrets.APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64 }}
+          APPLE_APP_STORE_BUILD_CERTIFICATE_PASSWD: ${{ secrets.APPLE_APP_STORE_BUILD_CERTIFICATE_PASSWD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_ADHOC_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISION_PROFILE_BASE64 }}
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER_95: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER_95 }}
+          APP_STORE_CONNECT_PRIVATE_KEY_95: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY_95 }}
+          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+          UPLOAD_TESTFLIGHT: ${{ inputs.upload_testflight }}
+        run: |
+          required=(APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64 APPLE_APP_STORE_BUILD_CERTIFICATE_PASSWD IOS_PROVISION_PROFILE_BASE64)
+          if [ "$UPLOAD_BROWSERSTACK" = true ]; then
+            required+=(IOS_ADHOC_PROVISION_PROFILE_BASE64 BROWSERSTACK_USERNAME BROWSERSTACK_ACCESS_KEY)
+          fi
+          if [ "$UPLOAD_TESTFLIGHT" = true ]; then
+            required+=(APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER_95 APP_STORE_CONNECT_PRIVATE_KEY_95)
+          fi
+          missing=0
+          for name in "${required[@]}"; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is not set or not shared with this repository (see .github/workflows/ios.yml)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      # Expo 58 / React Native 0.88 need Node ^22.13 or ^24.3; don't rely on the image's default Node.
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      # A WebClient run is named major.minor.fix.build, the build zero-padded to 4 digits, or ...-custom when it wasn't
+      # built from dev; only dev builds go to the stores. The app gets major.minor.fix as its store version and the
+      # build as its build number (CFBundleVersion).
+      - name: Set the app version
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Version '$VERSION' is not major.minor.fix.build (the name of a dev WebClient run, e.g. 3.0.0.0268)"
+            exit 1
+          fi
+          if [ "$((10#${BASH_REMATCH[4]}))" -lt 1 ]; then
+            echo "::error::Build number ${BASH_REMATCH[4]} is not valid: App Store Connect needs 1 or more"
+            exit 1
+          fi
+          name=$(node scripts/bump-version.js set "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}")
+          echo "Version $name, commit $(git rev-parse HEAD)"
+          printf '### iOS %s\n- Commit: `%s`\n' "$name" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "APP_VERSION=$name" >> "$GITHUB_ENV"
+          echo "IPA_NAME=HG-$name.ipa" >> "$GITHUB_ENV"
+
+      - name: Install NPM packages
+        working-directory: ${{ env.APP_DIR }}
+        run: npm ci
+
+      # app.config.ts builds the bundle ID itself; a mismatch with the profiles fails here rather than at signing.
+      - name: Check the bundle ID
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -euo pipefail
+          id=$(npx expo config --type public --json | node -e '
+            console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).ios.bundleIdentifier);
+          ')
+          if [ "$id" != "$BUNDLE_ID" ]; then
+            echo "::error::app.config.ts gives bundle ID '$id'; this workflow signs $BUNDLE_ID"
+            exit 1
+          fi
+          echo "Bundle ID: $id"
+
+      # expo-modules-jsi is always compiled from source, so the Swift toolchain matters: older Xcode fails SwiftPM
+      # resolution or that compile.
+      - name: Select Xcode
+        env:
+          XCODE_VERSION: ${{ vars.XCODE_VERSION }}
+        run: |
+          set -euo pipefail
+          if [ -n "$XCODE_VERSION" ]; then
+            app="/Applications/Xcode_$XCODE_VERSION.app"
+            if [ ! -d "$app" ]; then
+              echo "::error::No Xcode $XCODE_VERSION on this runner. Installed:"
+              ls -d /Applications/Xcode*.app
+              exit 1
+            fi
+            sudo xcode-select -s "$app"
+          fi
+          xcodebuild -version
+          version=$(xcodebuild -version | awk 'NR==1 { print $2 }')
+          if [ "${version%%.*}" -lt 27 ]; then
+            echo "::error::Xcode $version is too old: Expo SDK 58 needs Xcode 27 or later (iOS 27 SDK)"
+            exit 1
+          fi
+
+      # The certificate goes in a keychain of this run's own, with a random password. The identity is named by its
+      # SHA-1, whether it is "Apple Distribution" or "iPhone Distribution"; the profile check compares it.
+      - name: Install the distribution certificate
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_APP_STORE_BUILD_CERTIFICATE_PASSWD }}
+        run: |
+          set -euo pipefail
+          certificate="$RUNNER_TEMP/distribution.p12"
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$certificate"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$certificate" -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$certificate"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          # first in the search list, so codesign and Xcode find the identity
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identities=$(security find-identity -v -p codesigning "$keychain")
+          echo "$identities"
+          identity=$(echo "$identities" | awk '/"(Apple|iPhone) Distribution: / { print $2; exit }')
+          if [ -z "$identity" ]; then
+            echo "::error::APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64 holds no valid distribution certificate with its private key"
+            exit 1
+          fi
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      # Installed under their UUIDs, where Xcode looks (the first directory since Xcode 16). A wrong profile fails here
+      # rather than at export: another app or team, App Store and Ad Hoc swapped (only Ad Hoc lists devices), expired, or
+      # made with another certificate than the organization secret's.
+      - name: Install the provisioning profiles
+        env:
+          APPSTORE_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          ADHOC_PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISION_PROFILE_BASE64 }}
+          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+        run: |
+          set -euo pipefail
+          kinds=(appstore)
+          printf '%s' "$APPSTORE_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/appstore.mobileprovision"
+          if [ "$UPLOAD_BROWSERSTACK" = true ]; then
+            kinds+=(adhoc)
+            printf '%s' "$ADHOC_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/adhoc.mobileprovision"
+          fi
+          for kind in "${kinds[@]}"; do
+            security cms -D -i "$RUNNER_TEMP/$kind.mobileprovision" > "$RUNNER_TEMP/$kind.plist"
+          done
+          python3 - "${kinds[@]}" <<'EOF'
+          import datetime, hashlib, os, plistlib, shutil, sys
+
+          temp = os.environ["RUNNER_TEMP"]
+          app_id = f"{os.environ['APPLE_TEAM_ID']}.{os.environ['BUNDLE_ID']}"
+          identity = os.environ["SIGNING_IDENTITY"].upper()
+          now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)  # plistlib dates are naive UTC
+          names = {"appstore": "App Store (IOS_PROVISION_PROFILE_BASE64)", "adhoc": "Ad Hoc (IOS_ADHOC_PROVISION_PROFILE_BASE64)"}
+          failed = False
+          for kind in sys.argv[1:]:
+              with open(os.path.join(temp, f"{kind}.plist"), "rb") as file:
+                  profile = plistlib.load(file)
+              problems = []
+              profile_app_id = profile.get("Entitlements", {}).get("application-identifier")
+              if profile_app_id != app_id:
+                  problems.append(f"is for {profile_app_id}, not {app_id}")
+              if ("ProvisionedDevices" in profile) != (kind == "adhoc"):
+                  problems.append("is the wrong type: an App Store profile lists no devices, an Ad Hoc one does")
+              if profile["ExpirationDate"] <= now:
+                  problems.append(f"expired on {profile['ExpirationDate']:%Y-%m-%d}")
+              certificates = {hashlib.sha1(certificate).hexdigest().upper() for certificate in profile.get("DeveloperCertificates", [])}
+              if identity not in certificates:
+                  problems.append("doesn't include the distribution certificate from the organization secret; remake it with that certificate")
+              for problem in problems:
+                  print(f"::error::The {names[kind]} profile {problem}")
+              if problems:
+                  failed = True
+                  continue
+              print(f"{names[kind]}: {profile['Name']}, {profile['UUID']}, expires {profile['ExpirationDate']:%Y-%m-%d}")
+              if profile["ExpirationDate"] - now < datetime.timedelta(days=30):
+                  print(f"::warning::The {names[kind]} profile expires on {profile['ExpirationDate']:%Y-%m-%d}")
+              for folder in ("Library/Developer/Xcode/UserData/Provisioning Profiles", "Library/MobileDevice/Provisioning Profiles"):
+                  folder = os.path.join(os.path.expanduser("~"), folder)
+                  os.makedirs(folder, exist_ok=True)
+                  shutil.copy(os.path.join(temp, f"{kind}.mobileprovision"), os.path.join(folder, f"{profile['UUID']}.mobileprovision"))
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write(f"{kind.upper()}_PROFILE_UUID={profile['UUID']}\n")
+          sys.exit(1 if failed else 0)
+          EOF
+
+      # ios/ is generated (and ignored by git). APPLE_TEAM_ID becomes the project's DEVELOPMENT_TEAM. Runs pod install.
+      - name: Generate the iOS project
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          CI: 1
+        run: npx expo prebuild --platform ios --clean
+
+      # Manual signing on the app target's Release configuration only. Passed to xcodebuild instead, these settings would
+      # reach the Pods too, which take no provisioning profile.
+      - name: Set manual signing on the app target
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+          const xcode = require(require.resolve("xcode", { paths: [process.cwd()] }));
+
+          const name = fs.readdirSync("ios").find((f) => f.endsWith(".xcodeproj"));
+          const file = path.join("ios", name, "project.pbxproj");
+          const project = xcode.project(file).parseSync();
+          const objects = project.hash.project.objects;
+          const app = Object.values(objects.PBXNativeTarget).find(
+              (target) => target.productType === '"com.apple.product-type.application"'
+          );
+          const configurations = objects.XCConfigurationList[app.buildConfigurationList].buildConfigurations
+              .map((entry) => objects.XCBuildConfiguration[entry.value])
+              .filter((configuration) => configuration.name === "Release");
+          if (configurations.length !== 1) throw new Error("No Release configuration on the app target");
+
+          Object.assign(configurations[0].buildSettings, {
+              CODE_SIGN_STYLE: "Manual",
+              DEVELOPMENT_TEAM: process.env.APPLE_TEAM_ID,
+              CODE_SIGN_IDENTITY: process.env.SIGNING_IDENTITY,
+              '"CODE_SIGN_IDENTITY[sdk=iphoneos*]"': process.env.SIGNING_IDENTITY,
+              PROVISIONING_PROFILE_SPECIFIER: `"${process.env.APPSTORE_PROFILE_UUID}"`,
+          });
+          fs.writeFileSync(file, project.writeSync());
+          console.log(`Manual signing set on ${app.name}`);
+          EOF
+
+      - name: Archive
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -euo pipefail
+          project=$(basename ios/*.xcodeproj .xcodeproj)
+          echo "ARCHIVE_PATH=$RUNNER_TEMP/$project.xcarchive" >> "$GITHUB_ENV"
+          xcodebuild archive \
+            -workspace "ios/$project.xcworkspace" \
+            -scheme "$project" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/$project.xcarchive"
+
+      # One archive, so both IPAs hold the same binary and version. Export compliance clears itself: app.config.ts sets
+      # ITSAppUsesNonExemptEncryption to false.
+      - name: Export the IPAs
+        env:
+          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+        run: |
+          set -euo pipefail
+          exports=("appstore app-store-connect $APPSTORE_PROFILE_UUID")
+          if [ "$UPLOAD_BROWSERSTACK" = true ]; then
+            exports+=("adhoc release-testing $ADHOC_PROFILE_UUID")
+          fi
+          for entry in "${exports[@]}"; do
+            read -r kind method uuid <<< "$entry"
+            options="$RUNNER_TEMP/ExportOptions-$kind.plist"
+            rm -f "$options"
+            /usr/libexec/PlistBuddy \
+              -c "Add :method string $method" \
+              -c "Add :destination string export" \
+              -c "Add :teamID string $APPLE_TEAM_ID" \
+              -c "Add :signingStyle string manual" \
+              -c "Add :signingCertificate string $SIGNING_IDENTITY" \
+              -c "Add :provisioningProfiles dict" \
+              -c "Add :provisioningProfiles:$BUNDLE_ID string $uuid" \
+              -c "Add :manageAppVersionAndBuildNumber bool false" \
+              -c "Add :uploadSymbols bool true" \
+              "$options"
+            xcodebuild -exportArchive \
+              -archivePath "$ARCHIVE_PATH" \
+              -exportOptionsPlist "$options" \
+              -exportPath "$RUNNER_TEMP/export-$kind"
+            mkdir -p "$RUNNER_TEMP/ipa-$kind"
+            mv "$(ls "$RUNNER_TEMP/export-$kind"/*.ipa | head -n1)" "$RUNNER_TEMP/ipa-$kind/$IPA_NAME"
+            echo "$(echo "$kind" | tr '[:lower:]' '[:upper:]')_IPA=$RUNNER_TEMP/ipa-$kind/$IPA_NAME" >> "$GITHUB_ENV"
+          done
+
+      # App Automate (what the Appium suite runs, Testing/functional/Appium) and App Live (manual testing) keep separate
+      # uploads. Each is listed under the file's name, HG-<version>.ipa, and deleted 30 days after it was last used. The
+      # credentials reach curl on stdin, not its command line.
+      - name: Upload to BrowserStack
+        if: inputs.upload_browserstack
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          echo "Uploading $(basename "$ADHOC_IPA")"
+          for product in app-automate app-live; do
+            if ! response=$(printf 'user = "%s:%s"\n' "$BROWSERSTACK_USERNAME" "$BROWSERSTACK_ACCESS_KEY" |
+              curl -sS --fail-with-body --max-time 900 -K - -F "file=@$ADHOC_IPA" "https://api-cloud.browserstack.com/$product/upload"); then
+              echo "::error::BrowserStack $product upload failed: $response"
+              exit 1
+            fi
+            url=$(echo "$response" | python3 -c 'import json, sys; print(json.load(sys.stdin)["app_url"])')
+            echo "$product: $url"
+            echo "- BrowserStack $product: \`$url\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      # Internal TestFlight groups with Automatic Distribution get the build once App Store Connect has processed it;
+      # releasing it to the store is done by hand in App Store Connect. A build number App Store Connect has already seen
+      # is rejected here: run a new WebClient build for a new one. altool has exited successfully on a rejected upload,
+      # so its JSON result is checked too.
+      - name: Upload to TestFlight
+        if: inputs.upload_testflight
+        env:
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER_95 }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY_95 }}
+        run: |
+          set -euo pipefail
+          # altool finds the key by its ID in this directory
+          keydir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keydir"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$keydir/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$keydir/AuthKey_$ASC_KEY_ID.p8"
+
+          run_altool() {
+            local label="$1"
+            shift
+            local result="$RUNNER_TEMP/altool-$label.json"
+            xcrun altool "$@" --type ios --file "$APPSTORE_IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+              --output-format json | tee "$result"
+            if ! jq -es 'length == 1 and (.[0] | (.["product-errors"] // []) == [] and (.["success-message"] // "" | test("\\S")))' "$result" > /dev/null; then
+              echo "::error::altool $label did not report success"
+              exit 1
+            fi
+          }
+
+          echo "Uploading $(basename "$APPSTORE_IPA")"
+          run_altool validate --validate-app
+          run_altool upload --upload-app
+          echo "- TestFlight: uploaded; it appears once App Store Connect has processed it" >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub-hosted runners are discarded after the job; this covers a self-hosted runner.
+      - name: Remove the signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+          for folder in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            rm -f "$folder/${APPSTORE_PROFILE_UUID:-none}.mobileprovision" "$folder/${ADHOC_PROFILE_UUID:-none}.mobileprovision"
+          done
+          rm -f "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP"/*.mobileprovision "$RUNNER_TEMP"/*.p12
