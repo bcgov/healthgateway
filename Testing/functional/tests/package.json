@@ -20,7 +20,6 @@
         "brace-expansion": "5.1.0"
     },
     "devDependencies": {
-        "@cypress/skip-test": "2.6.1",
         "cy-verify-downloads": "0.3.0",
         "cypress": "16.4.0",
         "cypress-multi-reporters": "2.1.0",
