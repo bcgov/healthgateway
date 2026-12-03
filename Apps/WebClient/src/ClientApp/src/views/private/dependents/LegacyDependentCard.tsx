@@ -128,12 +128,12 @@ function DownloadMenu({
             }
             onPick={onPick}
         >
-            {(onPress, hasMenu) => (
+            {(onPress) => (
                 <HgButton
                     nativeID={`download-immunization-${tab}-report-btn-${id}`}
                     testID={`download-immunization-${tab}-report-btn-${id}`}
                     variant="secondary"
-                    appendIcon={hasMenu ? "caret-down" : undefined}
+                    appendIcon="caret-down"
                     text="Download"
                     requiresConnection
                     disabled={disabled}

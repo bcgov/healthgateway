@@ -59,5 +59,8 @@ export enum ReportFormatType {
 export const reportMimeTypeMap = new Map<ReportFormatType, string>([
     [ReportFormatType.PDF, "application/pdf"],
     [ReportFormatType.CSV, "text/csv"],
-    [ReportFormatType.XLSX, "application/vnd.openxmlformats"],
+    [
+        ReportFormatType.XLSX,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ],
 ]);

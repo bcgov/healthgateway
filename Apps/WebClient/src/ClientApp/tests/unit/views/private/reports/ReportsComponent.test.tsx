@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
 
 import { ResultError } from "@/models/errors";
 import { services } from "@/services/container";
@@ -70,12 +69,9 @@ async function selectMedications() {
     await press(screen.getByText("Medications"));
 }
 
-/** Download: the format menu on web; native downloads a PDF straight away */
-async function download(format: "PDF" | "CSV" = "PDF") {
+async function download(format: "PDF" | "CSV" | "Excel" = "PDF") {
     await press(screen.getByTestId("export-record-btn"));
-    if (Platform.OS === "web") {
-        await press(screen.getByText(format));
-    }
+    await press(screen.getByText(format));
 }
 
 describe("ReportsComponent (ReportsComponent.vue port)", () => {
@@ -149,26 +145,37 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         expect(screen.getByTestId("report-sample")).toBeTruthy();
     });
 
-    it("generates and saves the report after the sensitive document prompt", async () => {
-        // web: a format from the menu; native: always a PDF
-        const [format, fileName, mimeType] =
-            Platform.OS === "web"
-                ? (["CSV", "m.csv", "text/csv"] as const)
-                : (["PDF", "m.pdf", "application/pdf"] as const);
-        const generate = jest
-            .spyOn(services.report, "generateReport")
-            .mockResolvedValue(requestResult({ fileName, data: "AAAA" }));
-        await render(<ReportsComponent hdid="HDID" />);
-        await selectMedications();
-        await download(format);
-        expect(generate).not.toHaveBeenCalled();
-        await press(screen.getByTestId("generic-message-submit-btn"));
-        expect(generate.mock.calls[0][0]).toMatchObject({
-            template: "Medication",
-            type: format,
-        });
-        expect(saveBase64File).toHaveBeenCalledWith("AAAA", mimeType, fileName);
-    });
+    it.each([
+        ["PDF", "PDF", "m.pdf", "application/pdf"],
+        ["CSV", "CSV", "m.csv", "text/csv"],
+        [
+            "Excel",
+            "XLSX",
+            "m.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ],
+    ] as const)(
+        "generates and saves a %s report after the sensitive document prompt",
+        async (format, type, fileName, mimeType) => {
+            const generate = jest
+                .spyOn(services.report, "generateReport")
+                .mockResolvedValue(requestResult({ fileName, data: "AAAA" }));
+            await render(<ReportsComponent hdid="HDID" />);
+            await selectMedications();
+            await download(format);
+            expect(generate).not.toHaveBeenCalled();
+            await press(screen.getByTestId("generic-message-submit-btn"));
+            expect(generate.mock.calls[0][0]).toMatchObject({
+                template: "Medication",
+                type,
+            });
+            expect(saveBase64File).toHaveBeenCalledWith(
+                "AAAA",
+                mimeType,
+                fileName
+            );
+        }
+    );
 
     it.each([
         ["a wide screen", 1366],

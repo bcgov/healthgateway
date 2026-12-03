@@ -1,28 +1,26 @@
-import { Platform } from "react-native";
-
 import { ReportFormatType } from "@/models/report";
 
 import { HgMenu } from "./HgMenu";
 
-const formats = [
-    ReportFormatType.PDF,
-    ReportFormatType.CSV,
-    ReportFormatType.XLSX,
+const formats: { type: ReportFormatType; title: string }[] = [
+    { type: ReportFormatType.PDF, title: "PDF" },
+    { type: ReportFormatType.CSV, title: "CSV" },
+    { type: ReportFormatType.XLSX, title: "Excel" },
 ];
 
 interface Props {
-    /** test id on the menu list (web) */
+    /** test id on the menu list */
     testID?: string;
-    /** test id on each format's menu item (web) */
+    /** test id on each format's menu item */
     itemTestID?: (type: ReportFormatType) => string;
     onPick: (type: ReportFormatType) => void;
-    /** the Download button: `onPress` opens the format menu on web and picks PDF on native; `hasMenu` is true on web */
-    children: (onPress: () => void, hasMenu: boolean) => React.ReactNode;
+    /** the Download button; `onPress` opens the format menu */
+    children: (onPress: () => void) => React.ReactNode;
 }
 
 /**
- * A Download button's report formats. Web: the web client's PDF / CSV / XLSX menu. Native: PDF straight away, as the
- * file opens in the platform's viewer (saveFile.native.ts), which a spreadsheet may have no app for.
+ * A Download button's report formats: PDF, CSV and Excel. Native: the file opens in the platform's viewer, or the save
+ * sheet when there is none for its type (saveFile.native.ts).
  */
 export function ReportFormatMenu({
     testID,
@@ -30,19 +28,16 @@ export function ReportFormatMenu({
     onPick,
     children,
 }: Props) {
-    if (Platform.OS !== "web") {
-        return <>{children(() => onPick(ReportFormatType.PDF), false)}</>;
-    }
     return (
         <HgMenu
             testID={testID}
-            items={formats.map((type) => ({
-                title: type,
+            items={formats.map(({ type, title }) => ({
+                title,
                 testID: itemTestID?.(type),
                 onPress: () => onPick(type),
             }))}
         >
-            {(open) => children(open, true)}
+            {children}
         </HgMenu>
     );
 }
