@@ -64,8 +64,13 @@ namespace HealthGateway.GatewayApi.Controllers
         [HttpPost]
         [Route("{hdid}")]
         [Authorize(Policy = UserProfilePolicy.Write)]
-        public async Task<RequestResult<UserNote>> CreateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
+        public async Task<ActionResult<RequestResult<UserNote>>> CreateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
         {
+            if (note.HdId != hdid)
+            {
+                return new ForbidResult();
+            }
+
             note.HdId = hdid;
             note.CreatedBy = hdid;
             note.UpdatedBy = hdid;

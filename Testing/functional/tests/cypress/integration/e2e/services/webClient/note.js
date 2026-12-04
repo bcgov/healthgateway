@@ -181,6 +181,38 @@ describe("GatewayApi Note Service", () => {
         });
     });
 
+    it("Verify Post Note HDID Mismatch", () => {
+        cy.get("@tokens").then((tokens) => {
+            cy.get("@config").then((config) => {
+                // The authorized route reaches the controller's body HDID check.
+                cy.request({
+                    method: "POST",
+                    url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${HDID}`,
+                    followRedirect: false,
+                    failOnStatusCode: false,
+                    auth: {
+                        bearer: tokens.access_token,
+                    },
+                    headers: {
+                        accept: "application/json",
+                    },
+                    body: {
+                        id: "00000000-0000-0000-0000-000000000000",
+                        hdId: BOGUSHDID,
+                        title: "Forbidden creation",
+                        text: "The body HDID does not match the route.",
+                        journalDate: "2026-12-04",
+                        version: 0,
+                        createdBy: HDID,
+                        updatedBy: HDID,
+                    },
+                }).should((response) => {
+                    expect(response.status).to.eq(403);
+                });
+            });
+        });
+    });
+
     it("Verify Put Note HDID Mismatch", () => {
         cy.get("@tokens").then((tokens) => {
             cy.get("@config").then((config) => {
