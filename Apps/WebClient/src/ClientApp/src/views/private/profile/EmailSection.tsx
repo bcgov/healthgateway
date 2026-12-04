@@ -33,7 +33,7 @@ export function EmailSection({
 
     const [editable, setEditable] = useState(false);
     const [input, setInput] = useState(email);
-    const [touched, setTouched] = useState(false);
+    const [changed, setChanged] = useState(false);
     const [updating, setUpdating] = useState(false);
     const [prevEmail, setPrevEmail] = useState(email);
     if (prevEmail !== email) {
@@ -43,7 +43,7 @@ export function EmailSection({
     }
 
     const errors: string[] = [];
-    if (editable && touched) {
+    if (editable && changed) {
         if (input === email && input) {
             errors.push("New email must be different from the previous one");
         }
@@ -69,7 +69,7 @@ export function EmailSection({
             updateUserEmail(value)
                 .then(() => {
                     setEditable(false);
-                    setTouched(false);
+                    setChanged(false);
                     onEmailUpdated(useUserStore.getState().user.email);
                 })
                 .catch((error: unknown) => {
@@ -102,10 +102,7 @@ export function EmailSection({
                         variant="link"
                         className={`ml-2 py-0 min-h-0 ${editable ? "opacity-0" : ""}`}
                         disabled={editable}
-                        onPress={() => {
-                            setEditable(true);
-                            setTouched(true);
-                        }}
+                        onPress={() => setEditable(true)}
                     />
                 }
             />
@@ -114,8 +111,13 @@ export function EmailSection({
                     testID="email-input"
                     autoComplete="email"
                     value={input}
-                    onChangeText={(v) => setInput(v.trim())}
-                    onBlur={() => setTouched(true)}
+                    onChangeText={(v) => {
+                        const next = v.trim();
+                        if (next !== input) {
+                            setChanged(true);
+                        }
+                        setInput(next);
+                    }}
                     editable={editable}
                     clearable={editable}
                     placeholder={editable ? "Your email address" : "Empty"}
@@ -149,7 +151,7 @@ export function EmailSection({
                             onPress={() => {
                                 setEditable(false);
                                 setInput(email);
-                                setTouched(false);
+                                setChanged(false);
                             }}
                         />
                         <HgButton
@@ -159,7 +161,6 @@ export function EmailSection({
                             className="mx-2"
                             disabled={!canSave}
                             onPress={() => {
-                                setTouched(true);
                                 if (canSave) {
                                     send(input);
                                 }

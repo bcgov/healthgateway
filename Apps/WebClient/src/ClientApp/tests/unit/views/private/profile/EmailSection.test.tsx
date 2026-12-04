@@ -37,8 +37,17 @@ describe("EmailSection (UserProfileEmailComponent.vue port)", () => {
     });
 
     it("validates: same address and malformed addresses block Save", async () => {
+        const original = useUserStore.getState().user.email;
         await render(<EmailSection onEmailUpdated={() => undefined} />);
         await press(screen.getByTestId("editEmailBtn"));
+        expect(
+            screen.queryByText(
+                "New email must be different from the previous one"
+            )
+        ).toBeNull();
+        expect(isDisabled(screen.getByTestId("editEmailSaveBtn"))).toBe(true);
+        await changeText(screen.getByTestId("email-input"), "");
+        await changeText(screen.getByTestId("email-input"), original);
         expect(
             screen.getByText(
                 "New email must be different from the previous one"
