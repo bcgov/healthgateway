@@ -290,9 +290,7 @@ class HgSecureVaultModule : Module() {
   private fun generateKey(): PublicKey {
     deleteKeys()
     // StrongBox is the dedicated security chip. Phones without one, or whose chip refuses, use the Keystore's own hardware.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-      context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
-    ) {
+    if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
       try {
         return generateKeyPair(strongBox = true)
       } catch (error: GeneralSecurityException) {
@@ -322,7 +320,7 @@ class HgSecureVaultModule : Module() {
             @Suppress("DEPRECATION")
             setUserAuthenticationValidityDurationSeconds(RECENT_PROMPT_SECONDS)
           }
-          if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          if (strongBox) {
             setIsStrongBoxBacked(true)
           }
         }

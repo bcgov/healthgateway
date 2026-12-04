@@ -127,6 +127,15 @@ const expoConfig = (config: ConfigContext["config"]): ExpoConfig => ({
         ],
         "expo-secure-store",
         "expo-web-browser",
+        [
+            "expo-build-properties",
+            {
+                android: {
+                    // Android 10 (API 29) or later
+                    minSdkVersion: 29,
+                },
+            },
+        ],
         ...devClientPlugin,
     ],
     experiments: {
