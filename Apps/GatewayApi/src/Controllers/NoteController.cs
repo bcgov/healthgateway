@@ -98,6 +98,7 @@ namespace HealthGateway.GatewayApi.Controllers
         /// Deletes a note from the database.
         /// </summary>
         /// <returns>The deleted Note wrapped in a RequestResult.</returns>
+        /// <param name="hdid">The user hdid.</param>
         /// <param name="note">The patient note.</param>
         /// <param name="ct"><see cref="CancellationToken"/> to manage the async request.</param>
         /// <response code="200">The note was deleted.</response>
@@ -109,9 +110,11 @@ namespace HealthGateway.GatewayApi.Controllers
         [HttpDelete]
         [Route("{hdid}")]
         [Authorize(Policy = UserProfilePolicy.Write)]
-        public async Task<RequestResult<UserNote>> DeleteNote([FromBody] UserNote note, CancellationToken ct)
+        public async Task<ActionResult<RequestResult<UserNote>>> DeleteNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
         {
-            return await this.noteService.DeleteNoteAsync(note, ct);
+            return note.HdId != hdid
+                ? new ForbidResult()
+                : await this.noteService.DeleteNoteAsync(note, ct);
         }
 
         /// <summary>
