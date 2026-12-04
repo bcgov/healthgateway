@@ -64,8 +64,13 @@ namespace HealthGateway.GatewayApi.Controllers
         [HttpPost]
         [Route("{hdid}")]
         [Authorize(Policy = UserProfilePolicy.Write)]
-        public async Task<RequestResult<UserNote>> CreateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
+        public async Task<ActionResult<RequestResult<UserNote>>> CreateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
         {
+            if (note.HdId != hdid)
+            {
+                return new ForbidResult();
+            }
+
             note.HdId = hdid;
             note.CreatedBy = hdid;
             note.UpdatedBy = hdid;
@@ -88,8 +93,13 @@ namespace HealthGateway.GatewayApi.Controllers
         [HttpPut]
         [Route("{hdid}")]
         [Authorize(Policy = UserProfilePolicy.Write)]
-        public async Task<RequestResult<UserNote>> UpdateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
+        public async Task<ActionResult<RequestResult<UserNote>>> UpdateNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
         {
+            if (note.HdId != hdid)
+            {
+                return new ForbidResult();
+            }
+
             note.UpdatedBy = hdid;
             return await this.noteService.UpdateNoteAsync(note, ct);
         }
@@ -98,6 +108,7 @@ namespace HealthGateway.GatewayApi.Controllers
         /// Deletes a note from the database.
         /// </summary>
         /// <returns>The deleted Note wrapped in a RequestResult.</returns>
+        /// <param name="hdid">The user hdid.</param>
         /// <param name="note">The patient note.</param>
         /// <param name="ct"><see cref="CancellationToken"/> to manage the async request.</param>
         /// <response code="200">The note was deleted.</response>
@@ -109,9 +120,11 @@ namespace HealthGateway.GatewayApi.Controllers
         [HttpDelete]
         [Route("{hdid}")]
         [Authorize(Policy = UserProfilePolicy.Write)]
-        public async Task<RequestResult<UserNote>> DeleteNote([FromBody] UserNote note, CancellationToken ct)
+        public async Task<ActionResult<RequestResult<UserNote>>> DeleteNote(string hdid, [FromBody] UserNote note, CancellationToken ct)
         {
-            return await this.noteService.DeleteNoteAsync(note, ct);
+            return note.HdId != hdid
+                ? new ForbidResult()
+                : await this.noteService.DeleteNoteAsync(note, ct);
         }
 
         /// <summary>
