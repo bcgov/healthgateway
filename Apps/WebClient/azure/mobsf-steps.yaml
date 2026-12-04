@@ -1,0 +1,107 @@
+# Steps for android.yaml (not run for iOS, which builds in GitHub Actions): a MobSF (Mobile Security Framework, OWASP MASVS) static analysis of the app
+# the Build stage published. MobSF runs in Docker on this agent and gets the app over localhost: the app is not sent to
+# any outside service (VirusTotal is off by default and stays off). MobSF looks up the app's store listing by its ID and
+# downloads its tracker and malware-domain lists while it scans.
+#
+# Findings never fail the run: the score and the high and warning findings go on the run's Extensions tab and the high
+# ones show as warnings. The PDF and JSON reports are published as the ReportArtifact pipeline artifact. A failure of
+# the scan itself (MobSF not starting, a timeout) fails this job, which doesn't hold up the store upload.
+#
+# Needs a Linux agent with Docker (ubuntu-latest): Microsoft's macOS agents have no Docker, so the IPA is scanned here too.
+parameters:
+  # The Build stage's pipeline artifact holding the app, and the app file in it
+  - name: Artifact
+    type: string
+  - name: FilePattern
+    type: string
+  # The pipeline artifact the reports are published as
+  - name: ReportArtifact
+    type: string
+  # Pinned: a new MobSF can add or reword findings. Docker Hub tags: opensecurity/mobile-security-framework-mobsf
+  - name: MobsfImage
+    type: string
+    default: opensecurity/mobile-security-framework-mobsf:v4.6.4
+
+steps:
+  - checkout: none
+
+  - download: current
+    artifact: ${{ parameters.Artifact }}
+
+  # The API key is made for this run and masked in the log; MobSF only listens on this agent's loopback address.
+  - bash: |
+      set -euo pipefail
+      app=$(ls "$(Pipeline.Workspace)/${{ parameters.Artifact }}"/${{ parameters.FilePattern }} | head -n1)
+      name=$(basename "$app")
+      stem="${name%.*}-mobsf"
+      reports="$(Build.ArtifactStagingDirectory)/${{ parameters.ReportArtifact }}"
+      mkdir -p "$reports"
+      echo "##vso[task.setvariable variable=MobsfReports]$reports"
+      echo "##vso[task.setvariable variable=MobsfStem]$stem"
+
+      key=$(openssl rand -hex 32)
+      echo "##vso[task.setsecret]$key"
+      url="http://127.0.0.1:8000"
+      auth=(-H "X-Mobsf-Api-Key: $key")
+
+      docker run -d --name mobsf -p 127.0.0.1:8000:8000 -e MOBSF_API_KEY="$key" "${{ parameters.MobsfImage }}" > /dev/null
+      for i in $(seq 1 90); do
+        if curl -fsS -o /dev/null "${auth[@]}" "$url/api/v1/scans" 2> /dev/null; then
+          break
+        fi
+        if [ "$i" = 90 ]; then
+          echo "##vso[task.logissue type=error]MobSF did not start in 3 minutes"
+          docker logs --tail 100 mobsf
+          exit 1
+        fi
+        sleep 2
+      done
+      echo "MobSF is up"
+
+      echo "Uploading $name"
+      hash=$(curl -fsS "${auth[@]}" -F "file=@$app" "$url/api/v1/upload" | python3 -c 'import json, sys; print(json.load(sys.stdin)["hash"])')
+      echo "Scanning ($hash)"
+      curl -fsS "${auth[@]}" --data "hash=$hash" --max-time 1800 "$url/api/v1/scan" -o "$reports/$stem.json"
+      curl -fsS "${auth[@]}" --data "hash=$hash" "$url/api/v1/scorecard" -o "$reports/$stem-scorecard.json"
+      curl -fsS "${auth[@]}" --data "hash=$hash" --max-time 600 "$url/api/v1/download_pdf" -o "$reports/$stem.pdf"
+      ls -la "$reports"
+    displayName: Scan the app with MobSF
+
+  - bash: |
+      set -euo pipefail
+      python3 - "$(MobsfReports)/$(MobsfStem)-scorecard.json" "$(MobsfReports)/$(MobsfStem)-summary.md" <<'EOF'
+      import json
+      import sys
+
+      card = json.load(open(sys.argv[1]))
+      high = card.get("high") or []
+      warning = card.get("warning") or []
+      lines = [
+          f"**{card.get('app_name')}** {card.get('version_name')}: security score **{card.get('security_score')}**/100, "
+          f"{len(high)} high, {len(warning)} warning, {len(card.get('info') or [])} info, "
+          f"{len(card.get('secure') or [])} secure, {card.get('trackers')} trackers",
+          "",
+          "Findings don't fail the run. The full PDF and JSON reports are in the ${{ parameters.ReportArtifact }} artifact.",
+      ]
+      for label, items in (("High", high), ("Warning", warning)):
+          if items:
+              lines += ["", f"### {label}", "", "| Finding | Section |", "| --- | --- |"]
+              lines += [f"| {item.get('title', '').replace('|', '/')} | {item.get('section', '')} |" for item in items]
+      open(sys.argv[2], "w").write("\n".join(lines) + "\n")
+
+      for item in high:
+          print(f"##vso[task.logissue type=warning]MobSF high: {item.get('title')}")
+      EOF
+      echo "##vso[task.uploadsummary]$(MobsfReports)/$(MobsfStem)-summary.md"
+    displayName: Summarise the MobSF findings
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish the MobSF reports
+    condition: and(succeededOrFailed(), ne(variables['MobsfReports'], ''))
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/${{ parameters.ReportArtifact }}
+      artifact: ${{ parameters.ReportArtifact }}
+
+  - bash: docker rm -f mobsf > /dev/null 2>&1 || true
+    displayName: Stop MobSF
+    condition: always()

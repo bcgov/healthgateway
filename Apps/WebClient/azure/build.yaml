@@ -8,7 +8,7 @@ name: $(Date:yyyyMMdd)$(Rev:.r) # Until the "Set app version" step names the run
 parameters:
   - name: BuildSeed
     type: number
-    default: 0
+    default: 268 # the first React Native store build; Google Play's highest versionCode was 256, from the old app
 
 pr: none
 

@@ -1,0 +1,235 @@
+# Builds the iOS app from the commit and version of a WebClient pipeline run, by starting the iOS GitHub Action
+# (.github/workflows/ios.yml) in bcgov/healthgateway and following it to the end: this run passes or fails with it. The
+# build, signing and uploads all happen in GitHub, with the bcgov organization secrets that the BC Gov mobile developer
+# guide asks apps in the bcgov GitHub organization to use, so this pipeline holds no Apple signing material. Queue it by
+# hand: Run pipeline > Resources > webclient picks the run, by default the latest successful dev run, and tick where the
+# build should go (both boxes are off by default, so a plain run only checks that the app builds and signs):
+#   Upload to BrowserStack    the Ad Hoc IPA, to App Automate and App Live
+#   Upload to TestFlight      the App Store IPA, to App Store Connect
+# "GitHub branch" picks the branch whose copy of ios.yml runs (dev unless you are testing a change to the workflow); the
+# code built is always the WebClient run's commit. ios.yml lists the GitHub secrets and the provisioning profiles.
+#
+# The app is published to the App Store listing taken over from the old Health Gateway app (bundle ID
+# ca.bc.gov.myhealth, id1590009068). One build serves every environment: it offers Development, Test and Production
+# until its build number is released (Apps/MobileEnvironment, environmentSelector.md). App Store Connect takes each
+# build number once per version, and only above the last one uploaded for it.
+#
+# Setup in Pipelines > Library:
+#   Variable group "Mobile-iOS":
+#     GITHUB_DISPATCH_TOKEN   (secret) fine-grained personal access token, resource owner bcgov, repository
+#                             bcgov/healthgateway only, permission Actions: Read and write. It belongs to the person who
+#                             made it and expires: regenerate it in GitHub (Settings > Developer settings > Personal
+#                             access tokens) and paste the new value here, or this pipeline fails to start the build
+#                             with a 401.
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Check the version" names the run after the WebClient version
+
+parameters:
+  - name: UploadToBrowserStack
+    displayName: Upload to BrowserStack
+    type: boolean
+    default: false
+  - name: UploadToTestFlight
+    displayName: Upload to TestFlight
+    type: boolean
+    default: false
+  - name: WorkflowBranch
+    displayName: GitHub branch whose ios.yml runs
+    type: string
+    default: dev
+
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: webclient
+      source: WebClient
+      branch: dev
+      trigger: none
+
+variables:
+  - group: Mobile-iOS
+  - name: GitHubRepository
+    value: bcgov/healthgateway
+  - name: GitHubWorkflow
+    value: ios.yml
+
+stages:
+  - stage: Build
+    displayName: Build iOS in GitHub Actions
+    jobs:
+      - job: GitHub
+        displayName: Run the iOS GitHub Action
+        pool:
+          vmImage: ubuntu-latest
+        # the workflow's own limit is 90 minutes, plus time waiting for a macOS runner
+        timeoutInMinutes: 150
+        steps:
+          - checkout: none
+
+          # The WebClient run is named major.minor.fix.build, or major.minor.fix.build-custom when it wasn't built from dev
+          # (Build/hg-steps-template.yaml, "Set app version"); only dev builds go to the stores. ios.yml checks the
+          # format again.
+          - bash: |
+              set -euo pipefail
+              run="$(resources.pipeline.webclient.runName)"
+              if [[ "$run" == *-custom ]]; then
+                echo "##vso[task.logissue type=error]WebClient run $run was not built from dev. Pick a dev run."
+                exit 1
+              fi
+              if [[ ! "$run" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo "##vso[task.logissue type=error]WebClient run name '$run' is not major.minor.fix.build. Pick a run that set the app version."
+                exit 1
+              fi
+              echo "WebClient run $run ($(resources.pipeline.webclient.runID)) built $(resources.pipeline.webclient.sourceCommit)"
+              echo "##vso[build.updatebuildnumber]$run"
+            displayName: Check the version
+
+          # App Store Connect rejects a build number it has seen, but only at the end of a full build. This catches a
+          # second TestFlight upload of the same WebClient run from this pipeline; a run started by hand in GitHub isn't
+          # recorded here. The upload tags its run testflight-<version>.
+          - ${{ if parameters.UploadToTestFlight }}:
+              - bash: |
+                  set -euo pipefail
+                  tag="testflight-$(resources.pipeline.webclient.runName)"
+                  url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds?definitions=$(System.DefinitionId)&tagFilters=$tag&api-version=7.1"
+                  count=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq '.count')
+                  if [ "$count" != "0" ]; then
+                    echo "##vso[task.logissue type=error]Build $(resources.pipeline.webclient.runName) was already uploaded to TestFlight ($tag). Queue a new WebClient build first, or run without the upload."
+                    exit 1
+                  fi
+                  echo "Build $(resources.pipeline.webclient.runName) has not been uploaded from this pipeline yet"
+                displayName: Check the build number is new to TestFlight
+                env:
+                  SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+          # return_run_details makes GitHub answer with the new run's ID. If it ever answers 204 without one, the run is
+          # found by its name (run-name in ios.yml), "iOS <version> (ADO <this run's ID>)", among this branch's runs
+          # started since the request. The ID keeps two runs of the same WebClient version apart; if more than one run
+          # still matches, this fails rather than follow (and later cancel or tag after) another pipeline run's build.
+          - bash: |
+              set -euo pipefail
+              if [ -z "$GH_TOKEN" ] || [[ "$GH_TOKEN" == \$\(* ]]; then
+                echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is not set (variable group Mobile-iOS)"
+                exit 1
+              fi
+              api="https://api.github.com/repos/$REPOSITORY/actions"
+              headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+              body=$(jq -n \
+                --arg branch "$WORKFLOW_BRANCH" \
+                --arg version "$VERSION" \
+                --arg commit "$COMMIT" \
+                --arg browserstack "$UPLOAD_BROWSERSTACK" \
+                --arg testflight "$UPLOAD_TESTFLIGHT" \
+                --arg ado "$ADO_RUN" \
+                '{ref: $branch, return_run_details: true,
+                  inputs: {version: $version, ref: $commit, upload_browserstack: $browserstack, upload_testflight: $testflight,
+                    ado_run: $ado}}')
+              echo "Starting $WORKFLOW from $WORKFLOW_BRANCH: $body"
+              since=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
+              response="$(Agent.TempDirectory)/dispatch.json"
+              status=$(curl -sS -o "$response" -w '%{http_code}' -X POST "${headers[@]}" \
+                "$api/workflows/$WORKFLOW/dispatches" -d "$body")
+              if [ "$status" != 200 ] && [ "$status" != 204 ]; then
+                echo "##vso[task.logissue type=error]GitHub refused to start $WORKFLOW (HTTP $status): $(jq -r '.message // empty' "$response" 2> /dev/null || cat "$response")"
+                if [ "$status" = 401 ]; then
+                  echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is wrong or has expired: regenerate it and update Mobile-iOS"
+                fi
+                exit 1
+              fi
+
+              id=$(jq -r '.workflow_run_id // empty' "$response" 2> /dev/null || true)
+              for attempt in 1 2 3 4 5 6; do
+                [ -n "$id" ] && break
+                sleep 10
+                ids=$(curl -fsS "${headers[@]}" \
+                  "$api/workflows/$WORKFLOW/runs?event=workflow_dispatch&branch=$WORKFLOW_BRANCH&created=%3E%3D$since&per_page=50" |
+                  jq -r --arg title "iOS $VERSION (ADO $ADO_RUN)" '.workflow_runs[] | select(.display_title == $title) | .id' || true)
+                if [ "$(echo "$ids" | grep -c .)" -gt 1 ]; then
+                  echo "##vso[task.logissue type=error]More than one GitHub run is named 'iOS $VERSION (ADO $ADO_RUN)'. Follow it under Actions > iOS."
+                  exit 1
+                fi
+                id="$ids"
+              done
+              if [ -z "$id" ]; then
+                echo "##vso[task.logissue type=error]GitHub started $WORKFLOW but its run wasn't found. Look under Actions > iOS."
+                exit 1
+              fi
+              url="https://github.com/$REPOSITORY/actions/runs/$id"
+              echo "GitHub run: $url"
+              echo "##vso[task.setvariable variable=GitHubRunId]$id"
+              printf '[iOS %s in GitHub Actions](%s)\n' "$VERSION" "$url" > "$(Agent.TempDirectory)/github-run.md"
+              echo "##vso[task.uploadsummary]$(Agent.TempDirectory)/github-run.md"
+            displayName: Start the iOS GitHub Action
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              WORKFLOW: $(GitHubWorkflow)
+              WORKFLOW_BRANCH: ${{ parameters.WorkflowBranch }}
+              VERSION: $(resources.pipeline.webclient.runName)
+              COMMIT: $(resources.pipeline.webclient.sourceCommit)
+              UPLOAD_BROWSERSTACK: ${{ lower(parameters.UploadToBrowserStack) }}
+              UPLOAD_TESTFLIGHT: ${{ lower(parameters.UploadToTestFlight) }}
+              ADO_RUN: $(Build.BuildId)
+
+          # Logs each step as the GitHub run reaches it, and ends with the run's result. On failure, the end of the failed
+          # step's log is printed here as well.
+          - bash: |
+              set -euo pipefail
+              api="https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID"
+              headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+              last=""
+              while true; do
+                # a passing network or API error isn't the run's result: try again next time
+                if ! run=$(curl -fsS "${headers[@]}" "$api"); then
+                  sleep 30
+                  continue
+                fi
+                status=$(echo "$run" | jq -r '.status')
+                current="$status"
+                if [ "$status" = in_progress ]; then
+                  step=$(curl -fsS "${headers[@]}" "$api/jobs" 2> /dev/null |
+                    jq -r '[.jobs[].steps[]? | select(.status == "in_progress")] | first | .name // empty' || true)
+                  [ -n "$step" ] && current="in progress: $step"
+                fi
+                if [ "$current" != "$last" ]; then
+                  echo "$(date -u +%H:%M:%S) $current"
+                  last="$current"
+                fi
+                [ "$status" = completed ] && break
+                sleep 30
+              done
+
+              conclusion=$(echo "$run" | jq -r '.conclusion')
+              echo "GitHub run $(echo "$run" | jq -r '.html_url') finished: $conclusion"
+              if [ "$conclusion" != success ]; then
+                curl -fsS "${headers[@]}" "$api/jobs" |
+                  jq -r '.jobs[] | .steps[]? | select(.conclusion == "failure") | "##vso[task.logissue type=error]Failed in GitHub: \(.name)"' || true
+                echo "End of the failed step's log:"
+                gh run view "$RUN_ID" -R "$REPOSITORY" --log-failed 2> /dev/null | tail -n 80 || echo "(log not available; open the GitHub run)"
+                exit 1
+              fi
+            displayName: Wait for the GitHub run
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              RUN_ID: $(GitHubRunId)
+
+          # read by "Check the build number is new to TestFlight" in later runs
+          - ${{ if parameters.UploadToTestFlight }}:
+              - bash: echo "##vso[build.addbuildtag]testflight-$(resources.pipeline.webclient.runName)"
+                displayName: Record the TestFlight upload
+
+          # A cancelled pipeline run would otherwise leave the GitHub run going, and holding the macOS runner.
+          - bash: |
+              if [ -n "$RUN_ID" ] && [[ "$RUN_ID" != \$\(* ]]; then
+                curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID/cancel" > /dev/null || true
+                echo "Cancelled GitHub run $RUN_ID"
+              fi
+            displayName: Cancel the GitHub run
+            condition: canceled()
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              RUN_ID: $(GitHubRunId)

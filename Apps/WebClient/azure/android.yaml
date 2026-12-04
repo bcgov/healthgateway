@@ -1,0 +1,258 @@
+# Builds the Android app (Apps/WebClient/src/ClientApp) from the commit and version of a WebClient pipeline run and
+# publishes the signed AAB (with its R8 mapping) and APK as pipeline artifacts. Queue it by hand: Run pipeline >
+# Resources > webclient picks the run, by default the latest successful dev run, and tick where the build should go
+# (both boxes are off by default, so a plain run only produces artifacts):
+#   Upload to BrowserStack    the APK, to App Automate and App Live (browserstack-steps.yaml)
+#   Upload to Google Play     the AAB, to the internal testing track; promote it to the other tracks in Play Console
+# The Scan stage also runs a MobSF static analysis of the APK (mobsf-steps.yaml) and publishes its reports as
+# mobsf-android; findings never fail the run.
+#
+# The app is published to the Google Play listing taken over from the old Health Gateway app (package
+# ca.bc.gov.myhealth, https://play.google.com/store/apps/details?id=ca.bc.gov.myhealth). One build serves every
+# environment: it offers Development, Test and Production until its build number is released (Apps/MobileEnvironment,
+# environmentSelector.md). Google Play only accepts a versionCode above every one it has seen. The old app's last was
+# 256, and the WebClient pipeline's BuildSeed starts this app at 268.
+#
+# Setup in Pipelines > Library:
+#   Variable group "Mobile-Android":
+#     BUNDLE_ID                   ca.bc.gov.myhealth (checked against app.config.ts)
+#     ANDROID_KEYSTORE_PASSWORD   (secret) password of the upload keystore
+#     ANDROID_KEY_ALIAS           alias of the upload key in the keystore
+#     ANDROID_KEY_PASSWORD        (secret) password of the upload key
+#   Variable group "Mobile-BrowserStack" (used only with "Upload to BrowserStack"):
+#     BROWSERSTACK_USERNAME
+#     BROWSERSTACK_ACCESS_KEY     (secret)
+#   Secure files (named below, because a secure file must be known when the run is queued):
+#     android-upload.keystore              the listing's upload key. Play App Signing holds the app signing key; a new
+#                                          upload key is registered with "Request upload key reset" on the app's Play
+#                                          app signing page (the PEM from keytool -export -rfc)
+#     google-play-service-account.json     JSON key of a Google Cloud service account (Google Play Developer API
+#                                          enabled in its project) invited in Play Console > Users and permissions
+#                                          with "Release apps to testing tracks" on this app (Google Play upload only)
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Set app version" names the run after the WebClient version
+
+parameters:
+  - name: UploadToBrowserStack
+    displayName: Upload to BrowserStack
+    type: boolean
+    default: false
+  - name: UploadToGooglePlay
+    displayName: Upload to Google Play (internal testing)
+    type: boolean
+    default: false
+
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: webclient
+      source: WebClient
+      branch: dev
+      trigger: none
+
+variables:
+  - group: Mobile-Android
+  - ${{ if parameters.UploadToBrowserStack }}:
+      - group: Mobile-BrowserStack
+  - name: appDir
+    value: $(Build.SourcesDirectory)/Apps/WebClient/src/ClientApp
+  # The store identity (app.config.ts): any APP_ENV but "local" gives ca.bc.gov.myhealth and the app name with no suffix,
+  # so it matches BUNDLE_ID.
+  # Exported to every step.
+  - name: APP_ENV
+    value: prod
+  - name: KeystoreSecureFile
+    value: android-upload.keystore
+  - name: PlayKeySecureFile
+    value: google-play-service-account.json
+  - name: FastlaneVersion
+    value: 2.241.2
+
+stages:
+  - stage: Build
+    displayName: Build Android
+    jobs:
+      - job: Bundle
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - template: mobile-steps.yaml
+            parameters:
+              ${{ if parameters.UploadToGooglePlay }}:
+                UploadTag: googleplay
+
+          # The build number is the versionCode, which Google Play requires to be 1 or more.
+          - bash: |
+              if [ "$(AppVersionBuild)" -lt 1 ]; then
+                echo "##vso[task.logissue type=error]Build number $(AppVersionBuild) is not a valid versionCode. Raise BuildSeed in Apps/WebClient/azure/build.yaml."
+                exit 1
+              fi
+            displayName: Check the versionCode
+
+          - task: JavaToolInstaller@0
+            displayName: Use JDK 17
+            inputs:
+              versionSpec: "17"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+
+          - task: DownloadSecureFile@1
+            name: keystore
+            displayName: Download the upload keystore
+            inputs:
+              secureFile: ${{ variables.KeystoreSecureFile }}
+
+          # android/ is generated (and ignored by git).
+          - bash: npx expo prebuild --platform android --clean
+            displayName: Generate the Android project
+            workingDirectory: $(appDir)
+            env:
+              CI: 1
+
+          # The generated project signs release builds with the debug key; the injected signing properties (as
+          # Android Studio passes them) replace it for these tasks.
+          - bash: |
+              set -euo pipefail
+              ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon \
+                -Pandroid.injected.signing.store.file="$(keystore.secureFilePath)" \
+                -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+                -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+                -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            displayName: Build the AAB and APK
+            workingDirectory: $(appDir)/android
+            env:
+              KEYSTORE_PASSWORD: $(ANDROID_KEYSTORE_PASSWORD)
+              KEY_ALIAS: $(ANDROID_KEY_ALIAS)
+              KEY_PASSWORD: $(ANDROID_KEY_PASSWORD)
+
+          # Fails if the APK still carries the debug key.
+          - bash: |
+              set -euo pipefail
+              apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)apksigner
+              certs=$("$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk)
+              echo "$certs"
+              if echo "$certs" | grep -q "CN=Android Debug"; then
+                echo "##vso[task.logissue type=error]The APK is signed with the debug key"
+                exit 1
+              fi
+            displayName: Check the APK signature
+            workingDirectory: $(appDir)/android
+
+          # The R8 mapping goes with the AAB: Play Console needs it to read crashes. It exists only when R8 runs
+          # (android.enableMinifyInReleaseBuilds, on in the generated gradle.properties).
+          - bash: |
+              set -euo pipefail
+              outputs=app/build/outputs
+              staging="$(Build.ArtifactStagingDirectory)"
+              mkdir -p "$staging/android-aab" "$staging/android-apk"
+              cp "$outputs/bundle/release/app-release.aab" "$staging/android-aab/$(ArtifactName).aab"
+              cp "$outputs/apk/release/app-release.apk" "$staging/android-apk/$(ArtifactName).apk"
+              if [ -f "$outputs/mapping/release/mapping.txt" ]; then
+                cp "$outputs/mapping/release/mapping.txt" "$staging/android-aab/$(ArtifactName)-mapping.txt"
+              fi
+            displayName: Stage the artifacts
+            workingDirectory: $(appDir)/android
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish the AAB
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/android-aab
+              artifact: android-aab
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish the APK
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/android-apk
+              artifact: android-apk
+
+  # Runs beside the uploads, not before them: findings don't hold up a release.
+  - stage: Scan
+    displayName: Scan with MobSF
+    dependsOn: Build
+    jobs:
+      - job: MobSF
+        pool:
+          vmImage: ubuntu-latest
+        timeoutInMinutes: 45
+        steps:
+          - template: mobsf-steps.yaml
+            parameters:
+              Artifact: android-apk
+              FilePattern: "*.apk"
+              ReportArtifact: mobsf-android
+
+  - ${{ if parameters.UploadToBrowserStack }}:
+      - stage: BrowserStack
+        displayName: Upload to BrowserStack
+        dependsOn: Build
+        jobs:
+          - job: Upload
+            pool:
+              vmImage: ubuntu-latest
+            steps:
+              - template: browserstack-steps.yaml
+                parameters:
+                  Artifact: android-apk
+                  FilePattern: "*.apk"
+
+  # The internal testing track is available to its testers within minutes, with no review.
+  - ${{ if parameters.UploadToGooglePlay }}:
+      - stage: Release
+        displayName: Upload to Google Play
+        dependsOn: Build
+        jobs:
+          - job: Upload
+            pool:
+              vmImage: ubuntu-latest
+            steps:
+              - checkout: none
+
+              - download: current
+                artifact: android-aab
+
+              - task: DownloadSecureFile@1
+                name: playKey
+                displayName: Download the Google Play service account key
+                inputs:
+                  secureFile: ${{ variables.PlayKeySecureFile }}
+
+              - task: UseRubyVersion@0
+                displayName: Use Ruby
+                inputs:
+                  versionSpec: ">= 3.2"
+
+              - bash: gem install fastlane -v "$(FastlaneVersion)" --no-document
+                displayName: Install fastlane
+
+              - bash: |
+                  set -euo pipefail
+                  dir="$(Pipeline.Workspace)/android-aab"
+                  aab=$(ls "$dir"/*.aab | head -n1)
+                  mapping=()
+                  if ls "$dir"/*-mapping.txt > /dev/null 2>&1; then
+                    mapping=(--mapping "$(ls "$dir"/*-mapping.txt | head -n1)")
+                  fi
+                  echo "Uploading $aab"
+
+                  # If Play Console refuses the commit with "Changes cannot be sent for review automatically" (other
+                  # listing changes are waiting), add --changes_not_sent_for_review true and send them in Play Console.
+                  fastlane supply \
+                    --package_name "$(BUNDLE_ID)" \
+                    --json_key "$(playKey.secureFilePath)" \
+                    --aab "$aab" \
+                    "${mapping[@]}" \
+                    --track internal \
+                    --release_status completed \
+                    --skip_upload_apk true \
+                    --skip_upload_metadata true \
+                    --skip_upload_changelogs true \
+                    --skip_upload_images true \
+                    --skip_upload_screenshots true
+
+                  # read by "Check the build number is new to the store" in later runs
+                  echo "##vso[build.addbuildtag]googleplay-$(resources.pipeline.webclient.runName)"
+                displayName: Upload the AAB to the internal testing track
+                env:
+                  FASTLANE_SKIP_UPDATE_CHECK: 1
+                  FASTLANE_HIDE_CHANGELOG: 1
