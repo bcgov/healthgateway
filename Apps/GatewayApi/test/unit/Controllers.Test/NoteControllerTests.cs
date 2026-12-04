@@ -64,30 +64,47 @@ namespace HealthGateway.GatewayApiTests.Controllers.Test
         }
 
         /// <summary>
-        /// UpdateNote - Happy path scenario.
+        /// Updates a note only when its HDID matches the route HDID.
         /// </summary>
+        /// <param name="noteHdid">The HDID in the request body.</param>
+        /// <param name="isAuthorized">Whether the service should be called.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Fact]
-        public async Task ShouldUpdateNote()
+        [Theory]
+        [InlineData(Hdid, true)]
+        [InlineData("anotherHdId", false)]
+        [InlineData("MOCKEDHDID", false)]
+        [InlineData("", false)]
+        public async Task ShouldUpdateNote(string noteHdid, bool isAuthorized)
         {
+            UserNote note = new()
+            {
+                HdId = noteHdid,
+                UpdatedBy = "originalUpdatedBy",
+            };
             RequestResult<UserNote> expectedResult = new()
             {
-                ResourcePayload = new UserNote
-                {
-                    HdId = Hdid,
-                    UpdatedBy = Hdid,
-                },
+                ResourcePayload = note,
                 ResultStatus = ResultType.Success,
             };
-
             Mock<INoteService> noteServiceMock = new();
-            noteServiceMock.Setup(s => s.UpdateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>())).ReturnsAsync(expectedResult);
+            noteServiceMock.Setup(s => s.UpdateNoteAsync(note, CancellationToken.None)).ReturnsAsync(expectedResult);
 
             NoteController controller = new(noteServiceMock.Object);
 
-            RequestResult<UserNote> actualResult = await controller.UpdateNote(Hdid, expectedResult.ResourcePayload, It.IsAny<CancellationToken>());
+            ActionResult<RequestResult<UserNote>> actualResult = await controller.UpdateNote(Hdid, note, CancellationToken.None);
 
-            actualResult.ShouldDeepEqual(expectedResult);
+            if (isAuthorized)
+            {
+                actualResult.Value.ShouldDeepEqual(expectedResult);
+                Assert.Equal(Hdid, note.UpdatedBy);
+                noteServiceMock.Verify(s => s.UpdateNoteAsync(note, CancellationToken.None), Times.Once);
+            }
+            else
+            {
+                Assert.IsType<ForbidResult>(actualResult.Result);
+                Assert.Equal("originalUpdatedBy", note.UpdatedBy);
+                noteServiceMock.Verify(s => s.UpdateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>()), Times.Never);
+            }
         }
 
         /// <summary>
