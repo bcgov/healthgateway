@@ -29,7 +29,8 @@
 #   XCODE_VERSION                             an installed Xcode to use instead of the image's default, e.g. 27.2
 name: iOS
 
-run-name: iOS ${{ inputs.version }}
+# "(ADO <id>)" when Apps/WebClient/azure/ios.yaml started it: that pipeline finds its run by this name.
+run-name: iOS ${{ inputs.version }}${{ inputs.ado_run && format(' (ADO {0})', inputs.ado_run) || '' }}
 
 on:
   workflow_dispatch:
@@ -51,6 +52,11 @@ on:
         description: Upload to TestFlight
         type: boolean
         default: false
+      ado_run:
+        description: Azure DevOps run that started this build (set by the iOS pipeline; leave empty)
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
