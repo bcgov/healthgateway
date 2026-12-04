@@ -2,27 +2,27 @@
     "folders": [
         {
             "name": "ClientApp",
-            "path": "WebClient/src/ClientApp"
+            "path": "WebClient/src/ClientApp",
         },
         {
             "name": "../Testing/functional/tests",
-            "path": "../Testing/functional/tests"
+            "path": "../Testing/functional/tests",
         },
         {
             "name": "Admin/Tests/Functional",
-            "path": "Admin/Tests/Functional"
+            "path": "Admin/Tests/Functional",
         },
         {
             "name": "../Tools",
-            "path": "../Tools"
+            "path": "../Tools",
         },
         {
             "name": "Apps",
-            "path": "."
+            "path": ".",
         },
         {
-            "path": "../Build"
-        }
+            "path": "../Build",
+        },
     ],
     "tasks": {
         "version": "2.0.0",
@@ -33,28 +33,28 @@
                 "command": "npm run dev",
                 "group": {
                     "kind": "build",
-                    "isDefault": true
+                    "isDefault": true,
                 },
                 "options": {
-                    "cwd": "${workspaceFolder:Apps}/WebClient/src/ClientApp"
+                    "cwd": "${workspaceFolder:Apps}/WebClient/src/ClientApp",
                 },
                 "presentation": {
-                    "clear": true
-                }
+                    "clear": true,
+                },
             },
             {
                 "label": "Run Landing",
                 "type": "shell",
                 "command": "npm run dev",
                 "group": {
-                    "kind": "build"
+                    "kind": "build",
                 },
                 "options": {
-                    "cwd": "${workspaceFolder:Apps}/Landing/src/ClientApp"
+                    "cwd": "${workspaceFolder:Apps}/Landing/src/ClientApp",
                 },
                 "presentation": {
-                    "clear": true
-                }
+                    "clear": true,
+                },
             },
             {
                 "label": "Run Cypress Tests",
@@ -62,16 +62,16 @@
                 "command": "npx cypress open --e2e --browser chrome",
                 "group": {
                     "kind": "test",
-                    "isDefault": true
+                    "isDefault": true,
                 },
                 "options": {
                     "cwd": "${workspaceFolder:../Testing/functional/tests}",
-                    "env": { "CYPRESS_BASE_URL": "${input:cypressBaseUrl}" }
+                    "env": { "CYPRESS_BASE_URL": "${input:cypressBaseUrl}" },
                 },
                 "presentation": {
                     "clear": true,
-                    "close": true
-                }
+                    "close": true,
+                },
             },
             {
                 "label": "Apply Migrations (DBMaintainer)",
@@ -79,8 +79,8 @@
                 "command": "dotnet ef database update --project \"../Database/src\"",
                 "group": "none",
                 "options": {
-                    "cwd": "${workspaceFolder:Apps}/DBMaintainer"
-                }
+                    "cwd": "${workspaceFolder:Apps}/DBMaintainer",
+                },
             },
             {
                 "label": "Create Migration (DBMaintainer)",
@@ -88,8 +88,8 @@
                 "command": "dotnet ef migrations add ${input:migrationName} --project \"../Database/src\"",
                 "group": "none",
                 "options": {
-                    "cwd": "${workspaceFolder:Apps}/DBMaintainer"
-                }
+                    "cwd": "${workspaceFolder:Apps}/DBMaintainer",
+                },
             },
             {
                 "label": "Revert Migration (DBMaintainer)",
@@ -97,15 +97,15 @@
                 "command": "dotnet ef migrations remove --project \"../Database/src\"",
                 "group": "none",
                 "options": {
-                    "cwd": "${workspaceFolder:Apps}/DBMaintainer"
-                }
-            }
+                    "cwd": "${workspaceFolder:Apps}/DBMaintainer",
+                },
+            },
         ],
         "inputs": [
             {
                 "type": "promptString",
                 "id": "migrationName",
-                "description": "Name your migration."
+                "description": "Name your migration.",
             },
             {
                 "type": "pickString",
@@ -113,10 +113,10 @@
                 "description": "Choose your environment.",
                 "options": [
                     "https://dev.healthgateway.gov.bc.ca",
-                    "http://localhost:5002"
-                ]
-            }
-        ]
+                    "http://localhost:5002",
+                ],
+            },
+        ],
     },
     "extensions": {
         "recommendations": [
@@ -127,8 +127,8 @@
             "formulahendry.auto-rename-tag",
             "octref.vetur",
             "shd101wyy.markdown-preview-enhanced",
-            "steoates.autoimport"
-        ]
+            "steoates.autoimport",
+        ],
     },
     "settings": {
         "eslint.workingDirectories": [{ "mode": "auto" }],
@@ -137,7 +137,7 @@
             "**/bin": true,
             "**/obj": true,
             "**/dist": true,
-            "**/node_modules": true
+            "**/node_modules": true,
         },
         "editor.defaultFormatter": "esbenp.prettier-vscode",
         "prettier.useEditorConfig": true,
@@ -145,16 +145,16 @@
         "editor.guides.bracketPairs": true,
         "[csharp]": {
             "editor.defaultFormatter": null,
-            "editor.formatOnSave": false
+            "editor.formatOnSave": false,
         },
         "[vue][typescript][javascript]": {
             "editor.formatOnSave": true,
             "editor.codeActionsOnSave": {
                 "source.addMissingImports": "explicit",
-                "source.fixAll.eslint": "explicit"
-            }
+                "source.fixAll.eslint": "explicit",
+            },
         },
         "typescript.preferences.importModuleSpecifier": "non-relative",
-        "dotnet.defaultSolution": "HealthGateway.sln"
-    }
+        "dotnet.defaultSolution": "HealthGateway.sln",
+    },
 }
