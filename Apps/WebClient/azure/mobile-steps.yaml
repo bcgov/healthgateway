@@ -1,8 +1,8 @@
-# Steps shared by ios.yaml and android.yaml: check out the commit that a WebClient run built, stamp its version
+# Steps for android.yaml (iOS builds in GitHub Actions, .github/workflows/ios.yml): check out the commit that a WebClient run built, stamp its version
 # into version.json, and install the client's packages. The pipeline must define the "webclient" pipeline resource
 # and the appDir and APP_ENV variables, and BUNDLE_ID from the variable group.
 parameters:
-  # When set (testflight, googleplay), fail if a run of this pipeline already uploaded this version: the stores
+  # When set (googleplay), fail if a run of this pipeline already uploaded this version: the stores
   # reject a build number they have seen. That only happens if a store upload runs twice with no WebClient build in
   # between, so fail here rather than after a full build. The upload stage tags its run <UploadTag>-<version>.
   - name: UploadTag

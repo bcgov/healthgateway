@@ -1,4 +1,4 @@
-# Steps shared by ios.yaml and android.yaml: a MobSF (Mobile Security Framework, OWASP MASVS) static analysis of the app
+# Steps for android.yaml (not run for iOS, which builds in GitHub Actions): a MobSF (Mobile Security Framework, OWASP MASVS) static analysis of the app
 # the Build stage published. MobSF runs in Docker on this agent and gets the app over localhost: the app is not sent to
 # any outside service (VirusTotal is off by default and stays off). MobSF looks up the app's store listing by its ID and
 # downloads its tracker and malware-domain lists while it scans.

@@ -1,6 +1,6 @@
-# Steps shared by ios.yaml and android.yaml: upload the app the Build stage published to BrowserStack, to App Automate
+# Steps for android.yaml (ios.yml uploads iOS builds itself): upload the app the Build stage published to BrowserStack, to App Automate
 # (what the Appium suite runs, Testing/functional/Appium) and to App Live (manual testing), which keep separate uploads.
-# The upload is listed under the file's name (HG-<major.minor.fix.build>.ipa or .apk), and BrowserStack deletes it 30
+# The upload is listed under the file's name (HG-<major.minor.fix.build>.apk), and BrowserStack deletes it 30
 # days after it was last used. The pipeline must define BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY (variable group
 # "Mobile-BrowserStack").
 parameters:

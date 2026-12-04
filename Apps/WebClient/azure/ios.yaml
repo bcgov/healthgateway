@@ -1,41 +1,27 @@
-# Builds the iOS app (Apps/WebClient/src/ClientApp) from the commit and version of a WebClient pipeline run. One
-# archive is exported twice: an Ad Hoc IPA (installs on the profile's devices; the one for BrowserStack) and an App
-# Store IPA (TestFlight and the store). Both, and the dSYMs, are published as pipeline artifacts. Queue it by hand:
-# Run pipeline > Resources > webclient picks the run, by default the latest successful dev run, and tick where the
-# build should go (both boxes are off by default, so a plain run only produces artifacts):
-#   Upload to BrowserStack    the Ad Hoc IPA, to App Automate and App Live (browserstack-steps.yaml)
+# Builds the iOS app from the commit and version of a WebClient pipeline run, by starting the iOS GitHub Action
+# (.github/workflows/ios.yml) in bcgov/healthgateway and following it to the end: this run passes or fails with it. The
+# build, signing and uploads all happen in GitHub, with the bcgov organization secrets that the BC Gov mobile developer
+# guide asks apps in the bcgov GitHub organization to use, so this pipeline holds no Apple signing material. Queue it by
+# hand: Run pipeline > Resources > webclient picks the run, by default the latest successful dev run, and tick where the
+# build should go (both boxes are off by default, so a plain run only checks that the app builds and signs):
+#   Upload to BrowserStack    the Ad Hoc IPA, to App Automate and App Live
 #   Upload to TestFlight      the App Store IPA, to App Store Connect
-# The Scan stage also runs a MobSF static analysis of the App Store IPA (mobsf-steps.yaml) and publishes its reports
-# as mobsf-ios; findings never fail the run.
+# "GitHub branch" picks the branch whose copy of ios.yml runs (dev unless you are testing a change to the workflow); the
+# code built is always the WebClient run's commit. ios.yml lists the GitHub secrets and the provisioning profiles.
 #
 # The app is published to the App Store listing taken over from the old Health Gateway app (bundle ID
 # ca.bc.gov.myhealth, id1590009068). One build serves every environment: it offers Development, Test and Production
-# until its build number is released (Apps/MobileEnvironment, environmentSelector.md). iOS build numbers only have to
-# rise within a version, and 3.0.0 is new to the listing, so the old app's builds don't limit BuildSeed here (Android's
-# do: see android.yaml).
-#
-# Signing is manual, as in the other bcgov mobile apps: a distribution certificate and two provisioning profiles for
-# ca.bc.gov.myhealth that include it. Only the app target is signed; the Pods are left as generated. The profiles are
-# made on developer.apple.com and must be made again when they expire (a year at most), when the certificate changes,
-# or, for Ad Hoc, to add a device. An App Store Connect API key is needed only to upload to TestFlight.
+# until its build number is released (Apps/MobileEnvironment, environmentSelector.md). App Store Connect takes each
+# build number once per version, and only above the last one uploaded for it.
 #
 # Setup in Pipelines > Library:
 #   Variable group "Mobile-iOS":
-#     BUNDLE_ID                                  ca.bc.gov.myhealth (checked against app.config.ts)
-#     APPLE_TEAM_ID                              Apple Developer team ID
-#     IOS_DISTRIBUTION_CERTIFICATE_PASSWORD      (secret) password of ios-distribution.p12
-#     ASC_KEY_ID                                 App Store Connect API key ID (TestFlight upload only)
-#     ASC_ISSUER_ID                              App Store Connect API issuer ID (TestFlight upload only)
-#     XCODE_VERSION                              optional: overrides the Xcode version below
-#   Variable group "Mobile-BrowserStack" (used only with "Upload to BrowserStack"):
-#     BROWSERSTACK_USERNAME
-#     BROWSERSTACK_ACCESS_KEY                    (secret)
-#   Secure files (named below, because a secure file must be known when the run is queued):
-#     ios-distribution.p12          Apple Distribution certificate and private key
-#     ios-appstore.mobileprovision  App Store Connect profile
-#     ios-adhoc.mobileprovision     Ad Hoc profile, with the test devices
-#     AuthKey.p8                    App Store Connect API key (TestFlight upload only)
-name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Set app version" names the run after the WebClient version
+#     GITHUB_DISPATCH_TOKEN   (secret) fine-grained personal access token, resource owner bcgov, repository
+#                             bcgov/healthgateway only, permission Actions: Read and write. It belongs to the person who
+#                             made it and expires: regenerate it in GitHub (Settings > Developer settings > Personal
+#                             access tokens) and paste the new value here, or this pipeline fails to start the build
+#                             with a 401.
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Check the version" names the run after the WebClient version
 
 parameters:
   - name: UploadToBrowserStack
@@ -46,6 +32,10 @@ parameters:
     displayName: Upload to TestFlight
     type: boolean
     default: false
+  - name: WorkflowBranch
+    displayName: GitHub branch whose ios.yml runs
+    type: string
+    default: dev
 
 trigger: none
 pr: none
@@ -58,373 +48,178 @@ resources:
       trigger: none
 
 variables:
-  # Expo SDK 58 / React Native 0.88 must be built against the iOS 27 SDK, so Xcode 27 or later. Xcode_<version>.app on
-  # the agent; a major version alone takes its newest release. The variable group can override it.
-  - name: XCODE_VERSION
-    value: "27"
   - group: Mobile-iOS
-  - ${{ if parameters.UploadToBrowserStack }}:
-      - group: Mobile-BrowserStack
-  - name: appDir
-    value: $(Build.SourcesDirectory)/Apps/WebClient/src/ClientApp
-  # The store identity (app.config.ts): any APP_ENV but "local" gives ca.bc.gov.myhealth and the app name with no suffix,
-  # so it matches BUNDLE_ID.
-  # Exported to every step.
-  - name: APP_ENV
-    value: prod
-  - name: DistributionCertificateSecureFile
-    value: ios-distribution.p12
-  - name: AppStoreProfileSecureFile
-    value: ios-appstore.mobileprovision
-  - name: AdHocProfileSecureFile
-    value: ios-adhoc.mobileprovision
-  - name: ApiKeySecureFile
-    value: AuthKey.p8
+  - name: GitHubRepository
+    value: bcgov/healthgateway
+  - name: GitHubWorkflow
+    value: ios.yml
 
 stages:
   - stage: Build
-    displayName: Build iOS
+    displayName: Build iOS in GitHub Actions
     jobs:
-      - job: Archive
-        pool:
-          # The image with Xcode 27: macOS-latest (macOS 26) has none.
-          vmImage: xcode-27
-        timeoutInMinutes: 90
-        steps:
-          - template: mobile-steps.yaml
-            parameters:
-              ${{ if parameters.UploadToTestFlight }}:
-                UploadTag: testflight
-
-          # expo-modules-jsi is always compiled from source, so the Swift toolchain matters: older Xcode fails SwiftPM
-          # resolution or that compile.
-          - bash: |
-              set -euo pipefail
-              if [ -n "$XCODE_VERSION" ]; then
-                app="/Applications/Xcode_$XCODE_VERSION.app"
-                if [ ! -d "$app" ]; then
-                  app=$( (ls -d /Applications/Xcode_"$XCODE_VERSION".*.app 2>/dev/null || true) | grep -vi beta | sort -V | tail -n1)
-                fi
-                if [ -z "$app" ] || [ ! -d "$app" ]; then
-                  echo "##vso[task.logissue type=error]No Xcode $XCODE_VERSION on this agent. Installed:"
-                  ls -d /Applications/Xcode*.app
-                  exit 1
-                fi
-                sudo xcode-select -s "$app"
-              fi
-              xcodebuild -version
-              version=$(xcodebuild -version | awk 'NR==1 { print $2 }')
-              if [ "${version%%.*}" -lt 27 ]; then
-                echo "##vso[task.logissue type=error]Xcode $version is too old: Expo SDK 58 needs Xcode 27 or later (iOS 27 SDK)."
-                exit 1
-              fi
-            displayName: Select Xcode 27 or later
-            env:
-              XCODE_VERSION: $(XCODE_VERSION)
-
-          - task: DownloadSecureFile@1
-            name: distributionCertificate
-            displayName: Download the distribution certificate
-            inputs:
-              secureFile: ${{ variables.DistributionCertificateSecureFile }}
-
-          - task: DownloadSecureFile@1
-            name: appStoreProfile
-            displayName: Download the App Store profile
-            inputs:
-              secureFile: ${{ variables.AppStoreProfileSecureFile }}
-
-          - task: DownloadSecureFile@1
-            name: adHocProfile
-            displayName: Download the Ad Hoc profile
-            inputs:
-              secureFile: ${{ variables.AdHocProfileSecureFile }}
-
-          # The certificate in a keychain of this run's own. A keychain left by a cancelled run (self-hosted agents) is
-          # deleted first. The identity is named by its hash, whether it is "Apple Distribution" or "iPhone Distribution".
-          - bash: |
-              set -euo pipefail
-              keychain="$(Agent.TempDirectory)/signing.keychain-db"
-              password=$(openssl rand -hex 24)
-              security delete-keychain "$keychain" 2> /dev/null || true
-              security create-keychain -p "$password" "$keychain"
-              security set-keychain-settings -lut 21600 "$keychain"
-              security unlock-keychain -p "$password" "$keychain"
-              security import "$(distributionCertificate.secureFilePath)" -k "$keychain" -f pkcs12 -P "$DISTRIBUTION_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
-              security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
-              # first in the search list, so codesign and Xcode find the identity
-              security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-              identities=$(security find-identity -v -p codesigning "$keychain")
-              echo "$identities"
-              identity=$(echo "$identities" | awk '/"(Apple|iPhone) Distribution: / { print $2; exit }')
-              if [ -z "$identity" ]; then
-                echo "##vso[task.logissue type=error]ios-distribution.p12 holds no valid distribution certificate with its private key"
-                exit 1
-              fi
-              echo "##vso[task.setvariable variable=SigningIdentity]$identity"
-            displayName: Install the distribution certificate
-            env:
-              DISTRIBUTION_PASSWORD: $(IOS_DISTRIBUTION_CERTIFICATE_PASSWORD)
-
-          # Installed under their UUIDs, where Xcode looks (the first directory since Xcode 16). A wrong file (another app,
-          # or Ad Hoc and App Store swapped) fails here: only the Ad Hoc profile lists devices.
-          - bash: |
-              set -euo pipefail
-              install_profile() {
-                local kind="$1" file="$2" wants_devices="$3"
-                local plist="$(Agent.TempDirectory)/$kind.plist" uuid appid has_devices=no dir
-                security cms -D -i "$file" > "$plist"
-                uuid=$(plutil -extract UUID raw "$plist")
-                appid=$(plutil -extract Entitlements.application-identifier raw "$plist")
-                if plutil -extract ProvisionedDevices raw "$plist" > /dev/null 2>&1; then has_devices=yes; fi
-                if [ "$appid" != "$APPLE_TEAM_ID.$(BUNDLE_ID)" ]; then
-                  echo "##vso[task.logissue type=error]The $kind profile is for $appid, not $APPLE_TEAM_ID.$(BUNDLE_ID)"
-                  exit 1
-                fi
-                if [ "$has_devices" != "$wants_devices" ]; then
-                  echo "##vso[task.logissue type=error]The $kind profile is the wrong type (lists devices: $has_devices)"
-                  exit 1
-                fi
-                echo "$kind profile: $(plutil -extract Name raw "$plist"), expires $(plutil -extract ExpirationDate raw "$plist")"
-                for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
-                  mkdir -p "$dir"
-                  cp "$file" "$dir/$uuid.mobileprovision"
-                done
-                echo "##vso[task.setvariable variable=${kind}ProfileUuid]$uuid"
-              }
-              install_profile AppStore "$(appStoreProfile.secureFilePath)" no
-              install_profile AdHoc "$(adHocProfile.secureFilePath)" yes
-            displayName: Install the provisioning profiles
-            env:
-              APPLE_TEAM_ID: $(APPLE_TEAM_ID)
-
-          # ios/ is generated (and ignored by git). APPLE_TEAM_ID becomes the project's DEVELOPMENT_TEAM. Runs pod install.
-          - bash: npx expo prebuild --platform ios --clean
-            displayName: Generate the iOS project
-            workingDirectory: $(appDir)
-            env:
-              CI: 1
-              APPLE_TEAM_ID: $(APPLE_TEAM_ID)
-
-          # Manual signing on the app target's Release configuration only. Passed to xcodebuild instead, these settings
-          # would reach the Pods too, which take no provisioning profile. Inline, because scripts/ comes from the
-          # WebClient run's commit.
-          - bash: |
-              set -euo pipefail
-              node - <<'EOF'
-              const fs = require("fs");
-              const path = require("path");
-              const xcode = require(require.resolve("xcode", { paths: [process.cwd()] }));
-
-              const name = fs.readdirSync("ios").find((f) => f.endsWith(".xcodeproj"));
-              const file = path.join("ios", name, "project.pbxproj");
-              const project = xcode.project(file).parseSync();
-              const objects = project.hash.project.objects;
-              const app = Object.values(objects.PBXNativeTarget).find(
-                  (target) => target.productType === '"com.apple.product-type.application"'
-              );
-              const configurations = objects.XCConfigurationList[app.buildConfigurationList].buildConfigurations
-                  .map((entry) => objects.XCBuildConfiguration[entry.value])
-                  .filter((configuration) => configuration.name === "Release");
-              if (configurations.length !== 1) throw new Error("No Release configuration on the app target");
-
-              Object.assign(configurations[0].buildSettings, {
-                  CODE_SIGN_STYLE: "Manual",
-                  DEVELOPMENT_TEAM: process.env.APPLE_TEAM_ID,
-                  CODE_SIGN_IDENTITY: process.env.SIGNING_IDENTITY,
-                  '"CODE_SIGN_IDENTITY[sdk=iphoneos*]"': process.env.SIGNING_IDENTITY,
-                  PROVISIONING_PROFILE_SPECIFIER: `"${process.env.PROFILE_UUID}"`,
-              });
-              fs.writeFileSync(file, project.writeSync());
-              console.log(`Manual signing set on ${app.name}`);
-              EOF
-            displayName: Set manual signing on the app target
-            workingDirectory: $(appDir)
-            env:
-              APPLE_TEAM_ID: $(APPLE_TEAM_ID)
-              SIGNING_IDENTITY: $(SigningIdentity)
-              PROFILE_UUID: $(AppStoreProfileUuid)
-
-          - bash: |
-              set -euo pipefail
-              project=$(basename ios/*.xcodeproj .xcodeproj)
-              echo "##vso[task.setvariable variable=XcodeProject]$project"
-              xcodebuild archive \
-                -workspace "ios/$project.xcworkspace" \
-                -scheme "$project" \
-                -configuration Release \
-                -destination "generic/platform=iOS" \
-                -archivePath "$(Agent.TempDirectory)/$project.xcarchive"
-            displayName: Archive
-            workingDirectory: $(appDir)
-
-          # One archive, two signatures: the same binary and version in both. destination export (not upload): the IPAs
-          # are kept as artifacts and the later stages send them. Export compliance clears itself: app.config.ts sets
-          # ITSAppUsesNonExemptEncryption to false.
-          - bash: |
-              set -euo pipefail
-              export_ipa() {
-                local folder="$1" method="$2" profile="$3"
-                local options="$(Agent.TempDirectory)/ExportOptions-$folder.plist"
-                cat > "$options" <<EOF
-              <?xml version="1.0" encoding="UTF-8"?>
-              <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-              <plist version="1.0">
-              <dict>
-                  <key>method</key>
-                  <string>$method</string>
-                  <key>destination</key>
-                  <string>export</string>
-                  <key>teamID</key>
-                  <string>$APPLE_TEAM_ID</string>
-                  <key>signingStyle</key>
-                  <string>manual</string>
-                  <key>signingCertificate</key>
-                  <string>$(SigningIdentity)</string>
-                  <key>provisioningProfiles</key>
-                  <dict>
-                      <key>$(BUNDLE_ID)</key>
-                      <string>$profile</string>
-                  </dict>
-                  <key>uploadSymbols</key>
-                  <true/>
-              </dict>
-              </plist>
-              EOF
-                plutil -lint "$options"
-                xcodebuild -exportArchive \
-                  -archivePath "$(Agent.TempDirectory)/$(XcodeProject).xcarchive" \
-                  -exportOptionsPlist "$options" \
-                  -exportPath "$(Agent.TempDirectory)/export-$folder"
-              }
-              export_ipa appstore app-store-connect "$(AppStoreProfileUuid)"
-              export_ipa adhoc release-testing "$(AdHocProfileUuid)"
-            displayName: Export the App Store and Ad Hoc IPAs
-            env:
-              APPLE_TEAM_ID: $(APPLE_TEAM_ID)
-
-          # Both IPAs are named HG-<version>.ipa; the artifact they are in (ios-appstore, ios-adhoc) tells them apart.
-          - bash: |
-              set -euo pipefail
-              staging="$(Build.ArtifactStagingDirectory)"
-              mkdir -p "$staging/ios-appstore" "$staging/ios-adhoc" "$staging/ios-dsym"
-              cp "$(ls "$(Agent.TempDirectory)/export-appstore"/*.ipa | head -n1)" "$staging/ios-appstore/$(ArtifactName).ipa"
-              cp "$(ls "$(Agent.TempDirectory)/export-adhoc"/*.ipa | head -n1)" "$staging/ios-adhoc/$(ArtifactName).ipa"
-              cd "$(Agent.TempDirectory)/$(XcodeProject).xcarchive"
-              zip -qr "$staging/ios-dsym/$(ArtifactName)-dSYMs.zip" dSYMs
-            displayName: Stage the artifacts
-
-          - task: PublishPipelineArtifact@1
-            displayName: Publish the App Store IPA
-            inputs:
-              targetPath: $(Build.ArtifactStagingDirectory)/ios-appstore
-              artifact: ios-appstore
-
-          - task: PublishPipelineArtifact@1
-            displayName: Publish the Ad Hoc IPA
-            inputs:
-              targetPath: $(Build.ArtifactStagingDirectory)/ios-adhoc
-              artifact: ios-adhoc
-
-          - task: PublishPipelineArtifact@1
-            displayName: Publish the dSYMs
-            inputs:
-              targetPath: $(Build.ArtifactStagingDirectory)/ios-dsym
-              artifact: ios-dsym
-
-          - bash: |
-              security delete-keychain "$(Agent.TempDirectory)/signing.keychain-db" 2> /dev/null || true
-              for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
-                rm -f "$dir/$(AppStoreProfileUuid).mobileprovision" "$dir/$(AdHocProfileUuid).mobileprovision"
-              done
-            displayName: Remove the signing keychain and profiles from the agent
-            condition: always()
-
-  # Runs beside the uploads, not before them: findings don't hold up a release. On Linux: macOS agents have no Docker.
-  - stage: Scan
-    displayName: Scan with MobSF
-    dependsOn: Build
-    jobs:
-      - job: MobSF
+      - job: GitHub
+        displayName: Run the iOS GitHub Action
         pool:
           vmImage: ubuntu-latest
-        timeoutInMinutes: 45
+        # the workflow's own limit is 90 minutes, plus time waiting for a macOS runner
+        timeoutInMinutes: 150
         steps:
-          - template: mobsf-steps.yaml
-            parameters:
-              Artifact: ios-appstore
-              FilePattern: "*.ipa"
-              ReportArtifact: mobsf-ios
+          - checkout: none
 
-  # BrowserStack re-signs the app for its devices; its guide asks for an Ad Hoc (not App Store) IPA.
-  - ${{ if parameters.UploadToBrowserStack }}:
-      - stage: BrowserStack
-        displayName: Upload to BrowserStack
-        dependsOn: Build
-        jobs:
-          - job: Upload
-            pool:
-              vmImage: ubuntu-latest
-            steps:
-              - template: browserstack-steps.yaml
-                parameters:
-                  Artifact: ios-adhoc
-                  FilePattern: "*.ipa"
+          # The WebClient run is named major.minor.fix.build, or major.minor.fix.build-custom when it wasn't built from dev
+          # (Build/hg-steps-template.yaml, "Set app version"); only dev builds go to the stores. ios.yml checks the
+          # format again.
+          - bash: |
+              set -euo pipefail
+              run="$(resources.pipeline.webclient.runName)"
+              if [[ "$run" == *-custom ]]; then
+                echo "##vso[task.logissue type=error]WebClient run $run was not built from dev. Pick a dev run."
+                exit 1
+              fi
+              if [[ ! "$run" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo "##vso[task.logissue type=error]WebClient run name '$run' is not major.minor.fix.build. Pick a run that set the app version."
+                exit 1
+              fi
+              echo "WebClient run $run ($(resources.pipeline.webclient.runID)) built $(resources.pipeline.webclient.sourceCommit)"
+              echo "##vso[build.updatebuildnumber]$run"
+            displayName: Check the version
 
-  # TestFlight makes the build available to internal testers as soon as App Store Connect has processed it (internal
-  # groups with Automatic Distribution on). Releasing it to the store is done by hand in App Store Connect.
-  - ${{ if parameters.UploadToTestFlight }}:
-      - stage: Release
-        displayName: Upload to TestFlight
-        dependsOn: Build
-        jobs:
-          - job: Upload
-            pool:
-              vmImage: macOS-latest # altool needs Xcode
-            steps:
-              - checkout: none
-
-              - download: current
-                artifact: ios-appstore
-
-              - task: DownloadSecureFile@1
-                name: ascKey
-                displayName: Download the App Store Connect API key
-                inputs:
-                  secureFile: ${{ variables.ApiKeySecureFile }}
-
-              # altool has exited successfully on a rejected upload, so its JSON result is checked too.
+          # App Store Connect rejects a build number it has seen, but only at the end of a full build. This catches a
+          # second TestFlight upload of the same WebClient run from this pipeline; a run started by hand in GitHub isn't
+          # recorded here. The upload tags its run testflight-<version>.
+          - ${{ if parameters.UploadToTestFlight }}:
               - bash: |
                   set -euo pipefail
-                  # altool finds the key by name in this directory
-                  KEYDIR="$HOME/.appstoreconnect/private_keys"
-                  mkdir -p "$KEYDIR"
-                  cp "$(ascKey.secureFilePath)" "$KEYDIR/AuthKey_$ASC_KEY_ID.p8"
-
-                  IPA=$(ls "$(Pipeline.Workspace)/ios-appstore"/*.ipa | head -n1)
-                  echo "Uploading $IPA"
-
-                  result="$(Agent.TempDirectory)/altool-result.json"
-                  xcrun altool --upload-app \
-                    --type ios \
-                    --file "$IPA" \
-                    --apiKey "$ASC_KEY_ID" \
-                    --apiIssuer "$ASC_ISSUER_ID" \
-                    --output-format json | tee "$result"
-                  if ! jq -es 'length == 1 and (.[0] | (.["product-errors"] // []) == [] and (.["success-message"] // "" | test("\\S")))' "$result" > /dev/null; then
-                    echo "##vso[task.logissue type=error]altool did not report a successful upload"
+                  tag="testflight-$(resources.pipeline.webclient.runName)"
+                  url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds?definitions=$(System.DefinitionId)&tagFilters=$tag&api-version=7.1"
+                  count=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq '.count')
+                  if [ "$count" != "0" ]; then
+                    echo "##vso[task.logissue type=error]Build $(resources.pipeline.webclient.runName) was already uploaded to TestFlight ($tag). Queue a new WebClient build first, or run without the upload."
                     exit 1
                   fi
-
-                  # read by "Check the build number is new to the store" in later runs
-                  echo "##vso[build.addbuildtag]testflight-$(resources.pipeline.webclient.runName)"
-                displayName: Upload the IPA to App Store Connect
+                  echo "Build $(resources.pipeline.webclient.runName) has not been uploaded from this pipeline yet"
+                displayName: Check the build number is new to TestFlight
                 env:
-                  ASC_KEY_ID: $(ASC_KEY_ID)
-                  ASC_ISSUER_ID: $(ASC_ISSUER_ID)
+                  SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
-              - bash: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
-                displayName: Remove the API key from the agent
-                condition: always()
-                env:
-                  ASC_KEY_ID: $(ASC_KEY_ID)
+          # return_run_details makes GitHub answer with the new run's ID. If it ever answers 204 without one, the run is
+          # found by its name (run-name in ios.yml), "iOS <version>", among this branch's runs started since the request.
+          - bash: |
+              set -euo pipefail
+              if [ -z "$GH_TOKEN" ] || [[ "$GH_TOKEN" == \$\(* ]]; then
+                echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is not set (variable group Mobile-iOS)"
+                exit 1
+              fi
+              api="https://api.github.com/repos/$REPOSITORY/actions"
+              headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+              body=$(jq -n \
+                --arg branch "$WORKFLOW_BRANCH" \
+                --arg version "$VERSION" \
+                --arg commit "$COMMIT" \
+                --arg browserstack "$UPLOAD_BROWSERSTACK" \
+                --arg testflight "$UPLOAD_TESTFLIGHT" \
+                '{ref: $branch, return_run_details: true,
+                  inputs: {version: $version, ref: $commit, upload_browserstack: $browserstack, upload_testflight: $testflight}}')
+              echo "Starting $WORKFLOW from $WORKFLOW_BRANCH: $body"
+              since=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
+              response="$(Agent.TempDirectory)/dispatch.json"
+              status=$(curl -sS -o "$response" -w '%{http_code}' -X POST "${headers[@]}" \
+                "$api/workflows/$WORKFLOW/dispatches" -d "$body")
+              if [ "$status" != 200 ] && [ "$status" != 204 ]; then
+                echo "##vso[task.logissue type=error]GitHub refused to start $WORKFLOW (HTTP $status): $(jq -r '.message // empty' "$response" 2> /dev/null || cat "$response")"
+                if [ "$status" = 401 ]; then
+                  echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is wrong or has expired: regenerate it and update Mobile-iOS"
+                fi
+                exit 1
+              fi
+
+              id=$(jq -r '.workflow_run_id // empty' "$response" 2> /dev/null || true)
+              for attempt in 1 2 3 4 5 6; do
+                [ -n "$id" ] && break
+                sleep 10
+                id=$(curl -fsS "${headers[@]}" \
+                  "$api/workflows/$WORKFLOW/runs?event=workflow_dispatch&branch=$WORKFLOW_BRANCH&created=%3E%3D$since&per_page=20" |
+                  jq -r --arg title "iOS $VERSION" '[.workflow_runs[] | select(.display_title == $title)] | sort_by(.created_at) | last | .id // empty')
+              done
+              if [ -z "$id" ]; then
+                echo "##vso[task.logissue type=error]GitHub started $WORKFLOW but its run wasn't found. Look under Actions > iOS."
+                exit 1
+              fi
+              url="https://github.com/$REPOSITORY/actions/runs/$id"
+              echo "GitHub run: $url"
+              echo "##vso[task.setvariable variable=GitHubRunId]$id"
+              printf '[iOS %s in GitHub Actions](%s)\n' "$VERSION" "$url" > "$(Agent.TempDirectory)/github-run.md"
+              echo "##vso[task.uploadsummary]$(Agent.TempDirectory)/github-run.md"
+            displayName: Start the iOS GitHub Action
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              WORKFLOW: $(GitHubWorkflow)
+              WORKFLOW_BRANCH: ${{ parameters.WorkflowBranch }}
+              VERSION: $(resources.pipeline.webclient.runName)
+              COMMIT: $(resources.pipeline.webclient.sourceCommit)
+              UPLOAD_BROWSERSTACK: ${{ lower(parameters.UploadToBrowserStack) }}
+              UPLOAD_TESTFLIGHT: ${{ lower(parameters.UploadToTestFlight) }}
+
+          # Logs each step as the GitHub run reaches it, and ends with the run's result. On failure, the end of the failed
+          # step's log is printed here as well.
+          - bash: |
+              set -euo pipefail
+              api="https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID"
+              headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+              last=""
+              while true; do
+                # a passing network or API error isn't the run's result: try again next time
+                if ! run=$(curl -fsS "${headers[@]}" "$api"); then
+                  sleep 30
+                  continue
+                fi
+                status=$(echo "$run" | jq -r '.status')
+                current="$status"
+                if [ "$status" = in_progress ]; then
+                  step=$(curl -fsS "${headers[@]}" "$api/jobs" 2> /dev/null |
+                    jq -r '[.jobs[].steps[]? | select(.status == "in_progress")] | first | .name // empty' || true)
+                  [ -n "$step" ] && current="in progress: $step"
+                fi
+                if [ "$current" != "$last" ]; then
+                  echo "$(date -u +%H:%M:%S) $current"
+                  last="$current"
+                fi
+                [ "$status" = completed ] && break
+                sleep 30
+              done
+
+              conclusion=$(echo "$run" | jq -r '.conclusion')
+              echo "GitHub run $(echo "$run" | jq -r '.html_url') finished: $conclusion"
+              if [ "$conclusion" != success ]; then
+                curl -fsS "${headers[@]}" "$api/jobs" |
+                  jq -r '.jobs[] | .steps[]? | select(.conclusion == "failure") | "##vso[task.logissue type=error]Failed in GitHub: \(.name)"' || true
+                echo "End of the failed step's log:"
+                gh run view "$RUN_ID" -R "$REPOSITORY" --log-failed 2> /dev/null | tail -n 80 || echo "(log not available; open the GitHub run)"
+                exit 1
+              fi
+            displayName: Wait for the GitHub run
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              RUN_ID: $(GitHubRunId)
+
+          # read by "Check the build number is new to TestFlight" in later runs
+          - ${{ if parameters.UploadToTestFlight }}:
+              - bash: echo "##vso[build.addbuildtag]testflight-$(resources.pipeline.webclient.runName)"
+                displayName: Record the TestFlight upload
+
+          # A cancelled pipeline run would otherwise leave the GitHub run going, and holding the macOS runner.
+          - bash: |
+              if [ -n "$RUN_ID" ] && [[ "$RUN_ID" != \$\(* ]]; then
+                curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID/cancel" > /dev/null || true
+                echo "Cancelled GitHub run $RUN_ID"
+              fi
+            displayName: Cancel the GitHub run
+            condition: canceled()
+            env:
+              GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+              REPOSITORY: $(GitHubRepository)
+              RUN_ID: $(GitHubRunId)
