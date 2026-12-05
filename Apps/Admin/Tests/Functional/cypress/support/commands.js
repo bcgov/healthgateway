@@ -221,7 +221,9 @@ Cypress.Commands.add("validateTableLoad", (tableSelector) => {
 Cypress.Commands.add("disableServiceWorker", () => {
     cy.log("Unregistering ServiceWorker.");
     // Use the app's window, not the spec iframe's navigator, and cap the wait: getRegistrations()
-    // can stay pending, which would otherwise time out the calling hook.
+    // can stay pending, which would otherwise time out the calling hook. Before the first visit
+    // (the token login against deployed environments) the app frame is a blank page, where
+    // getRegistrations() rejects with InvalidStateError; that page has no service worker to remove.
     cy.window().then((win) => {
         if (!("serviceWorker" in win.navigator)) {
             return;
@@ -234,7 +236,8 @@ Cypress.Commands.add("disableServiceWorker", () => {
                         registration.unregister()
                     )
                 )
-            );
+            )
+            .catch(() => undefined);
         const giveUp = new Promise((resolve) => setTimeout(resolve, 5000));
         return Promise.race([unregister, giveUp]).then(() => undefined);
     });

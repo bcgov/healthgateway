@@ -269,6 +269,50 @@ Cypress.Commands.add("getTokens", (username, password) => {
     });
 });
 
+// EXPERIMENT (2026-12-04): on the Azure DevOps hosted agents, the first cy.request calls of a spec
+// sometimes get no response for a minute or two (e.g. Cypress Cloud runs 8246, 8249, 8252), and
+// later requests to the same host succeed. If the cause is Cypress reusing a keep-alive
+// connection that the network dropped while it sat idle, closing each connection after its
+// response stops that reuse. Keep it if those stalls stop; remove it if they don't.
+const requestMethods = [
+    "GET",
+    "POST",
+    "PUT",
+    "DELETE",
+    "PATCH",
+    "HEAD",
+    "OPTIONS",
+];
+
+// cy.request(options) | (url) | (url, body) | (method, url) | (method, url, body)
+function toRequestOptions(args) {
+    const [first, second, third] = args;
+    if (args.length === 1 && typeof first === "object") {
+        return { ...first };
+    }
+    if (args.length === 1) {
+        return { url: first };
+    }
+    if (args.length === 2) {
+        return requestMethods.includes(String(first).toUpperCase())
+            ? { method: first, url: second }
+            : { url: first, body: second };
+    }
+    return { method: first, url: second, body: third };
+}
+
+Cypress.Commands.overwrite("request", (originalFn, ...args) => {
+    const options = toRequestOptions(args);
+    const headers = options.headers ?? {};
+    const hasConnectionHeader = Object.keys(headers).some(
+        (name) => name.toLowerCase() === "connection"
+    );
+    options.headers = hasConnectionHeader
+        ? headers
+        : { ...headers, Connection: "close" };
+    return originalFn(options);
+});
+
 Cypress.Commands.add("readConfig", readEnvironmentConfig);
 
 Cypress.Commands.add("checkOnTimeline", () => {
