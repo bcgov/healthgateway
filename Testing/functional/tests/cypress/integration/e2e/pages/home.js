@@ -1,10 +1,15 @@
 import { AuthMethod } from "../../../support/constants";
+import { immunizationApiVersion } from "../../../support/functions/immunization";
 import { prepareImmunizationWait } from "../../../support/functions/timeline";
 
 const homeUrl = "/home";
 const reportsUrl = "/reports";
 const healthGatewayHdid =
     "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
+
+// Immunization V1 returns no recommendations for this user (V2 returns 11), so the recommendations
+// test runs only against V2. See Testing/functional/tests/disabled.md
+const itOnImmunizationV2 = immunizationApiVersion() === 2 ? it : it.skip;
 
 describe("Home Page", () => {
     it("Home - Immunization Card Link to Download Immunization", () => {
@@ -43,7 +48,7 @@ describe("Home Page", () => {
             .contains(/\d{4}-[A-Z][a-z]{2}-\d{2}/);
     });
 
-    it("Home - Link should open recommendations dialog", () => {
+    itOnImmunizationV2("Home - Link should open recommendations dialog", () => {
         cy.configureSettings({
             homepage: {
                 showRecommendationsLink: true,

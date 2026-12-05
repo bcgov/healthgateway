@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -11,9 +12,7 @@ useFakeEnvironment();
 const homeUrl = "/home";
 
 function setupImmunizationFixture() {
-    cy.intercept("GET", "**/Immunization?hdid=*", {
-        fixture: "ImmunizationService/immunization.json",
-    });
+    stubImmunizations("ImmunizationService/immunization.json");
 }
 
 function loginToHome() {

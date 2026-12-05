@@ -12,6 +12,7 @@ import {
     timelineFilterDefinitions,
     verifyTimelineFilterSelection,
 } from "../../../support/functions/filter";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -41,9 +42,7 @@ describe("Filters", () => {
             fixture: "ClinicalDocumentService/clinicalDocument.json",
         });
         // 9 records
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunization.json",
-        });
+        stubImmunizations("ImmunizationService/immunization.json");
         // 23 records
         cy.intercept("GET", "**/Encounter/*", {
             fixture: "EncounterService/encounters.json",
@@ -341,9 +340,7 @@ describe("Describe Filters when clinical doc dataset is blocked but immunization
                 "UserProfileService/userProfileClinicalDocDatasetBlocked.json",
         });
 
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunization.json",
-        });
+        stubImmunizations("ImmunizationService/immunization.json");
 
         fakeLogin("/timeline");
         cy.checkTimelineHasLoaded();

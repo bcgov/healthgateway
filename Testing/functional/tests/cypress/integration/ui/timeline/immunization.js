@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -22,9 +23,7 @@ describe("Immunization presentation", () => {
                 // application and fixture-backed dataset only load once.
                 const response = Cypress._.cloneDeep(fixture);
                 response.immunizations[0].immunization.name = "";
-                cy.intercept("GET", "**/Immunization?hdid=*", response).as(
-                    "getImmunizations"
-                );
+                stubImmunizations(response, { alias: "getImmunizations" });
             }
         );
         configureFakeSettings({

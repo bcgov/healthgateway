@@ -37,6 +37,10 @@ module.exports = defineConfig({
         "keycloak.protected.username": "protected",
         "keycloak.unregistered.username": "hthgtwy02",
         "idir.username": "hgateway",
+        // The Immunization API version the ClientApp calls ("1" or "2"); see `useV1` in
+        // Apps/WebClient/src/ClientApp/src/services/immunization.service.ts and
+        // cypress/support/functions/immunization.js. Override with --env immunizationApiVersion=2.
+        immunizationApiVersion: "1",
     },
     env: {
         "bcsc.password": "",

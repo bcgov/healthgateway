@@ -162,5 +162,37 @@ export function validateKeycloakSession(config) {
             expect(error, "authorization error").to.eq(null);
             expect(hasCode, "authorization code present").to.eq(true);
             return true;
-        });
+        })
+        .then((valid) =>
+            restoreKeycloakSameSite(oidc.authority).then(() => valid)
+        );
+}
+
+// cy.request writes the session cookies Keycloak re-issues back into the browser without their
+// SameSite=None, and Chrome treats a cookie without SameSite as Lax. When the app and Keycloak are
+// different sites (the app on localhost), a Lax session cookie is not sent from the app's silent
+// check-sso iframe, so a restored session looks signed out. Put back the SameSite=None Keycloak set.
+function restoreKeycloakSameSite(authority) {
+    const keycloakHost = new URL(authority).hostname;
+    return cy.getAllCookies({ log: false }).then((cookies) => {
+        cookies
+            .filter(
+                (cookie) =>
+                    cookie.domain.replace(/^\./, "") === keycloakHost &&
+                    cookie.secure &&
+                    !cookie.sameSite
+            )
+            .forEach((cookie) => {
+                cy.setCookie(cookie.name, cookie.value, {
+                    domain: cookie.domain,
+                    path: cookie.path,
+                    secure: true,
+                    httpOnly: cookie.httpOnly,
+                    hostOnly: cookie.hostOnly,
+                    expiry: cookie.expiry,
+                    sameSite: "no_restriction",
+                    log: false,
+                });
+            });
+    });
 }

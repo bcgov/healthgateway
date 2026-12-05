@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -22,9 +23,7 @@ describe("Immunization History Report", () => {
                 },
             ],
         });
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunization.json",
-        });
+        stubImmunizations("ImmunizationService/immunization.json");
         // Any PDF will do for the download; the API wraps it as a Report.
         cy.fixture("LaboratoryService/laboratoryReportPdf.json").then(
             ({ resourcePayload }) => {
@@ -109,9 +108,7 @@ describe("Export Reports - Immunizations - Invalid Doses", () => {
         const validDoseDate1 = "2021-Jul-14";
         const invalidDoseDate1 = "2021-Mar-30";
 
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationInvalidDoses.json",
-        });
+        stubImmunizations("ImmunizationService/immunizationInvalidDoses.json");
         configureFakeSettings({
             datasets: [
                 {

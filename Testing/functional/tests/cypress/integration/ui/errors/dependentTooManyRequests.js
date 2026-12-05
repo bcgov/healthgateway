@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -65,9 +66,9 @@ describe("Dependents", () => {
                 cy.intercept("GET", "**/Laboratory/Covid19Orders*", {
                     fixture: "LaboratoryService/covid19Orders.json",
                 });
-                cy.intercept("GET", "**/Immunization?hdid=*", {
-                    fixture: "ImmunizationService/dependentImmunization.json",
-                });
+                stubImmunizations(
+                    "ImmunizationService/dependentImmunization.json"
+                );
             },
             timelineEnabled
         );
@@ -126,9 +127,9 @@ describe("Dependent - Immunization History Tab - report download error handling"
                 },
             ],
             () => {
-                cy.intercept("GET", "**/Immunization?hdid=*", {
-                    fixture: "ImmunizationService/dependentImmunization.json",
-                });
+                stubImmunizations(
+                    "ImmunizationService/dependentImmunization.json"
+                );
             }
         );
     });

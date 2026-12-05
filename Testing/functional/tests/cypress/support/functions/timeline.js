@@ -1,3 +1,5 @@
+import { immunizationUrl } from "./immunization";
+
 export function getEntryCardDateString() {
     return cy
         .get("[data-testid=entryCardDate]")
@@ -79,7 +81,7 @@ export function prepareImmunizationWait(hdid, timeout = deferredLoadTimeout) {
     const aliasName = "getImmunizationsIfRequested";
     let requestStarted = false;
 
-    cy.intercept("GET", `**/Immunization?hdid=${hdid}&api-version=2.0`, () => {
+    cy.intercept({ method: "GET", url: immunizationUrl(hdid) }, () => {
         requestStarted = true;
     }).as(aliasName);
 

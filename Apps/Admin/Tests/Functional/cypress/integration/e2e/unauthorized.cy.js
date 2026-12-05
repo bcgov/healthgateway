@@ -1,9 +1,5 @@
-import { skipOnLocalhost } from "../../utilities/sharedUtilities";
-
 describe("Unauthorized", () => {
     it("Verify unauthorized user reaches page.", () => {
-        skipOnLocalhost();
-
         const username = Cypress.expose("keycloak_unauthorized_username");
         cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
             const password = keycloak_password;

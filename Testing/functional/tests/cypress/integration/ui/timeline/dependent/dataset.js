@@ -4,6 +4,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -36,9 +37,9 @@ function setupEnabledDatasetFixtures() {
     cy.intercept("GET", "**/Laboratory/Covid19Orders*", {
         fixture: "LaboratoryService/covid19Orders.json",
     }).as("getDependentCovid19Orders");
-    cy.intercept("GET", "**/Immunization?hdid=*", {
-        fixture: "ImmunizationService/dependentImmunization.json",
-    }).as("getDependentImmunizations");
+    stubImmunizations("ImmunizationService/dependentImmunization.json", {
+        alias: "getDependentImmunizations",
+    });
     cy.intercept("GET", "**/PatientData/*?patientDataTypes=*", {
         fixture: "PatientData/allTimelineData.json",
     }).as("getDependentPatientData");

@@ -3,8 +3,13 @@ describe("GatewayApi Note Service", () => {
     const HDID = "DEV4FPEGCXG2NB5K2USBL52S66SC3GOUHWRP3GTXR2BTY5HEC4YA";
     const BOGUSHDID = "BOGUSHDID";
     let tokens;
+    let config;
 
     before(() => {
+        // Read once per spec: dev requests can stall, and a stalled read in beforeEach skips the rest of the suite.
+        cy.readConfig().then((result) => {
+            config = result;
+        });
         cy.env(["keycloak.password"]).then(
             ({ "keycloak.password": password }) => {
                 cy.getTokens(
@@ -18,7 +23,7 @@ describe("GatewayApi Note Service", () => {
     });
 
     beforeEach(() => {
-        cy.readConfig().as("config");
+        cy.wrap(config).as("config");
         cy.wrap(tokens).as("tokens");
     });
 

@@ -15,6 +15,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -360,9 +361,9 @@ describe("Notes", () => {
 describe("Export Records - Immunizaation - report download error handling", () => {
     beforeEach(() => {
         setupStandardFixtures();
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunization.json",
-        }).as("getImmunizations");
+        stubImmunizations("ImmunizationService/immunization.json", {
+            alias: "getImmunizations",
+        });
         configureFakeSettings({
             datasets: [
                 {

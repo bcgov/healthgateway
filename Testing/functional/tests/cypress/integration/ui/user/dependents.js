@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -44,9 +45,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization - History Tab - Verify sort", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/dependentImmunization.json",
-        });
+        stubImmunizations("ImmunizationService/dependentImmunization.json");
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -80,9 +79,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization - Schedule Tab - Verify sort", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/dependentImmunization.json",
-        });
+        stubImmunizations("ImmunizationService/dependentImmunization.json");
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -123,9 +120,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization Tab - No Data Found", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationNoRecords.json",
-        });
+        stubImmunizations("ImmunizationService/immunizationNoRecords.json");
 
         cy.log("Validating Immunization Tab - No Data Found");
 

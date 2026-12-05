@@ -183,7 +183,8 @@ describe("Patient details page as admin user", () => {
         });
     });
 
-    it("Verify profile, account, dataset access and manage tab details", () => {
+    // Disabled: PHSA dev admin API returns 500. See Testing/functional/tests/disabled.md
+    it.skip("Verify profile, account, dataset access and manage tab details", () => {
         performSearch("HDID", hdid);
 
         selectPatientTab("Profile");
@@ -217,7 +218,11 @@ describe("Patient details page as admin user", () => {
         );
         cy.get("[data-testid=imaging-cache-refresh-button]").click();
 
-        cy.wait("@refreshHealthData", { timeout: defaultTimeout });
+        // The page reloads details only after a successful refresh. A 502 here means the PHSA
+        // health-data/queue-refresh call failed upstream, so fail now rather than wait for a reload.
+        cy.wait("@refreshHealthData", { timeout: defaultTimeout })
+            .its("response.statusCode")
+            .should("eq", 200);
         // Intercept already defined in initial search
         cy.wait("@getPatientSupportDetails", { timeout: defaultTimeout });
         cy.get("[data-testid=last-imaging-refresh-date]").should("be.visible");
@@ -226,7 +231,11 @@ describe("Patient details page as admin user", () => {
         cy.get("[data-testid=last-labs-refresh-date]").should("be.visible");
         cy.get("[data-testid=labs-cache-refresh-button]").click();
 
-        cy.wait("@refreshHealthData", { timeout: defaultTimeout });
+        // The page reloads details only after a successful refresh. A 502 here means the PHSA
+        // health-data/queue-refresh call failed upstream, so fail now rather than wait for a reload.
+        cy.wait("@refreshHealthData", { timeout: defaultTimeout })
+            .its("response.statusCode")
+            .should("eq", 200);
         // Intercept already defined in initial search
         cy.wait("@getPatientSupportDetails", { timeout: defaultTimeout });
         cy.get("[data-testid=last-labs-refresh-date]").should("be.visible");

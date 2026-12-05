@@ -220,17 +220,22 @@ Cypress.Commands.add("validateTableLoad", (tableSelector) => {
 
 Cypress.Commands.add("disableServiceWorker", () => {
     cy.log("Unregistering ServiceWorker.");
-    cy.window().then((_win) => {
-        if ("serviceWorker" in navigator) {
-            return navigator.serviceWorker
-                .getRegistrations()
-                .then((registrations) =>
-                    Promise.all(
-                        registrations.map((registration) =>
-                            registration.unregister()
-                        )
-                    )
-                );
+    // Use the app's window, not the spec iframe's navigator, and cap the wait: getRegistrations()
+    // can stay pending, which would otherwise time out the calling hook.
+    cy.window().then((win) => {
+        if (!("serviceWorker" in win.navigator)) {
+            return;
         }
+        const unregister = win.navigator.serviceWorker
+            .getRegistrations()
+            .then((registrations) =>
+                Promise.all(
+                    registrations.map((registration) =>
+                        registration.unregister()
+                    )
+                )
+            );
+        const giveUp = new Promise((resolve) => setTimeout(resolve, 5000));
+        return Promise.race([unregister, giveUp]).then(() => undefined);
     });
 });

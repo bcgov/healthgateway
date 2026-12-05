@@ -1,11 +1,5 @@
 const { AuthMethod } = require("../../../support/constants");
 
-function skipOnLocalhost() {
-    if (Cypress.config("baseUrl").includes("localhost")) {
-        cy.state("runnable").ctx.skip();
-    }
-}
-
 describe("Authentication", () => {
     beforeEach(() => {
         cy.configureSettings({});
@@ -53,7 +47,6 @@ describe("Authentication", () => {
     });
 
     it("KeyCloak UI Login", () => {
-        skipOnLocalhost();
         cy.env(["keycloak.password"]).then(
             ({ "keycloak.password": password }) => {
                 cy.login(
@@ -108,8 +101,17 @@ describe("Authentication", () => {
     });
 
     it("IDIR Blocked", () => {
-        skipOnLocalhost();
         cy.logout();
+        // Local configuration disables IDIR (WebClient appsettings.Development.json); dev enables it.
+        cy.get("@config").then((config) => {
+            config.identityProviders.find(
+                (provider) => provider.id === "IDIR"
+            ).disabled = false;
+            cy.intercept("GET", "**/configuration", {
+                statusCode: 200,
+                body: config,
+            });
+        });
         cy.visit("/login");
         cy.log(
             `Authenticating as IDIR user ${Cypress.expose("idir.username")}`

@@ -3,6 +3,7 @@ import {
     fakeLogin,
     useFakeEnvironment,
 } from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
@@ -196,9 +197,7 @@ describe("Categorized web alerts", () => {
             fixture: "NotificationService/notifications.json",
         });
 
-        cy.intercept("GET", `**/Immunization?hdid=*`, {
-            fixture: "ImmunizationService/immunization.json",
-        });
+        stubImmunizations("ImmunizationService/immunization.json");
 
         setupStandardFixtures();
 

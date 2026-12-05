@@ -1,9 +1,5 @@
-import { skipOnLocalhost } from "../../utilities/sharedUtilities";
-
 describe("Authentication", () => {
     it("IDIR login and logout.", () => {
-        skipOnLocalhost();
-
         const username = Cypress.expose("idir_username");
         cy.env(["idir_password"]).then(({ idir_password }) => {
             const password = idir_password;
@@ -28,6 +24,8 @@ describe("Authentication", () => {
                 "https://logontest7.gov.bc.ca",
                 { args: { username, password } },
                 ({ username, password }) => {
+                    // Script errors on the IDIR login page are not ours to fail on.
+                    cy.on("uncaught:exception", () => false);
                     cy.get("#user").should("be.visible").type(username);
                     cy.get("#password")
                         .should("be.visible")
@@ -35,6 +33,13 @@ describe("Authentication", () => {
                     cy.get("input[name=btnSubmit]")
                         .should("be.visible")
                         .click();
+                    // A rejected password leaves the browser here, where the test would otherwise wait indefinitely.
+                    cy.url({ timeout: 30000 }).should((url) => {
+                        expect(
+                            url,
+                            "left the IDIR login page (check idir_password)"
+                        ).not.to.include("logon.cgi");
+                    });
                 }
             );
 
@@ -54,8 +59,6 @@ describe("Authentication", () => {
     });
 
     it("Login using query string to IDIR login page and logout.", () => {
-        skipOnLocalhost();
-
         const username = Cypress.expose("idir_username");
         cy.env(["idir_password"]).then(({ idir_password }) => {
             const password = idir_password;
@@ -73,6 +76,8 @@ describe("Authentication", () => {
                 "https://logontest7.gov.bc.ca",
                 { args: { username, password } },
                 ({ username, password }) => {
+                    // Script errors on the IDIR login page are not ours to fail on.
+                    cy.on("uncaught:exception", () => false);
                     cy.log(`Authenticating as IDIR user ${username}`);
                     cy.get("#idirLogo").should("be.visible");
                     cy.get("#user").should("be.visible").type(username);
@@ -82,6 +87,13 @@ describe("Authentication", () => {
                     cy.get("input[name=btnSubmit]")
                         .should("be.visible")
                         .click();
+                    // A rejected password leaves the browser here, where the test would otherwise wait indefinitely.
+                    cy.url({ timeout: 30000 }).should((url) => {
+                        expect(
+                            url,
+                            "left the IDIR login page (check idir_password)"
+                        ).not.to.include("logon.cgi");
+                    });
                 }
             );
 
