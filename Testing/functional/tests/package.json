@@ -17,7 +17,7 @@
     "overrides": {
         "serialize-javascript": "7.1.4",
         "diff": "9.0.0",
-        "brace-expansion": "5.1.0"
+        "brace-expansion": "5.1.2"
     },
     "devDependencies": {
         "cy-verify-downloads": "0.3.0",
