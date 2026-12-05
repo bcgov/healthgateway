@@ -24,7 +24,10 @@ if [ -z "$IDIR_PASSWORD" ]; then
 fi
 
 echo "Running Cypress E2E Functional Tests"
+# Two retries (cypress.config.js has one): on the Azure DevOps hosted agents, requests to the dev
+# hosts sometimes get no response for a minute or two, which outlasts a single 30-second retry.
 TZ=America/Vancouver npx cypress run \
+  --config retries=2 \
   --env "loginDiagnostics=$LOGIN_DIAGNOSTICS,bcsc.password=$BCSC_PW,keycloak.password=$KEYCLOAK_PW,idir.password=$IDIR_PASSWORD,phoneNumber=$PHONENUMBER,keycloak.erebus.client=$KEYCLOAK_EREBUS_CLIENT,keycloak.erebus.secret=$KEYCLOAK_EREBUS_SECRET,keycloak.phsa.client=$KEYCLOAK_PHSA_CLIENT,keycloak.phsa.secret=$KEYCLOAK_PHSA_SECRET" \
   --record \
   --key $CYPRESS_KEY \

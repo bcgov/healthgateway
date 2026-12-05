@@ -7,7 +7,9 @@ module.exports = defineConfig({
     defaultCommandTimeout: 30000,
     blockHosts: ["spt.apps.gov.bc.ca"],
     retries: {
-        runMode: 1,
+        // Two retries: on the Azure DevOps hosted agents, requests to the dev hosts sometimes get no
+        // response for a minute or two, which outlasts a single 30-second retry.
+        runMode: 2,
         openMode: 0,
     },
     viewportWidth: 1920,
