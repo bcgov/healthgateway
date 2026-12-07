@@ -18,8 +18,8 @@ const settingsTitles: Readonly<Record<string, string>> = {
     termsOfService: "Terms of Service",
 };
 
-/** The page the account menu itself opens: Back is the way out of it, so the menu is left off. */
-const MENU_PAGES = ["security"];
+/** Neither page shows the account menu: Back is the way out of each, so the menu is left off. */
+const MENU_PAGES = ["security", "termsOfService"];
 
 /**
  * Native: Security and Terms of Service go over whatever page opened them, in any tab or outside the tabs. The root
@@ -27,8 +27,8 @@ const MENU_PAGES = ["security"];
  * Opened with nothing beneath (a link that starts the app there), the way back is to the start instead: Home signed in,
  * Log In signed out.
  *
- * Security is singular: only one is ever in the stack. Opening it from Terms of Service's menu while it is beneath moves
- * it up to the top instead of stacking a second copy. Web: `SettingsLayout.web.tsx`.
+ * Security is singular: only one is ever in the stack. Opening it again while it is beneath moves it up to the top
+ * instead of stacking a second copy. Web: `SettingsLayout.web.tsx`.
  */
 export default function SettingsStackLayout() {
     const router = useRouter();
