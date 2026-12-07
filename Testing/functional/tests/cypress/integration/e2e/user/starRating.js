@@ -22,9 +22,7 @@ describe("Validate Star Rating", () => {
     it("Clicking the 5 star button should log out", () => {
         cy.get("[data-testid=headerDropdownBtn]").click();
         cy.get("[data-testid=logoutBtn]").click();
-        cy.get(
-            "[data-testid=formRating] > .v-rating__wrapper:last button"
-        ).click();
+        cy.get("[data-testid=formRating-5]").click();
         cy.url().should("include", "/logout");
     });
 });
