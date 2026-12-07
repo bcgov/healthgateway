@@ -2,7 +2,6 @@ import { Link, useRouter } from "expo-router";
 import { Platform, Pressable, View } from "react-native";
 
 import { AppText } from "@/components/common";
-import { webClassRef } from "@/components/common/webClass";
 import { Path } from "@/constants/path";
 import {
     Action,
@@ -73,9 +72,6 @@ export function Breadcrumb({ items = [] }: { items?: BreadcrumbItem[] }) {
                     {item.active || !item.to ? (
                         // the current page: text, not a link (v-breadcrumbs-item disabled), named as such
                         <View
-                            ref={webClassRef({
-                                "v-breadcrumbs-item--active": !!item.active,
-                            })}
                             testID={item.testId}
                             {...(item.active
                                 ? ({ "aria-current": "page" } as object)
