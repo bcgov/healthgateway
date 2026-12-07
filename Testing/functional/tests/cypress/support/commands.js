@@ -350,7 +350,7 @@ Cypress.Commands.add(
 Cypress.Commands.add("vSelect", (selector, value) => {
     cy.get(selector).click({ force: true }).trigger("mousedown");
     cy.document()
-        .find(".v-overlay--active.v-menu .v-list-item")
+        .find("[role=listbox] [role=option]")
         .contains(value)
         .click({ force: true });
 });
