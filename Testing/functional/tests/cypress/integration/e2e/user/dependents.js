@@ -6,12 +6,12 @@ import {
 
 const defaultTimeout = 60000;
 
-function triggerEmptyValidation(vuetifySelector) {
-    cy.get(vuetifySelector + " input")
+function triggerEmptyValidation(selector) {
+    cy.get(selector + " input")
         .should("be.enabled")
         .clear()
         .blur();
-    cy.get(vuetifySelector).should("have.class", "v-input--error");
+    cy.get(selector + " input").should("have.attr", "aria-invalid", "true");
 }
 
 function deleteDependent(cardSelector, confirmDelete) {
@@ -360,9 +360,10 @@ describe("dependents", () => {
 
         // A user cannot submit an over-age dependent: the age rule is shown
         // and registration stays unavailable while the dialog remains open.
-        cy.get("[data-testid=dependent-date-of-birth-input]").should(
-            "have.class",
-            "v-input--error"
+        cy.get("[data-testid=dependent-date-of-birth-input] input").should(
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         cy.get("[data-testid=new-dependent-modal-form]").should(
             "contain.text",

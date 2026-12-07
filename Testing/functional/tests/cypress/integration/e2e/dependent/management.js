@@ -74,18 +74,20 @@ describe("dependents - dashboard", () => {
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-first-name-input]").should(
-            "have.class",
-            "v-input--error"
+        cy.get("[data-testid=dependent-first-name-input] input").should(
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         // Validate Last Name
         cy.get("[data-testid=dependent-last-name-input] input")
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-last-name-input]").should(
-            "have.class",
-            "v-input--error"
+        cy.get("[data-testid=dependent-last-name-input] input").should(
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         //Validate Date of Birth
         cy.get("[data-testid=dependent-date-of-birth-input] input").should(
@@ -96,9 +98,10 @@ describe("dependents - dashboard", () => {
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-phn-input]").should(
-            "have.class",
-            "v-input--error"
+        cy.get("[data-testid=dependent-phn-input] input").should(
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
 
         // Validate Cancel out of the form

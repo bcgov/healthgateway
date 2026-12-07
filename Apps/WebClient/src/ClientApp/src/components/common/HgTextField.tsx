@@ -108,7 +108,6 @@ export function HgTextField({
             : undefined;
     return (
         <View
-            ref={webClassRef({ "v-input--error": hasError })}
             className={cn("mb-2", className)}
             testID={web ? testID : undefined}
         >
