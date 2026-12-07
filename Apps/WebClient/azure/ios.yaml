@@ -1,9 +1,10 @@
 # Builds the iOS app from the commit and version of a WebClient pipeline run, by starting the iOS GitHub Action
 # (.github/workflows/ios.yml) in bcgov/healthgateway and following it to the end: this run passes or fails with it. The
 # build, signing and uploads all happen in GitHub, with the bcgov organization secrets that the BC Gov mobile developer
-# guide asks apps in the bcgov GitHub organization to use, so this pipeline holds no Apple signing material. Queue it by
-# hand: Run pipeline > Resources > webclient picks the run, by default the latest successful dev run, and tick where the
-# build should go (both boxes are off by default, so a plain run only checks that the app builds and signs):
+# guide asks apps in the bcgov GitHub organization to use, so this pipeline holds no Apple signing material. It runs
+# every morning (schedules, below) on the latest successful dev WebClient run, with both uploads. Queued by hand, Run
+# pipeline > Resources > webclient picks the run, by default the same one, and the boxes pick where the build goes (both
+# on by default; untick both to only check that the app builds and signs):
 #   Upload to BrowserStack    the Ad Hoc IPA, to App Automate and App Live
 #   Upload to TestFlight      the App Store IPA, to App Store Connect
 # The Check stage (webclient-check-stage.yaml) builds only a WebClient run that succeeded and is newer than any this
@@ -30,11 +31,11 @@ parameters:
   - name: UploadToBrowserStack
     displayName: Upload to BrowserStack
     type: boolean
-    default: false
+    default: true
   - name: UploadToTestFlight
     displayName: Upload to TestFlight
     type: boolean
-    default: false
+    default: true
   - name: AllowOlderBuild
     displayName: Allow a build that isn't newer
     type: boolean
@@ -46,6 +47,18 @@ parameters:
 
 trigger: none
 pr: none
+
+# A scheduled run takes the parameters' defaults (both uploads) and the latest successful dev run of WebClient. When
+# that run is no newer than the last one built, the Check stage ends the run green with the build skipped. Times are
+# UTC: 12:00 is 5:00 in British Columbia, which keeps Pacific Daylight Time (UTC-7) all year. always: a new WebClient run
+# doesn't need a new commit here (WebClient also builds when Common does).
+schedules:
+  - cron: "0 12 * * *"
+    displayName: Every morning at 5:00 Pacific Time
+    branches:
+      include:
+        - dev
+    always: true
 
 resources:
   pipelines:
