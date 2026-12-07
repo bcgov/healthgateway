@@ -6,6 +6,9 @@
 # build should go (both boxes are off by default, so a plain run only checks that the app builds and signs):
 #   Upload to BrowserStack    the Ad Hoc IPA, to App Automate and App Live
 #   Upload to TestFlight      the App Store IPA, to App Store Connect
+# The Check stage (webclient-check-stage.yaml) builds only a WebClient run that succeeded and is newer than any this
+# pipeline has built; with nothing new, the run ends green with the build skipped. Tick "Allow a build that isn't newer"
+# to build a version again (for example to upload one an earlier run only built).
 # "GitHub branch" picks the branch whose copy of ios.yml runs (dev unless you are testing a change to the workflow); the
 # code built is always the WebClient run's commit. ios.yml lists the GitHub secrets and the provisioning profiles.
 #
@@ -21,7 +24,7 @@
 #                             made it and expires: regenerate it in GitHub (Settings > Developer settings > Personal
 #                             access tokens) and paste the new value here, or this pipeline fails to start the build
 #                             with a 401.
-name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Check the version" names the run after the WebClient version
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until the Check stage names the run after the WebClient version
 
 parameters:
   - name: UploadToBrowserStack
@@ -30,6 +33,10 @@ parameters:
     default: false
   - name: UploadToTestFlight
     displayName: Upload to TestFlight
+    type: boolean
+    default: false
+  - name: AllowOlderBuild
+    displayName: Allow a build that isn't newer
     type: boolean
     default: false
   - name: WorkflowBranch
@@ -55,8 +62,15 @@ variables:
     value: ios.yml
 
 stages:
+  - template: webclient-check-stage.yaml
+    parameters:
+      AllowOlderBuild: ${{ parameters.AllowOlderBuild }}
+
+  # Skipped when the Check stage finds nothing new to build.
   - stage: Build
     displayName: Build iOS in GitHub Actions
+    dependsOn: Check
+    condition: and(succeeded(), eq(dependencies.Check.outputs['Check.check.NewBuild'], 'true'))
     jobs:
       - job: GitHub
         displayName: Run the iOS GitHub Action
@@ -66,24 +80,6 @@ stages:
         timeoutInMinutes: 150
         steps:
           - checkout: none
-
-          # The WebClient run is named major.minor.fix.build, or major.minor.fix.build-custom when it wasn't built from dev
-          # (Build/hg-steps-template.yaml, "Set app version"); only dev builds go to the stores. ios.yml checks the
-          # format again.
-          - bash: |
-              set -euo pipefail
-              run="$(resources.pipeline.webclient.runName)"
-              if [[ "$run" == *-custom ]]; then
-                echo "##vso[task.logissue type=error]WebClient run $run was not built from dev. Pick a dev run."
-                exit 1
-              fi
-              if [[ ! "$run" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo "##vso[task.logissue type=error]WebClient run name '$run' is not major.minor.fix.build. Pick a run that set the app version."
-                exit 1
-              fi
-              echo "WebClient run $run ($(resources.pipeline.webclient.runID)) built $(resources.pipeline.webclient.sourceCommit)"
-              echo "##vso[build.updatebuildnumber]$run"
-            displayName: Check the version
 
           # App Store Connect rejects a build number it has seen, but only at the end of a full build. This catches a
           # second TestFlight upload of the same WebClient run from this pipeline; a run started by hand in GitHub isn't

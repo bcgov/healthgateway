@@ -4,6 +4,9 @@
 # (both boxes are off by default, so a plain run only produces artifacts):
 #   Upload to BrowserStack    the APK, to App Automate and App Live (browserstack-steps.yaml)
 #   Upload to Google Play     the AAB, to the internal testing track; promote it to the other tracks in Play Console
+# The Check stage (webclient-check-stage.yaml) builds only a WebClient run that succeeded and is newer than any this
+# pipeline has built; with nothing new, the run ends green with every other stage skipped. Tick "Allow a build that
+# isn't newer" to build a version again (for example to upload one an earlier run only built).
 # The Scan stage also runs a MobSF static analysis of the APK (mobsf-steps.yaml) and publishes its reports as
 # mobsf-android; findings never fail the run.
 #
@@ -29,7 +32,7 @@
 #     google-play-service-account.json     JSON key of a Google Cloud service account (Google Play Developer API
 #                                          enabled in its project) invited in Play Console > Users and permissions
 #                                          with "Release apps to testing tracks" on this app (Google Play upload only)
-name: $(Date:yyyyMMdd)$(Rev:.r) # Until "Set app version" names the run after the WebClient version
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until the Check stage names the run after the WebClient version
 
 parameters:
   - name: UploadToBrowserStack
@@ -38,6 +41,10 @@ parameters:
     default: false
   - name: UploadToGooglePlay
     displayName: Upload to Google Play (internal testing)
+    type: boolean
+    default: false
+  - name: AllowOlderBuild
+    displayName: Allow a build that isn't newer
     type: boolean
     default: false
 
@@ -70,8 +77,15 @@ variables:
     value: 2.241.2
 
 stages:
+  - template: webclient-check-stage.yaml
+    parameters:
+      AllowOlderBuild: ${{ parameters.AllowOlderBuild }}
+
+  # Skipped when the Check stage finds nothing new to build; every later stage depends on this one, so they are too.
   - stage: Build
     displayName: Build Android
+    dependsOn: Check
+    condition: and(succeeded(), eq(dependencies.Check.outputs['Check.check.NewBuild'], 'true'))
     jobs:
       - job: Bundle
         pool:
