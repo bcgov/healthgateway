@@ -84,13 +84,10 @@ describe("User Profile", () => {
         cy.reload();
         cy.get("[data-testid=editEmailBtn]").click();
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
-        cy.get("[data-testid=email-input]")
-            .find(".v-messages__message")
-            .should("not.exist");
+        cy.get("[data-testid=email-input-error]").should("not.exist");
         cy.get("[data-testid=email-input] input").clear().type(emailAddress);
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
-        cy.get("[data-testid=email-input]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=email-input-error]")
             .contains("New email must be different from the previous one")
             .should("be.visible");
         cy.get("[data-testid=editEmailCancelBtn]").click();
@@ -170,8 +167,7 @@ describe("User Profile", () => {
             cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
         });
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=smsNumberInput-error]")
             .contains("New SMS number must be different from the previous one")
             .should("be.visible");
         cy.get("[data-testid=smsNumberInput] input")

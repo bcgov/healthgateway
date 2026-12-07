@@ -16,7 +16,6 @@ import { AppText } from "./AppText";
 import { elevation1 } from "./elevation";
 import { Icon } from "./Icon";
 import { LiveRegion } from "./LiveRegion";
-import { webClassRef } from "./webClass";
 
 interface Props extends TextInputProps {
     label?: string;
@@ -208,9 +207,7 @@ export function HgTextField({
                     >
                         {errorMessages.map((m) => (
                             <View
-                                ref={webClassRef({
-                                    "v-messages__message": true,
-                                })}
+                                testID={testID ? `${testID}-error` : undefined}
                                 key={m}
                             >
                                 <AppText
