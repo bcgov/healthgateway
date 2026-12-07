@@ -13,7 +13,7 @@ interface Props {
     /** v-chip in a chip group: elevated primary when selected, outlined primary otherwise */
     selected?: boolean;
     onPress?: () => void;
-    /** closable chip (filter labels): the close icon carries `.v-chip__close` on web */
+    /** closable chip (filter labels): the close button's testID is the chip's plus `-close` */
     onClose?: () => void;
     /** the close button's name (default "Close"): say what it removes, e.g. "Remove Keyword filter abc" */
     closeAccessibilityLabel?: string;
@@ -85,7 +85,7 @@ export function HgChip({
             </AppText>
             {onClose ? (
                 <Pressable
-                    ref={webClassRef({ "v-chip__close": true })}
+                    testID={testID ? `${testID}-close` : undefined}
                     accessibilityRole="button"
                     accessibilityLabel={closeAccessibilityLabel}
                     onPress={onClose}

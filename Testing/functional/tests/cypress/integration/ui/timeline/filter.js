@@ -116,7 +116,7 @@ describe("Filters", () => {
 
         cy.contains("[data-testid=filter-label]", "Immunizations").within(
             () => {
-                cy.get(".v-chip__close").click();
+                cy.get("[data-testid=filter-label-close]").click();
             }
         );
 

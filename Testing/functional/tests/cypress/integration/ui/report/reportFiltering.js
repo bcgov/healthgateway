@@ -157,10 +157,10 @@ describe("Report Filtering", () => {
                 cy.get("[data-testid=advanced-btn]").click();
                 cy.get(excludedFilterId).contains(brandText);
 
-                const clearExcludedFilterId = `[data-testid='${replaceSpaceWithDash(
+                const clearExcludedFilterCloseId = `[data-testid='${replaceSpaceWithDash(
                     brandText
-                )}-clear-filter']`;
-                cy.get(`${clearExcludedFilterId} .v-chip__close`).click();
+                )}-clear-filter-close']`;
+                cy.get(clearExcludedFilterCloseId).click();
 
                 cy.get("[data-testid=medicationReportBrandNameItem]")
                     .not(':contains("Pharmacist Assessment")')
