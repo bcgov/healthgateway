@@ -88,6 +88,46 @@ describe("COVID-19 test result store (stores/covid19TestResult.ts port)", () => 
         );
     });
 
+    it("REFRESH: one person's retry doesn't cancel another's, and whenRefreshSettled waits for it", async () => {
+        jest.useFakeTimers();
+        const get = jest
+            .spyOn(services.laboratory, "getCovid19LaboratoryOrders")
+            .mockImplementation(async (hdid) =>
+                get.mock.calls.filter(([h]) => h === hdid).length === 1
+                    ? requestResult(
+                          {
+                              loaded: false,
+                              retryin: hdid === "H1" ? 3000 : 2000,
+                              orders: [],
+                          },
+                          2,
+                          {
+                              errorCode: "x",
+                              traceId: "t",
+                              actionCode: ActionType.Refresh,
+                          }
+                      )
+                    : requestResult({
+                          loaded: true,
+                          retryin: 0,
+                          orders: covid19OrdersFixture(),
+                      })
+            );
+        const store = useCovid19TestResultStore.getState();
+        await store.retrieveCovid19TestResults("H1");
+        await store.retrieveCovid19TestResults("D1");
+        let settled = false;
+        void store.whenRefreshSettled("H1")?.then(() => (settled = true));
+        await jest.advanceTimersByTimeAsync(2000);
+        expect(settled).toBe(false);
+        await jest.advanceTimersByTimeAsync(1000);
+        expect(settled).toBe(true);
+        expect(get).toHaveBeenCalledTimes(4);
+        const { states } = useCovid19TestResultStore.getState();
+        expect(states.H1.status).toBe(LoadStatus.LOADED);
+        expect(states.D1.status).toBe(LoadStatus.LOADED);
+    });
+
     it("an error result throws and banners as a laboratory result", async () => {
         jest.spyOn(
             services.laboratory,

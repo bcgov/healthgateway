@@ -22,6 +22,7 @@ import {
     setStateRequested,
 } from "./utils/datasetMap";
 import { inProgressCalls } from "./utils/inProgressCalls";
+import { pendingRetries } from "./utils/pendingRetries";
 
 export interface LabResultState extends DatasetState<LaboratoryOrder[]> {
     queued: boolean;
@@ -40,6 +41,8 @@ interface LabResultStoreState {
     retrieveLabResults: (
         hdid: string
     ) => Promise<RequestResult<LaboratoryOrderResult>>;
+    /** PHSA still refreshing `hdid`'s results: resolves once its re-queries end. Undefined when none is waiting. */
+    whenRefreshSettled: (hdid: string) => Promise<void> | undefined;
     reset: () => void;
 }
 
@@ -48,7 +51,7 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
     const inProgress = inProgressCalls();
     const getState = (hdid: string) =>
         getDatasetState(get().states, hdid, defaultState);
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const retries = pendingRetries();
 
     function handleError(hdid: string, error: unknown) {
         logger.error(`ERROR: ${describeError(error)}`);
@@ -109,6 +112,7 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
                     payload.loaded
                 ) {
                     logger.debug("Lab results loaded");
+                    retries.cancel(hdid);
                     set((s) => ({
                         states: setStateData(
                             s.states,
@@ -138,16 +142,16 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
                             }
                         ),
                     }));
-                    clearTimeout(retryTimer);
-                    retryTimer = setTimeout(() => {
+                    retries.schedule(hdid, payload.retryin, () => {
                         logger.info("Re-querying for lab results");
                         // PromiseUtility.runInBackground
-                        retrieveLabResults(hdid).catch((error: unknown) =>
-                            logger.warn(
-                                `Laboratory results retry: ${describeError(error)}`
-                            )
+                        return retrieveLabResults(hdid).catch(
+                            (error: unknown) =>
+                                logger.warn(
+                                    `Laboratory results retry: ${describeError(error)}`
+                                )
                         );
-                    }, payload.retryin);
+                    });
                 } else {
                     if (result.resultError) {
                         throw ResultError.fromModel(result.resultError);
@@ -165,9 +169,10 @@ export const useLabResultStore = create<LabResultStoreState>((set, get) => {
     return {
         states: {},
         retrieveLabResults,
+        whenRefreshSettled: (hdid) => retries.whenSettled(hdid),
         reset: () => {
             inProgress.clear();
-            clearTimeout(retryTimer);
+            retries.clear();
             set({ states: {} });
         },
     };

@@ -21,6 +21,7 @@ import {
     setStateRequested,
 } from "./utils/datasetMap";
 import { inProgressCalls } from "./utils/inProgressCalls";
+import { pendingRetries } from "./utils/pendingRetries";
 
 type Covid19TestResultState = DatasetState<Covid19LaboratoryOrder[]>;
 
@@ -36,6 +37,8 @@ interface Covid19TestResultStoreState {
     retrieveCovid19TestResults: (
         hdid: string
     ) => Promise<RequestResult<Covid19LaboratoryOrderResult>>;
+    /** PHSA still refreshing `hdid`'s results: resolves once its re-queries end. Undefined when none is waiting. */
+    whenRefreshSettled: (hdid: string) => Promise<void> | undefined;
     reset: () => void;
 }
 
@@ -45,7 +48,7 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
         const inProgress = inProgressCalls();
         const getState = (hdid: string) =>
             getDatasetState(get().states, hdid, defaultState);
-        let retryTimer: ReturnType<typeof setTimeout> | undefined;
+        const retries = pendingRetries();
 
         function handleError(hdid: string, error: unknown) {
             logger.error(`ERROR: ${describeError(error)}`);
@@ -108,6 +111,7 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
                         payload.loaded
                     ) {
                         logger.debug("COVID-19 test results loaded");
+                        retries.cancel(hdid);
                         set((s) => ({
                             states: setStateData(
                                 s.states,
@@ -122,18 +126,17 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
                         payload.retryin > 0
                     ) {
                         logger.debug("COVID-19 test results not loaded");
-                        clearTimeout(retryTimer);
-                        retryTimer = setTimeout(() => {
+                        retries.schedule(hdid, payload.retryin, () => {
                             logger.info(
                                 "Re-querying for COVID-19 test results"
                             );
-                            retrieveCovid19TestResults(hdid).catch(
+                            return retrieveCovid19TestResults(hdid).catch(
                                 (error: unknown) =>
                                     logger.warn(
                                         `COVID-19 test results retry: ${describeError(error)}`
                                     )
                             );
-                        }, payload.retryin);
+                        });
                     } else {
                         if (result.resultError) {
                             throw ResultError.fromModel(result.resultError);
@@ -151,9 +154,10 @@ export const useCovid19TestResultStore = create<Covid19TestResultStoreState>(
         return {
             states: {},
             retrieveCovid19TestResults,
+            whenRefreshSettled: (hdid) => retries.whenSettled(hdid),
             reset: () => {
                 inProgress.clear();
-                clearTimeout(retryTimer);
+                retries.clear();
                 set({ states: {} });
             },
         };

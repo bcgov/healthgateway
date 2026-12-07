@@ -83,6 +83,8 @@ const retrievers: Partial<
             name: string;
             retrieve: (hdid: string) => Promise<unknown>;
             state: (hdid: string) => { status?: LoadStatus } | undefined;
+            /** PHSA still refreshing: resolves once the store's re-queries end; undefined when none is waiting. */
+            whenRefreshSettled?: (hdid: string) => Promise<void> | undefined;
         }
     >
 > = {
@@ -101,12 +103,16 @@ const retrievers: Partial<
         name: "labResult",
         retrieve: (h) => useLabResultStore.getState().retrieveLabResults(h),
         state: perPerson(useLabResultStore),
+        whenRefreshSettled: (h) =>
+            useLabResultStore.getState().whenRefreshSettled(h),
     },
     [EntryType.Covid19TestResult]: {
         name: "covid19TestResult",
         retrieve: (h) =>
             useCovid19TestResultStore.getState().retrieveCovid19TestResults(h),
         state: perPerson(useCovid19TestResultStore),
+        whenRefreshSettled: (h) =>
+            useCovid19TestResultStore.getState().whenRefreshSettled(h),
     },
     [EntryType.HealthVisit]: {
         name: "healthVisit",
@@ -141,15 +147,93 @@ const retrievers: Partial<
 
 /**
  * Whether a dataset really came back. Fetches can finish without throwing and still not have records: a failed result, or
- * lab results still being processed. Protected medications count: only the user's word can open them, so no refresh could.
+ * lab results PHSA never finished refreshing (`recordOutcome`). Protected medications count: only the user's word can
+ * open them, so no refresh could.
  */
 const isComplete = (state: { status?: LoadStatus } | undefined) =>
     state?.status === LoadStatus.LOADED ||
     state?.status === LoadStatus.PROTECTED;
 
-/** Due: no refresh that finished, or one past its lifetime (`datasetLifetimeMs`), and not one that failed moments ago. */
-const isDue = (key: string, name: string) => {
-    if (isDatasetCleared(key)) {
+/**
+ * Lab and COVID-19 results PHSA is still refreshing come back unfinished, and their store asks again after a while: this
+ * resolves when it stops asking. Undefined when nothing is waiting, so the outcome is known now.
+ */
+const refreshInProgress = (
+    person: string,
+    name: string
+): Promise<void> | undefined =>
+    Object.values(retrievers)
+        .find((r) => r.name === name)
+        ?.whenRefreshSettled?.(person);
+
+/** `settled`, or `QUIET_MAX_MS` if that comes first. */
+function atMostQuietMax(settled: Promise<void>): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+        settled,
+        new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, QUIET_MAX_MS);
+        }),
+    ]).finally(() => clearTimeout(timer));
+}
+
+/** Where a data API's records and status are, by its name in the copy. */
+const datasetState = (
+    person: string,
+    name: string
+): { status?: LoadStatus } | undefined => {
+    if (name === "comments") {
+        return useCommentStore.getState();
+    }
+    if (name === "dependents") {
+        return useDependentStore.getState();
+    }
+    if (name === "patientData") {
+        return usePatientDataStore.getState().states[person];
+    }
+    return Object.values(retrievers)
+        .find((r) => r.name === name)
+        ?.state(person);
+};
+
+/** Data APIs whose outcome already waits for PHSA: one wait each, however many pulls or resyncs ended meanwhile. */
+const awaitingOutcome = new Set<string>();
+
+/**
+ * Records how a data API's fetch ended: its time, or its failure. One PHSA is still refreshing has no outcome yet: it is
+ * recorded when the store stops asking, however long that takes. Nothing is recorded once the login that fetched it has
+ * ended: the saved-copy state is the next login's by then. Logging out resets the stores, which ends every wait.
+ */
+function recordOutcome(person: string, name: string, session: number): void {
+    if (session !== sessionGeneration()) {
+        return;
+    }
+    const key = datasetKey(person, name);
+    const pending = refreshInProgress(person, name);
+    if (pending) {
+        if (!awaitingOutcome.has(key)) {
+            awaitingOutcome.add(key);
+            void pending.then(() => {
+                awaitingOutcome.delete(key);
+                recordOutcome(person, name, session);
+            });
+        }
+        return;
+    }
+    if (isComplete(datasetState(person, name))) {
+        markDatasetRefreshed(key, Date.now());
+    } else {
+        markDatasetFailed(key, Date.now());
+    }
+}
+
+/**
+ * Due: no refresh that finished, or one past its lifetime (`datasetLifetimeMs`), and not one that failed moments ago, nor
+ * one PHSA is still refreshing: asking again would only start it over.
+ */
+const isDue = (person: string, name: string) => {
+    const key = datasetKey(person, name);
+    if (isDatasetCleared(key) || refreshInProgress(person, name)) {
         return false;
     }
     const now = Date.now();
@@ -161,29 +245,32 @@ const isDue = (key: string, name: string) => {
     return failedAt === undefined || now - failedAt >= RETRY_FAILED_MS;
 };
 
-/** One data API's refresh, when it is due. One failure stops nothing else, and says nothing to the user: opening the page tries again. */
+/**
+ * One data API's refresh, when it is due. One failure stops nothing else, and says nothing to the user: opening the page
+ * tries again. Lab results PHSA is still refreshing aren't a failure: this waits up to `QUIET_MAX_MS` for them, and
+ * after that they are recorded whenever they come (`recordOutcome`).
+ */
 async function refresh(
     person: string,
     name: string,
     retrieve: () => Promise<unknown>,
-    finished: () => { status?: LoadStatus } | undefined,
     force = false
 ): Promise<void> {
-    const key = datasetKey(person, name);
-    if (!force && !isDue(key, name)) {
+    if (!force && !isDue(person, name)) {
         return;
     }
+    const session = sessionGeneration();
     markDatasetStale(name, person);
     try {
         await retrieve();
     } catch (error) {
         logger.debug(`Background sync: ${describeError(error)}`);
     }
-    if (isComplete(finished())) {
-        markDatasetRefreshed(key, Date.now());
-    } else {
-        markDatasetFailed(key, Date.now());
+    const pending = refreshInProgress(person, name);
+    if (pending) {
+        await atMostQuietMax(pending);
     }
+    recordOutcome(person, name, session);
 }
 
 const allowedTypes = (entryTypes: EntryType[]) => {
@@ -216,26 +303,15 @@ async function retrievePerson(
         ...allowed.flatMap((t) => {
             const dataset = retrievers[t];
             return dataset
-                ? [
-                      refresh(
-                          hdid,
-                          dataset.name,
-                          () => dataset.retrieve(hdid),
-                          () => dataset.state(hdid)
-                      ),
-                  ]
+                ? [refresh(hdid, dataset.name, () => dataset.retrieve(hdid))]
                 : [];
         }),
         ...(patientData.length > 0
             ? [
-                  refresh(
-                      hdid,
-                      "patientData",
-                      () =>
-                          usePatientDataStore
-                              .getState()
-                              .retrievePatientData(hdid, patientData),
-                      () => usePatientDataStore.getState().states[hdid]
+                  refresh(hdid, "patientData", () =>
+                      usePatientDataStore
+                          .getState()
+                          .retrievePatientData(hdid, patientData)
                   ),
               ]
             : []),
@@ -273,11 +349,8 @@ async function retrieveDependents(hdid: string): Promise<void> {
     if (!dependentsEnabled()) {
         return;
     }
-    await refresh(
-        hdid,
-        "dependents",
-        () => useDependentStore.getState().retrieveDependents(hdid, false),
-        () => useDependentStore.getState()
+    await refresh(hdid, "dependents", () =>
+        useDependentStore.getState().retrieveDependents(hdid, false)
     );
     const types = dependentTypes();
     // one at a time: someone with several dependents should not hit the rate limit
@@ -308,11 +381,8 @@ async function syncEverything(hdid: string): Promise<void> {
         retrievePerson(hdid, selfTypes(), organDonorData()),
         ...(commentsEnabled()
             ? [
-                  refresh(
-                      hdid,
-                      "comments",
-                      () => useCommentStore.getState().retrieveComments(hdid),
-                      () => useCommentStore.getState()
+                  refresh(hdid, "comments", () =>
+                      useCommentStore.getState().retrieveComments(hdid)
                   ),
               ]
             : []),
@@ -376,17 +446,16 @@ export const cachedDatasets = (hdid: string): CachedDataset[] => [
 const allKeys = (hdid: string) => cachedDatasets(hdid).map((d) => d.key);
 const dueKeys = (hdid: string) =>
     cachedDatasets(hdid)
-        .filter((d) => isDue(d.key, d.name))
+        .filter((d) => isDue(d.person, d.name))
         .map((d) => d.key);
 
-/** A dataset's fetch and how to tell it finished, for a refresh asked for by hand. */
+/** A dataset's fetch, for a refresh asked for by hand. */
 const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
     if (name === "comments") {
         return refresh(
             person,
             name,
             () => useCommentStore.getState().retrieveComments(person),
-            () => useCommentStore.getState(),
             true
         );
     }
@@ -396,7 +465,6 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
             name,
             () =>
                 useDependentStore.getState().retrieveDependents(person, false),
-            () => useDependentStore.getState(),
             true
         );
     }
@@ -416,19 +484,12 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
                               )
                             : patientDataFor(allowedTypes(dependentTypes()), [])
                     ),
-            () => usePatientDataStore.getState().states[person],
             true
         );
     }
     const dataset = Object.values(retrievers).find((r) => r.name === name);
     return dataset
-        ? refresh(
-              person,
-              name,
-              () => dataset.retrieve(person),
-              () => dataset.state(person),
-              true
-          )
+        ? refresh(person, name, () => dataset.retrieve(person), true)
         : Promise.resolve();
 };
 
@@ -505,49 +566,27 @@ export function pullDatasets(person: string, names: string[]): Promise<void> {
     ).then(() => undefined);
 }
 
-/** Where a data API's records and status are, by its name in the copy. */
-const datasetState = (
-    person: string,
-    name: string
-): { status?: LoadStatus } | undefined => {
-    if (name === "comments") {
-        return useCommentStore.getState();
-    }
-    if (name === "dependents") {
-        return useDependentStore.getState();
-    }
-    if (name === "patientData") {
-        return usePatientDataStore.getState().states[person];
-    }
-    return Object.values(retrievers)
-        .find((r) => r.name === name)
-        ?.state(person);
-};
-
 /**
  * Dependents pull to refresh: the list and the dependents' records it fetched again (`refreshDependentsAndRecords`),
- * then, with device security on, each one's time, or its failure, as the background sync records them.
+ * then, with device security on, each one's time, or its failure, as the background sync records them. Lab results PHSA
+ * is still refreshing are recorded when their answer comes, after the pull has ended.
  */
 export async function pullDependents(hdid: string): Promise<void> {
+    const session = sessionGeneration();
     let refreshed: { person: string; name: string }[] = [];
     try {
         refreshed = await refreshDependentsAndRecords(hdid);
     } finally {
         if (useAppLockStore.getState().enabled) {
-            const now = Date.now();
             // the list itself failed: nothing after it ran
             const results =
                 refreshed.length > 0
                     ? refreshed
                     : [{ person: hdid, name: "dependents" }];
             for (const { person, name } of results) {
-                const key = datasetKey(person, name);
-                allowDataset(key);
-                if (isComplete(datasetState(person, name))) {
-                    markDatasetRefreshed(key, now);
-                } else {
-                    markDatasetFailed(key, now);
-                }
+                allowDataset(datasetKey(person, name));
+                // a refresh in progress is recorded when its answer comes, without holding the pull's spinner for it
+                recordOutcome(person, name, session);
             }
         }
     }
@@ -642,6 +681,8 @@ export function startFirstRecordSync(): () => void {
         // a retry of something that failed is quiet: it isn't news, and it would otherwise flash on every launch
         if (due.some((key) => datasetFailedAt(key) === undefined)) {
             useConnectivityStore.setState({ syncPill: true });
+            // a run straight after another: the last one's timer would hide this pill early, and outlive `stop`
+            clearTimeout(pillTimer);
             pillTimer = setTimeout(
                 () => useConnectivityStore.setState({ syncPill: false }),
                 PILL_MS

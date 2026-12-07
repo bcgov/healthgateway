@@ -33,6 +33,7 @@ import {
     startFirstRecordSync,
 } from "@/stores/firstRecordSync";
 import { useImmunizationStore } from "@/stores/immunization.store";
+import { useLabResultStore } from "@/stores/labResult.store";
 import { buildSnapshot } from "@/stores/localSession";
 import {
     datasetFailedAt,
@@ -41,12 +42,15 @@ import {
     getCopyReadFor,
     resetSavedCopyState,
     retryCopyRead,
+    subscribeSavedTimes,
 } from "@/stores/savedCopyState";
 import { useUserStore } from "@/stores/user.store";
 import {
     configFixture,
     fakeAuth,
     immunizationResultFixture,
+    laboratoryOrdersFixture,
+    requestResult,
     resetStores,
     signInRegistered,
 } from "@/test/fixtures";
@@ -85,6 +89,26 @@ const withMobileCache = (cache: {
     });
 };
 const HOUR = 60 * 60 * 1000;
+/** Real timers: lets a store's short PHSA re-query run. */
+const waitFor = async (done: () => boolean) => {
+    for (let i = 0; i < 100 && !done(); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+};
+/** PHSA's "refresh in progress" answer, asking again after `retryin`. */
+const labsRefreshing = (retryin: number) =>
+    requestResult({ loaded: false, queued: false, retryin, orders: [] }, 2, {
+        errorCode: "x",
+        traceId: "t",
+        actionCode: ActionType.Refresh,
+    });
+const labsLoaded = () =>
+    requestResult({
+        loaded: true,
+        queued: false,
+        retryin: 0,
+        orders: laboratoryOrdersFixture(),
+    });
 const onlyDatasets = (...types: EntryType[]) =>
     jest
         .spyOn(ConfigUtil, "isDatasetEnabled")
@@ -115,6 +139,7 @@ describe("first record sync", () => {
 
     afterEach(() => {
         stop?.();
+        jest.useRealTimers();
         resetSavedCopyState();
         jest.restoreAllMocks();
         useConnectivityStore.setState({
@@ -337,6 +362,119 @@ describe("first record sync", () => {
         expect(immunizations).toHaveBeenCalledTimes(2);
     });
 
+    describe("while PHSA refreshes lab results", () => {
+        const QUIET_MAX_MS = 180000;
+        let labs: jest.SpiedFunction<
+            typeof services.laboratory.getLaboratoryOrders
+        >;
+
+        beforeEach(() => {
+            noDependentsOrComments();
+            onlyDatasets(EntryType.LabResult);
+            jest.spyOn(ConfigUtil, "isServiceEnabled").mockReturnValue(false);
+            labs = jest.spyOn(services.laboratory, "getLaboratoryOrders");
+        });
+
+        it("counts them when they arrive, not as a failed sync", async () => {
+            labs.mockResolvedValueOnce(
+                labsRefreshing(20)
+            ).mockResolvedValueOnce(labsLoaded());
+            await start();
+            await flush();
+            expect(connectivity().syncing).toBe(true);
+            expect(datasetFailedAt(key("labResult"))).toBeUndefined();
+            await waitFor(() => !connectivity().syncing);
+            expect(labs).toHaveBeenCalledTimes(2);
+            expect(datasetRefreshedAt(key("labResult"))).toBeDefined();
+            expect(datasetFailedAt(key("labResult"))).toBeUndefined();
+        });
+
+        it("past the longest wait, records nothing yet, then their time when they arrive", async () => {
+            jest.useFakeTimers();
+            labs.mockResolvedValueOnce(labsRefreshing(100000))
+                .mockResolvedValueOnce(labsRefreshing(100000))
+                .mockResolvedValueOnce(labsLoaded());
+            const hdid = useUserStore.getState().user.hdid;
+            let pulled = false;
+            void pullDatasets(hdid, ["labResult"]).then(() => (pulled = true));
+            await jest.advanceTimersByTimeAsync(QUIET_MAX_MS);
+            expect(pulled).toBe(true);
+            expect(labs).toHaveBeenCalledTimes(2);
+            expect(datasetFailedAt(key("labResult"))).toBeUndefined();
+            expect(datasetRefreshedAt(key("labResult"))).toBeUndefined();
+            await jest.advanceTimersByTimeAsync(20000);
+            expect(labs).toHaveBeenCalledTimes(3);
+            expect(datasetRefreshedAt(key("labResult"))).toBeDefined();
+            expect(datasetFailedAt(key("labResult"))).toBeUndefined();
+        });
+
+        it("two pulls past the longest wait record its outcome once, when it comes", async () => {
+            jest.useFakeTimers();
+            labs.mockResolvedValueOnce(labsRefreshing(100000))
+                .mockResolvedValueOnce(labsRefreshing(100000))
+                .mockResolvedValueOnce(labsLoaded());
+            const hdid = useUserStore.getState().user.hdid;
+            void pullDatasets(hdid, ["labResult"]);
+            void pullDatasets(hdid, ["labResult"]);
+            await jest.advanceTimersByTimeAsync(QUIET_MAX_MS);
+            expect(datasetRefreshedAt(key("labResult"))).toBeUndefined();
+            let recorded = 0;
+            const unsubscribe = subscribeSavedTimes(() => (recorded += 1));
+            await jest.advanceTimersByTimeAsync(20000);
+            unsubscribe();
+            // the second pull joined the first one's fetch
+            expect(labs).toHaveBeenCalledTimes(3);
+            expect(datasetRefreshedAt(key("labResult"))).toBeDefined();
+            expect(recorded).toBe(1);
+        });
+
+        it("records the failure when PHSA's refresh ends in an error", async () => {
+            labs.mockResolvedValueOnce(
+                labsRefreshing(20)
+            ).mockResolvedValueOnce(
+                requestResult(
+                    { loaded: false, queued: false, retryin: 0, orders: [] },
+                    0,
+                    { errorCode: "E", traceId: "t", resultMessage: "bad" }
+                )
+            );
+            await pullDatasets(useUserStore.getState().user.hdid, [
+                "labResult",
+            ]);
+            expect(labs).toHaveBeenCalledTimes(2);
+            expect(datasetFailedAt(key("labResult"))).toBeDefined();
+            expect(datasetRefreshedAt(key("labResult"))).toBeUndefined();
+        });
+
+        it("isn't due while the store is still asking: a check doesn't start it over", async () => {
+            labs.mockResolvedValue(labsRefreshing(60000));
+            const hdid = useUserStore.getState().user.hdid;
+            await useLabResultStore.getState().retrieveLabResults(hdid);
+            await start();
+            await flush();
+            expect(labs).toHaveBeenCalledTimes(1);
+            expect(connectivity().syncing).toBe(false);
+        });
+
+        it("logging out during a re-query records nothing, and nothing asks again", async () => {
+            labs.mockResolvedValueOnce(
+                labsRefreshing(20)
+            ).mockResolvedValueOnce(labsLoaded());
+            const labKey = key("labResult");
+            const pulled = pullDatasets(useUserStore.getState().user.hdid, [
+                "labResult",
+            ]);
+            await flush();
+            expect(labs).toHaveBeenCalledTimes(1);
+            useAuthStore.getState().clearStorage();
+            await pulled;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(labs).toHaveBeenCalledTimes(1);
+            expect(datasetFailedAt(labKey)).toBeUndefined();
+            expect(datasetRefreshedAt(labKey)).toBeUndefined();
+        });
+    });
+
     describe("when it checks what is due", () => {
         let appStateListeners: ((state: AppStateStatus) => void)[];
 
@@ -386,6 +524,21 @@ describe("first record sync", () => {
             appStateListeners.forEach((listener) => listener("active"));
             await flush();
             expect(immunizations).toHaveBeenCalledTimes(2);
+        });
+
+        it("a run straight after another keeps its own pill for its whole time", async () => {
+            await start();
+            await flush();
+            const now = Date.now();
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            jest.spyOn(Date, "now").mockReturnValue(now + 6 * HOUR);
+            appStateListeners.forEach((listener) => listener("background"));
+            appStateListeners.forEach((listener) => listener("active"));
+            await flush();
+            expect(immunizations).toHaveBeenCalledTimes(2);
+            // past the first run's pill, not the second's
+            await new Promise((resolve) => setTimeout(resolve, 700));
+            expect(connectivity().syncPill).toBe(true);
         });
     });
 
@@ -602,6 +755,43 @@ describe("first record sync", () => {
             expect(
                 datasetRefreshedAt(datasetKey(hdid, "dependents"))
             ).toBeDefined();
+        });
+
+        it("records a dependent's lab results when PHSA finishes refreshing them, without holding the pull", async () => {
+            const hdid = useUserStore.getState().user.hdid;
+            jest.spyOn(
+                useDependentStore.getState(),
+                "retrieveDependents"
+            ).mockImplementation(async () => {
+                useDependentStore.setState({
+                    status: LoadStatus.LOADED,
+                    dependents: [{ ownerId: "D1" }] as never,
+                });
+            });
+            useLabResultStore.setState({
+                states: {
+                    D1: {
+                        data: [],
+                        status: LoadStatus.LOADED,
+                        statusMessage: "",
+                        error: undefined,
+                        queued: false,
+                    },
+                },
+            });
+            jest.spyOn(services.laboratory, "getLaboratoryOrders")
+                .mockResolvedValueOnce(labsRefreshing(20))
+                .mockResolvedValueOnce(labsLoaded());
+            await pullDependents(hdid);
+            const labKey = datasetKey("D1", "labResult");
+            expect(
+                datasetRefreshedAt(datasetKey(hdid, "dependents"))
+            ).toBeDefined();
+            expect(datasetRefreshedAt(labKey)).toBeUndefined();
+            expect(datasetFailedAt(labKey)).toBeUndefined();
+            await waitFor(() => datasetRefreshedAt(labKey) !== undefined);
+            expect(datasetRefreshedAt(labKey)).toBeDefined();
+            expect(datasetFailedAt(labKey)).toBeUndefined();
         });
 
         it("records the dependents list as failed when it could not be fetched", async () => {
