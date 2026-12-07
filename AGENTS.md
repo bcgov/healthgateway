@@ -144,10 +144,14 @@ Key points:
 - Some analyzers are disabled in tests; do not rely on that in production code.
 
 ## Agent Notes
-- **Hard rule: never commit or push on behalf of the user.** Do not run `git commit`,
-  `git push`, or anything that creates commits or updates a remote (including amending,
-  merging, rebasing, tagging, or opening PRs). Leave changes in the working tree for the
-  user to review, commit, and push themselves.
+- **Follow the delivery workflow in `develop.md`.** Find out which stage the developer is in
+  (planning, implementing, validating, or the pull request review), work only within that stage,
+  and stop at each gate for an explicit go-ahead.
+- **Hard rule: commit, push, reply on or resolve review threads only when the user
+  explicitly asks, each time.** By default leave changes in the working tree for the user
+  to review, commit, and push themselves. A request covers only what it names and only that
+  request. Never approve or merge a pull request, and never resolve a review thread the user
+  disputes (see `develop.md`).
 - Many apps are independent; target the closest `.sln` or `.csproj` for faster builds.
 - Prefer narrow test execution (`--filter`) to keep CI cycles fast.
 - Keep changes localized and follow existing conventions in each app.
