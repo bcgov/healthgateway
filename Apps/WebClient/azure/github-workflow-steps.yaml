@@ -1,0 +1,189 @@
+# Steps for ios.yaml and android.yaml: start a mobile GitHub Action (.github/workflows/ios.yml or android.yml) in
+# bcgov/healthgateway for the WebClient run picked under Resources, and follow it to the end, so the pipeline run passes
+# or fails with it. The workflow gets the run's version and commit, the upload boxes, and this run's ID (ado_run, in its
+# run name). The pipeline must define the "webclient" pipeline resource and GITHUB_DISPATCH_TOKEN (variable group
+# "Mobile-GitHub").
+#
+# A store upload tags this run <StoreTag>-<version>; with the store upload on, a version already tagged in an earlier run
+# of the same pipeline fails before the build starts.
+parameters:
+  # iOS or Android: the workflow's name, and the start of its run name ("<Platform> <version> (ADO <id>)")
+  - name: Platform
+    type: string
+  # The workflow file in .github/workflows
+  - name: Workflow
+    type: string
+  # The branch whose copy of the workflow runs; the code built is always the WebClient run's commit
+  - name: WorkflowBranch
+    type: string
+    default: dev
+  - name: UploadToBrowserStack
+    type: boolean
+  # The store upload: whether it is on, the workflow input that turns it on (upload_testflight, upload_googleplay), the
+  # store's name in messages, and the tag that records it (testflight, googleplay)
+  - name: StoreUpload
+    type: boolean
+  - name: StoreInput
+    type: string
+  - name: StoreName
+    type: string
+  - name: StoreTag
+    type: string
+  - name: Repository
+    type: string
+    default: bcgov/healthgateway
+
+steps:
+  - checkout: none
+
+  # The store rejects a build number it has seen, but only at the end of a full build. This catches a second upload of
+  # the same WebClient run from this pipeline; a run started by hand in GitHub isn't recorded here.
+  - ${{ if parameters.StoreUpload }}:
+      - bash: |
+          set -euo pipefail
+          tag="${{ parameters.StoreTag }}-$(resources.pipeline.webclient.runName)"
+          url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds?definitions=$(System.DefinitionId)&tagFilters=$tag&api-version=7.1"
+          count=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq '.count')
+          if [ "$count" != "0" ]; then
+            echo "##vso[task.logissue type=error]Build $(resources.pipeline.webclient.runName) was already uploaded to ${{ parameters.StoreName }} ($tag). Queue a new WebClient build first, or run without the upload."
+            exit 1
+          fi
+          echo "Build $(resources.pipeline.webclient.runName) has not been uploaded from this pipeline yet"
+        displayName: Check the build number is new to ${{ parameters.StoreName }}
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+  # return_run_details makes GitHub answer with the new run's ID. If it ever answers 204 without one, the run is found by
+  # its name (the workflow's run-name), "<Platform> <version> (ADO <this run's ID>)", among this branch's runs started
+  # since the request. The ID keeps two runs of the same WebClient version apart; if more than one run still matches,
+  # this fails rather than follow (and later cancel or tag after) another pipeline run's build.
+  - bash: |
+      set -euo pipefail
+      if [ -z "$GH_TOKEN" ] || [[ "$GH_TOKEN" == \$\(* ]]; then
+        echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is not set (variable group Mobile-GitHub)"
+        exit 1
+      fi
+      api="https://api.github.com/repos/$REPOSITORY/actions"
+      headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+      body=$(jq -n \
+        --arg branch "$WORKFLOW_BRANCH" \
+        --arg version "$VERSION" \
+        --arg commit "$COMMIT" \
+        --arg browserstack "$UPLOAD_BROWSERSTACK" \
+        --arg storeInput "$STORE_INPUT" \
+        --arg store "$STORE_UPLOAD" \
+        --arg ado "$ADO_RUN" \
+        '{ref: $branch, return_run_details: true,
+          inputs: ({version: $version, ref: $commit, upload_browserstack: $browserstack, ado_run: $ado}
+            + {($storeInput): $store})}')
+      echo "Starting $WORKFLOW from $WORKFLOW_BRANCH: $body"
+      since=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
+      response="$(Agent.TempDirectory)/dispatch.json"
+      status=$(curl -sS -o "$response" -w '%{http_code}' -X POST "${headers[@]}" \
+        "$api/workflows/$WORKFLOW/dispatches" -d "$body")
+      if [ "$status" != 200 ] && [ "$status" != 204 ]; then
+        echo "##vso[task.logissue type=error]GitHub refused to start $WORKFLOW (HTTP $status): $(jq -r '.message // empty' "$response" 2> /dev/null || cat "$response")"
+        if [ "$status" = 401 ]; then
+          echo "##vso[task.logissue type=error]GITHUB_DISPATCH_TOKEN is wrong or has expired: regenerate it and update Mobile-GitHub"
+        fi
+        exit 1
+      fi
+
+      title="$PLATFORM $VERSION (ADO $ADO_RUN)"
+      id=$(jq -r '.workflow_run_id // empty' "$response" 2> /dev/null || true)
+      for attempt in 1 2 3 4 5 6; do
+        [ -n "$id" ] && break
+        sleep 10
+        ids=$(curl -fsS "${headers[@]}" \
+          "$api/workflows/$WORKFLOW/runs?event=workflow_dispatch&branch=$WORKFLOW_BRANCH&created=%3E%3D$since&per_page=50" |
+          jq -r --arg title "$title" '.workflow_runs[] | select(.display_title == $title) | .id' || true)
+        if [ "$(echo "$ids" | grep -c .)" -gt 1 ]; then
+          echo "##vso[task.logissue type=error]More than one GitHub run is named '$title'. Follow it under Actions > $PLATFORM."
+          exit 1
+        fi
+        id="$ids"
+      done
+      if [ -z "$id" ]; then
+        echo "##vso[task.logissue type=error]GitHub started $WORKFLOW but its run wasn't found. Look under Actions > $PLATFORM."
+        exit 1
+      fi
+      url="https://github.com/$REPOSITORY/actions/runs/$id"
+      echo "GitHub run: $url"
+      echo "##vso[task.setvariable variable=GitHubRunId]$id"
+      printf '[%s %s in GitHub Actions](%s)\n' "$PLATFORM" "$VERSION" "$url" > "$(Agent.TempDirectory)/github-run.md"
+      echo "##vso[task.uploadsummary]$(Agent.TempDirectory)/github-run.md"
+    displayName: Start the ${{ parameters.Platform }} GitHub Action
+    env:
+      GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+      REPOSITORY: ${{ parameters.Repository }}
+      WORKFLOW: ${{ parameters.Workflow }}
+      WORKFLOW_BRANCH: ${{ parameters.WorkflowBranch }}
+      PLATFORM: ${{ parameters.Platform }}
+      VERSION: $(resources.pipeline.webclient.runName)
+      COMMIT: $(resources.pipeline.webclient.sourceCommit)
+      UPLOAD_BROWSERSTACK: ${{ lower(parameters.UploadToBrowserStack) }}
+      STORE_INPUT: ${{ parameters.StoreInput }}
+      STORE_UPLOAD: ${{ lower(parameters.StoreUpload) }}
+      ADO_RUN: $(Build.BuildId)
+
+  # Logs each step as the GitHub run reaches it, and ends with the run's result. On failure, the end of the failed step's
+  # log is printed here as well.
+  - bash: |
+      set -euo pipefail
+      api="https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID"
+      headers=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+      last=""
+      while true; do
+        # a passing network or API error isn't the run's result: try again next time
+        if ! run=$(curl -fsS "${headers[@]}" "$api"); then
+          sleep 30
+          continue
+        fi
+        status=$(echo "$run" | jq -r '.status')
+        current="$status"
+        if [ "$status" = in_progress ]; then
+          step=$(curl -fsS "${headers[@]}" "$api/jobs" 2> /dev/null |
+            jq -r '[.jobs[].steps[]? | select(.status == "in_progress")] | first | .name // empty' || true)
+          [ -n "$step" ] && current="in progress: $step"
+        fi
+        if [ "$current" != "$last" ]; then
+          echo "$(date -u +%H:%M:%S) $current"
+          last="$current"
+        fi
+        [ "$status" = completed ] && break
+        sleep 30
+      done
+
+      conclusion=$(echo "$run" | jq -r '.conclusion')
+      echo "GitHub run $(echo "$run" | jq -r '.html_url') finished: $conclusion"
+      if [ "$conclusion" != success ]; then
+        curl -fsS "${headers[@]}" "$api/jobs" |
+          jq -r '.jobs[] | .steps[]? | select(.conclusion == "failure") | "##vso[task.logissue type=error]Failed in GitHub: \(.name)"' || true
+        echo "End of the failed step's log:"
+        gh run view "$RUN_ID" -R "$REPOSITORY" --log-failed 2> /dev/null | tail -n 80 || echo "(log not available; open the GitHub run)"
+        exit 1
+      fi
+    displayName: Wait for the GitHub run
+    env:
+      GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+      REPOSITORY: ${{ parameters.Repository }}
+      RUN_ID: $(GitHubRunId)
+
+  # read by "Check the build number is new to <store>" in later runs
+  - ${{ if parameters.StoreUpload }}:
+      - bash: echo "##vso[build.addbuildtag]${{ parameters.StoreTag }}-$(resources.pipeline.webclient.runName)"
+        displayName: Record the ${{ parameters.StoreName }} upload
+
+  # A cancelled pipeline run would otherwise leave the GitHub run going, and holding its runner.
+  - bash: |
+      if [ -n "$RUN_ID" ] && [[ "$RUN_ID" != \$\(* ]]; then
+        curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID/cancel" > /dev/null || true
+        echo "Cancelled GitHub run $RUN_ID"
+      fi
+    displayName: Cancel the GitHub run
+    condition: canceled()
+    env:
+      GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
+      REPOSITORY: ${{ parameters.Repository }}
+      RUN_ID: $(GitHubRunId)
