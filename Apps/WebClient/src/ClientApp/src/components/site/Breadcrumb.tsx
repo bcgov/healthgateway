@@ -3,6 +3,7 @@ import { Platform, Pressable, View } from "react-native";
 
 import { AppText } from "@/components/common";
 import { webClassRef } from "@/components/common/webClass";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import {
     Action,
@@ -22,7 +23,7 @@ import {
 import { cn } from "@/utils/cn";
 
 const home: BreadcrumbItem = {
-    text: "Home",
+    text: PageTitles.Home,
     to: Path.Home,
     testId: "breadcrumb-home",
 };

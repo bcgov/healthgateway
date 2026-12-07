@@ -25,6 +25,7 @@ import {
 } from "@/constants/entryType";
 import { ErrorSourceType, ErrorType } from "@/constants/errorType";
 import { ExternalUrl } from "@/constants/externalUrls";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import {
     Action,
@@ -413,7 +414,7 @@ export function HomeView() {
             {Platform.OS === "web" ? <AppTourDialog /> : null}
             <HomeBanners />
             <PageTitle
-                title="Home"
+                title={PageTitles.Home}
                 append={
                     <HgButton
                         testID="add-quick-link-button"

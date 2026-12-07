@@ -136,7 +136,6 @@ describe("UpdateRequiredLanding", () => {
             screen.getByText("Access your health information online")
         ).toBeTruthy();
         expect(screen.getByTestId("overAppScreen")).toBeTruthy();
-        expect(screen.getByTestId("headerLogo")).toBeTruthy();
         expect(screen.queryByTestId("btnLogin")).toBeNull();
         updateStores(() =>
             useConfigStore.setState({ config: undefined, status: "idle" })

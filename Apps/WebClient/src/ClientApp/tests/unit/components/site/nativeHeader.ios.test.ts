@@ -219,26 +219,13 @@ describe("native navigation bar (iOS)", () => {
                 expect(rightItems(result.current.menu)).toHaveLength(1);
             });
 
-            it("the logo is not a link: the app's pages are behind the screen", async () => {
-                const { result } = await renderHook(() =>
-                    useNativeHeaderItems({ overApp: true })
-                );
-                const [logo] = result.current.logo.unstable_headerLeftItems?.(
-                    {}
-                ) ?? [undefined];
-                await render((logo as NativeStackHeaderItemCustom).element);
-                expect(
-                    screen.getByTestId("headerLogo").props
-                ).not.toHaveProperty("accessibilityRole", "link");
-            });
-
-            it("stack options: the logo, no title, no back, the menu", async () => {
+            it("shows only the settings menu on the bar, with no title or back button", async () => {
                 const { result } = await renderHook(() =>
                     useNativeStackOptions({ overApp: true })
                 );
                 const o = result.current({ route: { name: "overApp" } });
                 expect(o.headerShown).toBe(true);
-                expect(o.unstable_headerLeftItems).toBeDefined();
+                expect(o.unstable_headerLeftItems).toBeUndefined();
                 expect(o.headerBackVisible).toBe(false);
                 expect(o.title).toBe("");
                 expect(rightItems(o)).toHaveLength(1);
@@ -255,16 +242,6 @@ describe("native navigation bar (iOS)", () => {
             await rerender();
             expect(result.current.back).toBe(first);
         });
-
-        it("the logo sits on the bar without the shared glass background", async () => {
-            const { result } = await renderHook(() => useNativeHeaderItems());
-            expect(result.current.logo.unstable_headerLeftItems?.({})).toEqual([
-                expect.objectContaining({
-                    type: "custom",
-                    hidesSharedBackground: true,
-                }),
-            ]);
-        });
     });
 
     describe("stack options", () => {
@@ -278,36 +255,64 @@ describe("native navigation bar (iOS)", () => {
             return result.current({ route: { name } });
         };
 
-        it("a stack's first page: the logo, no title, no back, the menu", async () => {
-            const o = await options("home", { roots: ["home"] });
+        it("shows a stack's first page with its title and the menu but no back button", async () => {
+            const o = await options("home", {
+                roots: ["home"],
+                titles: { home: "Home" },
+            });
             expect(o.headerShown).toBe(true);
-            expect(o.unstable_headerLeftItems).toBeDefined();
+            expect(o.unstable_headerLeftItems).toBeUndefined();
             expect(o.headerBackVisible).toBe(false);
-            expect(o.title).toBe("");
+            expect(o.title).toBe("Home");
             expect(rightItems(o)).not.toHaveLength(0);
         });
 
-        it("a page above it: back to the first page, its own title, the menu", async () => {
+        it("shows no back button on a stack's first page, even when an outer stack has a page beneath it", async () => {
+            const root: StackNavigation = {
+                getState: () => ({
+                    type: "stack",
+                    index: 1,
+                    routes: [
+                        { key: "pages", name: "(pages)" },
+                        { key: "tabs", name: "(tabs)" },
+                    ],
+                }),
+                getParent: () => undefined,
+                goBack: () => undefined,
+            };
+            const route = { key: "h", name: "home" };
+            const navigation: StackNavigation = {
+                getState: () => ({ type: "stack", index: 0, routes: [route] }),
+                getParent: () => root,
+                goBack: () => undefined,
+            };
+            const { result } = await renderHook(() =>
+                useNativeStackOptions({ roots: ["home"] })
+            );
+            const o = result.current({ route, navigation });
+            expect(o.unstable_headerLeftItems).toBeUndefined();
+            expect(o.headerBackVisible).toBe(false);
+        });
+
+        it("shows a pushed page with its title, the menu and the stack's own back button", async () => {
             const o = await options("profile", {
                 roots: ["home"],
                 titles: { profile: "Profile" },
-                backTitle: "Home",
             });
             expect(o.unstable_headerLeftItems).toBeUndefined();
             expect(o.title).toBe("Profile");
-            expect(o.headerBackTitle).toBe("Home");
             expect(rightItems(o)).not.toHaveLength(0);
         });
 
-        it("names the back button for the page beneath when it has a title", async () => {
+        it("names the back button for the page beneath", async () => {
             const { result } = await renderHook(() =>
                 useNativeStackOptions({
                     roots: ["home"],
                     titles: {
+                        home: "Home",
                         security: "Security",
                         termsOfService: "Terms of Service",
                     },
-                    backTitle: "Home",
                 })
             );
             const routes = [
@@ -395,9 +400,13 @@ describe("native navigation bar (iOS)", () => {
             expect(o.title).toBe("");
         });
 
-        it("without roots every page is a first page (the pages outside the tabs)", async () => {
-            const o = await options("registration", {});
-            expect(o.unstable_headerLeftItems).toBeDefined();
+        it("shows no back button on any page of a stack without roots (the pages outside the tabs)", async () => {
+            const o = await options("registration", {
+                titles: { registration: "Registration" },
+            });
+            expect(o.unstable_headerLeftItems).toBeUndefined();
+            expect(o.headerBackVisible).toBe(false);
+            expect(o.title).toBe("Registration");
         });
 
         it("a hidden route has no bar", async () => {

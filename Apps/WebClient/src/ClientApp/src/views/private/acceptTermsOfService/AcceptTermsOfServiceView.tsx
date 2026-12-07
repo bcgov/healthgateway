@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { HgButton, HgCheckbox, PageTitle } from "@/components/common";
 import { Loading } from "@/components/site/Loading";
 import { ErrorSourceType, ErrorType } from "@/constants/errorType";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { isSessionEnded, ResultError } from "@/models/errors";
 import { services } from "@/services/container";
@@ -83,7 +84,7 @@ export function AcceptTermsOfServiceView() {
             <Loading isLoading={isLoading} />
             <PageTitle
                 testID="tos-page-title"
-                title="Update to our Terms of Service"
+                title={PageTitles.AcceptTermsOfService}
             />
             {!isLoading && termsOfService !== "" ? (
                 <>

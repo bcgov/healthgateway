@@ -1,4 +1,4 @@
-# Profile from the account menu. Profile has no logo or account menu (Back is the way out): end-signed-in goes Home by
+# Profile from the account menu. Profile has no account menu (Back is the way out): end-signed-in goes Home by
 # the app's own link.
 appId: hg.local
 tags:

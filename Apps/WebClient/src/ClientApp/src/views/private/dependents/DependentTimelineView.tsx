@@ -6,6 +6,10 @@ import { Icon, PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { Loading } from "@/components/site/Loading";
 import { entryTypes as allEntryTypes } from "@/constants/entryType";
+import {
+    dependentHealthRecordsTitle,
+    PageTitles,
+} from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { useThemeColors } from "@/hooks/useTheme";
 import { formatDependentName } from "@/models/dependent";
@@ -57,7 +61,7 @@ export function DependentTimelineView({ id }: { id: string }) {
                     <Breadcrumb
                         items={[
                             {
-                                text: "Dependents",
+                                text: PageTitles.Dependents,
                                 to: Path.Dependents,
                                 active: false,
                                 testId: "breadcrumb-dependents",
@@ -71,27 +75,25 @@ export function DependentTimelineView({ id }: { id: string }) {
                     />
                     <PageTitle
                         testID="page-title"
-                        title={`Health Records for ${formattedName}`}
+                        title={dependentHealthRecordsTitle(formattedName)}
+                        // Native: the navigation bar has its own back button
                         prepend={
-                            <Pressable
-                                testID="backBtn"
-                                accessibilityRole="button"
-                                accessibilityLabel="Back"
-                                hitSlop={8}
-                                onPress={() =>
-                                    // native: back down the stack, not another list on top of it
-                                    Platform.OS === "web"
-                                        ? router.push(Path.Dependents)
-                                        : router.dismissTo(Path.Dependents)
-                                }
-                                className="p-2"
-                            >
-                                <Icon
-                                    name="arrow-left"
-                                    size={18}
-                                    color={colors["bc-grey"]}
-                                />
-                            </Pressable>
+                            Platform.OS === "web" ? (
+                                <Pressable
+                                    testID="backBtn"
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Back"
+                                    hitSlop={8}
+                                    onPress={() => router.push(Path.Dependents)}
+                                    className="p-2"
+                                >
+                                    <Icon
+                                        name="arrow-left"
+                                        size={18}
+                                        color={colors["bc-grey"]}
+                                    />
+                                </Pressable>
+                            ) : undefined
                         }
                     />
                     <Timeline hdid={id} entryTypes={entryTypes} />

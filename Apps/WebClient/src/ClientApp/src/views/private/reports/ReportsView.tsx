@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { OfflineNotice } from "@/components/site/OfflineNotice";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import {
     selectIsLive,
@@ -21,14 +22,14 @@ export function ReportsView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Download",
+                        text: PageTitles.Download,
                         to: Path.Reports,
                         active: true,
                         testId: "breadcrumb-download-records",
                     },
                 ]}
             />
-            <PageTitle title="Download" />
+            <PageTitle title={PageTitles.Download} />
             {isLive ? (
                 <ReportsComponent hdid={hdid} />
             ) : (

@@ -14,22 +14,16 @@ export function PageTitle({
     append,
     prepend,
     testID,
-    inNavigationBar = false,
 }: {
     title: string;
     append?: React.ReactNode;
     /** #prepend slot (the dependent timeline's back button) */
     prepend?: React.ReactNode;
     testID?: string;
-    /**
-     * Native: the navigation bar already shows this title (a page pushed on a stack with its title), so the page leaves
-     * it out rather than say it twice. Web keeps it.
-     */
-    inNavigationBar?: boolean;
 }) {
     const { isMobile } = useBreakpoint();
     usePageTitle(title);
-    if (inNavigationBar && Platform.OS !== "web") {
+    if (Platform.OS !== "web" && !prepend && !append) {
         return null;
     }
     return (
@@ -39,15 +33,20 @@ export function PageTitle({
             className="mb-4 flex-row items-center"
         >
             {prepend ? <View className="mr-2">{prepend}</View> : null}
-            <AppText
-                nativeID="subject"
-                variant="h1"
-                accessibilityRole="header"
-                aria-level={1}
-                className={`flex-1 ${isMobile ? "text-headline-small" : "text-headline-large"}`}
-            >
-                {title}
-            </AppText>
+            {Platform.OS !== "web" ? (
+                // keeps the append control on the right, where the title pushed it
+                <View className="flex-1" />
+            ) : (
+                <AppText
+                    nativeID="subject"
+                    variant="h1"
+                    accessibilityRole="header"
+                    aria-level={1}
+                    className={`flex-1 ${isMobile ? "text-headline-small" : "text-headline-large"}`}
+                >
+                    {title}
+                </AppText>
+            )}
             {append ? <View className="ml-2">{append}</View> : null}
         </View>
     );

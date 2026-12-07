@@ -58,7 +58,7 @@ describe("OnboardingView", () => {
             ["tutorial", onboardingScreens],
             ["security step", []],
         ])(
-            "has the app's navigation bar on the %s: the logo and the gear",
+            "shows only the settings menu in the navigation bar on the %s",
             async (_name, screens) => {
                 useOnboardingStore.setState({
                     screens,

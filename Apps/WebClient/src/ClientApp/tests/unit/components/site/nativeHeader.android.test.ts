@@ -42,7 +42,6 @@ import {
     queryComposeByTestId,
     render,
     renderHook,
-    screen,
     type UiElement,
 } from "@/test/ui";
 
@@ -294,38 +293,18 @@ describe("native navigation bar (Android)", () => {
                 expect(buttonIds()).toEqual(["settingsMenuBtn"]);
             });
 
-            it("the logo is not a link: the app's pages are behind the screen", async () => {
-                const { result } = await renderHook(() =>
-                    useNativeHeaderItems({ overApp: true })
-                );
-                await renderSlot(result.current.logo.headerLeft);
-                expect(
-                    screen.getByTestId("headerLogo").props
-                ).not.toHaveProperty("accessibilityRole", "link");
-            });
-
-            it("stack options: the logo, no title, no back, the menu", async () => {
+            it("shows only the settings menu on the bar, with no title or back button", async () => {
                 const { result } = await renderHook(() =>
                     useNativeStackOptions({ overApp: true })
                 );
                 const o = result.current({ route: { name: "overApp" } });
                 expect(o.headerShown).toBe(true);
                 expect(o.headerBackVisible).toBe(false);
+                expect(o.headerLeft).toBeUndefined();
                 expect(o.title).toBe("");
-                await renderSlot(o.headerLeft);
-                expect(screen.getByTestId("headerLogo")).toBeTruthy();
                 await renderSlot(o.headerRight);
                 expect(buttonIds()).toEqual(["settingsMenuBtn"]);
             });
-        });
-
-        it("the logo links home on the app's own bars", async () => {
-            const { result } = await renderHook(() => useNativeHeaderItems());
-            await renderSlot(result.current.logo.headerLeft);
-            expect(screen.getByTestId("headerLogo").props).toHaveProperty(
-                "accessibilityRole",
-                "link"
-            );
         });
 
         it("the drawn back button's options builder is the same function on every render", async () => {
@@ -377,23 +356,38 @@ describe("native navigation bar (Android)", () => {
             return result.current({ route: { name } });
         };
 
-        it("a stack's first page: the logo, no title, no back, the menu", async () => {
-            const o = await options("home", { roots: ["home"] });
+        it("shows a stack's first page with its title and the menu but no back button", async () => {
+            const o = await options("home", {
+                roots: ["home"],
+                titles: { home: "Home" },
+            });
             expect(o.headerShown).toBe(true);
             expect(o.headerBackVisible).toBe(false);
-            expect(o.title).toBe("");
-            await renderSlot(o.headerLeft);
-            expect(screen.getByTestId("headerLogo")).toBeTruthy();
+            expect(o.headerLeft).toBeUndefined();
+            expect(o.title).toBe("Home");
             await renderSlot(o.headerRight);
             expect(buttonIds()).toEqual(["settingsMenuBtn"]);
         });
 
-        it("a page above it: back to the first page, its own title, the menu", async () => {
-            const o = await options("profile", {
-                roots: ["home"],
-                titles: { profile: "Profile" },
-                backTitle: "Home",
-            });
+        it("shows a pushed page with its title, the menu and a back button named for the page beneath", async () => {
+            const home = { key: "h", name: "home" };
+            const profile = { key: "p", name: "profile" };
+            const navigation: StackNavigation = {
+                getState: () => ({
+                    type: "stack",
+                    index: 1,
+                    routes: [home, profile],
+                }),
+                getParent: () => undefined,
+                goBack: () => undefined,
+            };
+            const { result } = await renderHook(() =>
+                useNativeStackOptions({
+                    roots: ["home"],
+                    titles: { home: "Home", profile: "Profile" },
+                })
+            );
+            const o = result.current({ route: profile, navigation });
             expect(o.headerLeft).toBeUndefined();
             expect(o.title).toBe("Profile");
             expect(o.headerBackTitle).toBe("Home");

@@ -14,11 +14,13 @@ import { DEFAULT_BACK_TITLE, type OuterBack } from "@/navigation/stackBack";
 import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
 
-import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
 import { icons, NativeMenuItems } from "./NativeMenuItems";
 import { useHeaderMenu, useSettingsMenu } from "./useHeaderMenu";
 
 const arrowBack = require("@/assets/icons/android/arrow_back.xml") as number;
+
+// puts the arrow and title where the platform's own back arrow puts them (16dp and 72dp in)
+const outerBackPosition = { marginStart: -12, marginEnd: 20 };
 
 /**
  * The back arrow the bar draws for `outerBack` (the platform draws none: the page is first in its own stack), in the
@@ -28,7 +30,7 @@ function OuterBackButton({ label, goBack }: OuterBack) {
     const colors = useThemeColors();
     const scheme = useColorScheme();
     return (
-        <Host matchContents colorScheme={scheme}>
+        <Host matchContents colorScheme={scheme} style={outerBackPosition}>
             <IconButton onClick={goBack} modifiers={[testID("headerBackBtn")]}>
                 <Icon
                     source={arrowBack}
@@ -140,23 +142,18 @@ function outerBackOptions(target: OuterBack): NativeStackNavigationOptions {
 }
 
 /**
- * Android: the logo in the top app bar's navigation slot, the drawn back arrow, and the actions above (Compose, from
- * `@expo/ui`). `overApp`: the bar of a screen that covers the app (`OverAppScreen`): the logo is not a link, and the
- * settings menu leaves out the app's own pages, which are behind the screen; no bell or Refresh. iOS:
- * `nativeHeaderItems.ios.tsx`.
+ * Android: the drawn back arrow, and the actions above (Compose, from `@expo/ui`). `overApp`: the bar of a screen that
+ * covers the app (`OverAppScreen`): the settings menu leaves out the app's own pages, which are behind the screen; no
+ * bell or Refresh. iOS: `nativeHeaderItems.ios.tsx`.
  */
 export function useNativeHeaderItems({
     overApp = false,
 }: { overApp?: boolean } = {}): {
-    logo: NativeStackNavigationOptions;
     menu: NativeStackNavigationOptions;
     back: (target: OuterBack) => NativeStackNavigationOptions;
 } {
     return {
         back: outerBackOptions,
-        logo: {
-            headerLeft: () => (overApp ? <StaticHeaderLogo /> : <HeaderLogo />),
-        },
         menu: { headerRight: () => <NativeHeaderMenu overApp={overApp} /> },
     };
 }

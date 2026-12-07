@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { HgAlert, PageTitle, Skeleton } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { Loading } from "@/components/site/Loading";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import {
     Loader,
@@ -31,7 +32,7 @@ export function ProfileView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Profile",
+                        text: PageTitles.Profile,
                         to: Path.Profile,
                         active: true,
                         testId: "breadcrumb-profile",
@@ -50,7 +51,7 @@ export function ProfileView() {
                     text="Please check your email for an email verification link. If you didn't receive one, please check your junk mail."
                 />
             ) : null}
-            <PageTitle title="Profile" inNavigationBar />
+            <PageTitle title={PageTitles.Profile} />
             {isLoading ? <Skeleton testID="profile-skeleton" /> : null}
             {/* v-show: hidden, not unmounted, so edits in progress survive the reload */}
             <View style={isLoading ? { display: "none" } : undefined}>

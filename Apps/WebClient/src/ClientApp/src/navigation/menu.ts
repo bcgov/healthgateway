@@ -1,3 +1,4 @@
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { Destination, InternalUrl, Text } from "@/constants/tracking";
 import type { FeatureToggleConfiguration } from "@/models/configData";
@@ -13,33 +14,33 @@ export interface MenuItem {
 /** Port of the SidebarComponent.vue list. */
 export const menuItems: MenuItem[] = [
     {
-        title: "Home",
+        title: PageTitles.Home,
         icon: "house",
         path: Path.Home,
         testID: "menu-btn-home-link",
     },
     {
-        title: "Health Records",
+        title: PageTitles.HealthRecords,
         icon: "box-archive",
         path: Path.Timeline,
         testID: "menu-btn-health-records-link",
     },
     {
-        title: "Dependents",
+        title: PageTitles.Dependents,
         icon: "user-group",
         path: Path.Dependents,
         testID: "menu-btn-dependents-link",
         enabled: (c) => c.dependents.enabled,
     },
     {
-        title: "Services",
+        title: PageTitles.Services,
         icon: "hand-holding-medical",
         path: Path.Services,
         testID: "menu-btn-services-link",
         enabled: (c) => c.services.enabled,
     },
     {
-        title: "Download",
+        title: PageTitles.Download,
         icon: "cloud-arrow-down",
         path: Path.Reports,
         testID: "menu-btn-reports-link",

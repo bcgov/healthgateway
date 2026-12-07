@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { HgButton, PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { EntryType, entryTypes as allEntryTypes } from "@/constants/entryType";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { Action, Text, Type } from "@/constants/tracking";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
@@ -44,7 +45,7 @@ export function TimelineView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Health Records",
+                        text: PageTitles.HealthRecords,
                         to: Path.Timeline,
                         active: true,
                         testId: "breadcrumb-timeline",
@@ -53,7 +54,7 @@ export function TimelineView() {
             />
             <PageTitle
                 testID="timeline-page-title"
-                title="Health Records"
+                title={PageTitles.HealthRecords}
                 append={
                     notesAreEnabled && !notesAreLoading ? (
                         <HgButton

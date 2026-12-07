@@ -21,7 +21,7 @@ import {
     signInRegistered,
     updateStores,
 } from "@/test/fixtures";
-import { isWithin, press, render, screen, textOf } from "@/test/ui";
+import { idOf, isWithin, press, render, screen, textOf } from "@/test/ui";
 import { HomeView } from "@/views/private/home/HomeView";
 
 const titles = () =>
@@ -44,6 +44,24 @@ function browserOn(userAgent: string, maxTouchPoints = 0) {
         configurable: true,
     });
 }
+
+describe("HomeView title", () => {
+    beforeEach(() => {
+        setBreakpoint(1366);
+        resetRouter("/home");
+        services.initialize(configFixture, fakeAuth());
+    });
+    afterEach(() => {
+        resetStores();
+        jest.restoreAllMocks();
+    });
+
+    it("shows 'Home' as #subject", async () => {
+        signInRegistered();
+        await render(<HomeView />);
+        expect(idOf(screen.getByText("Home"))).toBe("subject");
+    });
+});
 
 describe("HomeView Get the App card (on a phone or tablet)", () => {
     beforeEach(() => {

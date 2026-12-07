@@ -5,6 +5,7 @@ import { AppText, PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { Loading } from "@/components/site/Loading";
 import { OfflineNotice } from "@/components/site/OfflineNotice";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { usePagePull } from "@/hooks/usePagePull";
 import { describeError, logger } from "@/services/logger";
@@ -29,7 +30,7 @@ import { LegacyDependentCard } from "./LegacyDependentCard";
 
 const breadcrumbItems = [
     {
-        text: "Dependents",
+        text: PageTitles.Dependents,
         to: Path.Dependents,
         active: true,
         testId: "breadcrumb-dependents",
@@ -76,7 +77,7 @@ function DependentManagementView() {
             <Breadcrumb items={breadcrumbItems} />
             <Loading isLoading={isLoading && !pulling && !syncing} />
             <PageTitle
-                title="Dependents"
+                title={PageTitles.Dependents}
                 append={<AddDependentDialog onSubmit={refreshDependents} />}
             />
             {!isLive && dependents.length === 0 ? <NoSavedDependents /> : null}
@@ -120,7 +121,7 @@ function LegacyDependentsView() {
             <Breadcrumb items={breadcrumbItems} />
             <Loading isLoading={isLoading && !pulling && !syncing} />
             <PageTitle
-                title="Dependents"
+                title={PageTitles.Dependents}
                 append={<AddDependentDialog onSubmit={refreshDependents} />}
             />
             <AppText className="font-bold">

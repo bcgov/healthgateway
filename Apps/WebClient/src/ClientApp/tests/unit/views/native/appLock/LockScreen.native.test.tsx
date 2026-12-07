@@ -100,7 +100,7 @@ describe("LockScreen", () => {
         ).toBeNull();
     });
 
-    it("has the environment banner and the app's navigation bar: the logo and the gear", async () => {
+    it("has the environment banner and the app's navigation bar", async () => {
         updateStores(() =>
             useEnvironmentStore.setState({
                 selected: "test",
@@ -110,7 +110,6 @@ describe("LockScreen", () => {
         await render(<LockScreen />);
         expect(screen.getByTestId("environmentBanner")).toBeTruthy();
         expect(screen.getByTestId("overAppScreen")).toBeTruthy();
-        expect(screen.getByTestId("headerLogo")).toBeTruthy();
         updateStores(() =>
             useEnvironmentStore.setState({
                 selected: undefined,

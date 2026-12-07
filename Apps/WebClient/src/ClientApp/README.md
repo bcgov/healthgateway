@@ -227,7 +227,7 @@ maestro --device <device> test tests/maestro --include-tags=signedOut --exclude-
 maestro --device <device> test tests/maestro/settings/environment.yaml                        # resets the app
 maestro --device <device> test tests/maestro/onboarding/onboarding.yaml                       # resets the app
 maestro --device <device> test tests/maestro/records                                          # one group
-maestro --device <device> test tests/maestro/navigation/logo-home.yaml                        # one flow
+maestro --device <device> test tests/maestro/navigation/tabs-check.yaml                       # one flow
 pkill -f maestro                                                                              # after every run
 ```
 

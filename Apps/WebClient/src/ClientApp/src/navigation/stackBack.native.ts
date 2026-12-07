@@ -1,3 +1,4 @@
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 
 import { menuItems, menuRouteName } from "./menu";
@@ -28,20 +29,25 @@ export interface StackNavigation {
  * Out, Page Not Found, Unauthorized): "Back".
  */
 export const outsidePageTitles: Readonly<Record<string, string>> = {
-    index: "Log In",
-    login: "Log In",
+    index: PageTitles.LogIn,
+    login: PageTitles.LogIn,
 };
 
-/** The titles of the pages pushed on the Home tab's stack, by route name. */
+/** The titles of the pages on the Home tab's stack, by route name. */
 export const homeStackTitles: Readonly<Record<string, string>> = {
-    otherRecordSources: "Other record sources",
-    profile: "Profile",
+    home: PageTitles.Home,
+    otherRecordSources: PageTitles.OtherRecordSources,
+    profile: PageTitles.Profile,
 };
 
-/** The titles of the pages pushed on the Dependents tab's stack, by route name. */
+/**
+ * Maps the pages on the Dependents tab's stack to their titles, by route name. A dependent's timeline shows the
+ * dependent's name instead (`DependentsLayout`), so its title here only labels the back button to it.
+ */
 export const dependentsStackTitles: Readonly<Record<string, string>> = {
-    "[id]/index": "Health Records",
-    "[id]/timeline": "Health Records",
+    index: PageTitles.Dependents,
+    "[id]/index": PageTitles.HealthRecords,
+    "[id]/timeline": PageTitles.HealthRecords,
 };
 
 /** The pages pushed on each tab's stack, by the tab's route name. */
@@ -52,7 +58,7 @@ const tabStackTitles: Readonly<
     [menuRouteName(Path.Dependents)]: dependentsStackTitles,
 };
 
-/** Each tab's name, by its route name: what the back button says to a tab's first page, which shows the logo. */
+/** Each tab's name, by its route name: what the back button says to a tab's first page. */
 const tabTitle = (name: string) =>
     menuItems.find((item) => menuRouteName(item.path) === name)?.title;
 

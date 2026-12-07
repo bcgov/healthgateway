@@ -463,24 +463,24 @@ describe("Dependents", () => {
                 dependent("KID"),
             ]);
             await render(<DependentTimelineView id="KID" />);
-            expect(textOf(screen.getByTestId("page-title"))).toContain(
-                "Health Records for Sam T"
-            );
-            // breadcrumbs are web only
+            // iOS and Android show the dependent's name and the back button in the navigation bar instead
             if (Platform.OS === "web") {
+                expect(textOf(screen.getByTestId("page-title"))).toContain(
+                    "Health Records for Sam T"
+                );
                 expect(
                     textOf(screen.getByTestId("breadcrumb-dependent-name"))
                 ).toContain("Sam T");
+                await press(screen.getByTestId("backBtn"));
+                expect(router.push).toHaveBeenCalledWith("/dependents");
             } else {
+                expect(screen.queryByText(/Health Records for/)).toBeNull();
                 expect(
                     screen.queryByTestId("breadcrumb-dependent-name")
                 ).toBeNull();
+                expect(screen.queryByTestId("backBtn")).toBeNull();
             }
             expect(screen.queryByTestId("add-comment-text-area")).toBeNull();
-            await press(screen.getByTestId("backBtn"));
-            expect(
-                Platform.OS === "web" ? router.push : router.dismissTo
-            ).toHaveBeenCalledWith("/dependents");
         });
     });
 });
