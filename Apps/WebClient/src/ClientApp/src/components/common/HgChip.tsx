@@ -38,10 +38,7 @@ export function HgChip({
     const height = size === "small" ? 24 : 32;
     return (
         <Pressable
-            ref={webClassRef({
-                "v-chip": true,
-                "v-chip--selected": selected === true,
-            })}
+            ref={webClassRef({ "v-chip": true })}
             testID={testID}
             accessibilityRole={selectable ? "checkbox" : undefined}
             aria-checked={selectable ? selected : undefined}

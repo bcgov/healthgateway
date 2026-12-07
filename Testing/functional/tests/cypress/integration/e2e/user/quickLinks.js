@@ -145,7 +145,7 @@ describe("Quick Links", () => {
         cy.get("[data-testid=filterContainer]").should("be.visible");
         cy.get("[data-testid=Covid19TestResult-filter]")
             .should("exist")
-            .should("have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "true");
         cy.get("[data-testid=btnFilterCancel]").click();
         cy.get("[data-testid=covid19testresultTitle]").should("be.visible");
 
