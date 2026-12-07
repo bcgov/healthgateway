@@ -6,7 +6,6 @@ import { AppModal } from "./AppModal";
 import { AppText } from "./AppText";
 import { Backdrop } from "./Backdrop";
 import { menuKeyDown } from "./menuKeys";
-import { webClassRef } from "./webClass";
 
 const EDGE_MARGIN = 8;
 
@@ -121,10 +120,6 @@ export function HgMenu({
             >
                 <Backdrop className="flex-1" onPress={() => setOpen(false)}>
                     <View
-                        ref={webClassRef({
-                            "v-menu": true,
-                            "v-overlay--active": true,
-                        })}
                         testID={testID}
                         accessibilityRole="menu"
                         // web: arrow keys move between the items; the Modal's focus trap has already focused the first
@@ -147,7 +142,6 @@ export function HgMenu({
                     >
                         {items.map((item) => (
                             <Pressable
-                                ref={webClassRef({ "v-list-item": true })}
                                 key={item.title}
                                 testID={item.testID}
                                 accessibilityRole="menuitem"

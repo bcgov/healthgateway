@@ -36,7 +36,7 @@ describe("Report download integration", () => {
 
         cy.get("[data-testid=export-record-btn]").click();
         cy.contains(
-            "[data-testid=export-record-menu] .v-list-item",
+            "[data-testid=export-record-menu] [role=menuitem]",
             "PDF"
         ).click();
         confirmAndVerifyReportDownload();

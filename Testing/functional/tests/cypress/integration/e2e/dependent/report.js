@@ -46,7 +46,9 @@ describe("Dependent report download integration", () => {
             });
         });
 
-        cy.get("[data-testid=export-record-menu] .v-list-item").first().click();
+        cy.get("[data-testid=export-record-menu] [role=menuitem]")
+            .first()
+            .click();
         confirmAndVerifyReportDownload();
     });
 });
