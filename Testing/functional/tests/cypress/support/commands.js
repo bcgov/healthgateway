@@ -354,3 +354,13 @@ Cypress.Commands.add("vSelect", (selector, value) => {
         .contains(value)
         .click({ force: true });
 });
+
+Cypress.Commands.add("setChecked", (selector, checked = true) => {
+    cy.get(selector).should("not.have.attr", "aria-disabled", "true");
+    cy.get(selector).then(($checkbox) => {
+        if ($checkbox.attr("aria-checked") !== String(checked)) {
+            cy.wrap($checkbox).click({ force: true });
+        }
+    });
+    cy.get(selector).should("have.attr", "aria-checked", String(checked));
+});

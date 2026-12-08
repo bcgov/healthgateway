@@ -70,9 +70,7 @@ export function testRegisterError(statusCode = serverErrorStatusCode) {
     fakeLogin("/timeline", { user: FakeUser.Unregistered });
 
     cy.location("pathname").should("eq", "/registration");
-    cy.get("[data-testid=emailCheckbox] input")
-        .should("be.enabled")
-        .check({ force: true });
+    cy.setChecked("[data-testid=emailCheckbox]");
     cy.get("[data-testid=emailInput]")
         .should("be.visible")
         .find("input")
@@ -90,9 +88,7 @@ export function testRegisterError(statusCode = serverErrorStatusCode) {
         .find("input")
         .should("be.enabled")
         .type(phoneNumber);
-    cy.get("[data-testid=acceptCheckbox] input")
-        .should("be.enabled")
-        .check({ force: true });
+    cy.setChecked("[data-testid=acceptCheckbox]");
     cy.get("[data-testid=registerButton]")
         .should("be.visible")
         .and("be.enabled")

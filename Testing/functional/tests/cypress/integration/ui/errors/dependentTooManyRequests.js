@@ -107,9 +107,7 @@ describe("Dependents", () => {
         cy.get("[data-testid=dependent-phn-input]  input")
             .clear()
             .type(alternativeDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox]  input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 

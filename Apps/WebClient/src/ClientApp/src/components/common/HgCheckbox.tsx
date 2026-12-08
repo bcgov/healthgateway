@@ -1,4 +1,4 @@
-import { createElement, useId } from "react";
+import { useId } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import { useThemeColors } from "@/hooks/useTheme";
@@ -23,8 +23,7 @@ interface Props {
 }
 
 /**
- * Port of v-checkbox (color primary) with Vuetify's 40px row and error messages below. On web it also holds a real
- * hidden `<input type="checkbox">`, because Cypress drives it with `[data-testid=…] input` and `.check()`.
+ * Port of v-checkbox (color primary) with Vuetify's 40px row and error messages below.
  */
 export function HgCheckbox({
     checked,
@@ -71,30 +70,6 @@ export function HgCheckbox({
                         color={checked ? colors.primary : colors["bc-grey"]}
                     />
                 </View>
-                {Platform.OS === "web"
-                    ? createElement("input", {
-                          type: "checkbox",
-                          checked,
-                          disabled,
-                          "aria-hidden": true,
-                          tabIndex: -1,
-                          // over the box, as Vuetify's is: `.check()` and `.uncheck()` click it
-                          style: {
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              opacity: 0,
-                              width: 40,
-                              height: "100%",
-                              margin: 0,
-                              cursor: "inherit",
-                          },
-                          // the row's own press must not toggle it a second time
-                          onClick: (e: { stopPropagation: () => void }) =>
-                              e.stopPropagation(),
-                          onChange: () => onChange(!checked),
-                      })
-                    : null}
                 <View className="flex-1">
                     {labelContent ?? <AppText>{label}</AppText>}
                 </View>

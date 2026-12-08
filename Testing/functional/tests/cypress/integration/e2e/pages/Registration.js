@@ -49,9 +49,7 @@ describe("Registration Page", () => {
                 cy.get("[data-testid=sidebar]").should("not.exist");
                 cy.get("[data-testid=footer]").should("not.exist");
 
-                cy.get("[data-testid=emailCheckbox] input")
-                    .should("be.enabled")
-                    .check();
+                cy.setChecked("[data-testid=emailCheckbox]");
                 cy.get("[data-testid=emailInput]")
                     .find("input")
                     .should("be.visible")
@@ -74,9 +72,7 @@ describe("Registration Page", () => {
                         .should("be.visible");
                 });
 
-                cy.get("[data-testid=sms-checkbox] input")
-                    .should("be.enabled")
-                    .check();
+                cy.setChecked("[data-testid=sms-checkbox]");
                 cy.get("[data-testid=smsNumberInput]")
                     .find("input")
                     .should("be.visible")
@@ -123,17 +119,13 @@ describe("Registration Page", () => {
                 cy.get("[data-testid=smsNumberInput] input")
                     .should("be.visible")
                     .clear();
-                cy.get('[data-testid="sms-checkbox"] input')
-                    .should("be.enabled")
-                    .uncheck({ force: true });
+                cy.setChecked("[data-testid=sms-checkbox]", false);
                 cy.get("[data-testid=smsNumberInput] input").should(
                     "have.value",
                     ""
                 );
 
-                cy.get("[data-testid=acceptCheckbox] input")
-                    .should("be.enabled")
-                    .check();
+                cy.setChecked("[data-testid=acceptCheckbox]");
                 cy.get("[data-testid=registerButton]")
                     .should("be.visible")
                     .and("be.enabled")

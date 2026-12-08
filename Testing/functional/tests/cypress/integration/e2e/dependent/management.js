@@ -132,9 +132,7 @@ describe("dependents - dashboard", () => {
         cy.get("[data-testid=dependent-phn-input] input").type(
             validDependent.phn
         );
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").should("be.disabled");
         cy.get("[data-testid=cancel-dependent-registration-btn]").click();
@@ -161,9 +159,7 @@ describe("dependents - dashboard", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -198,9 +194,7 @@ describe("dependents - dashboard", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(noHdidDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -236,9 +230,7 @@ describe("dependents - dashboard", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -307,9 +299,7 @@ describe("dependents - dashboard", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 

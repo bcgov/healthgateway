@@ -25,9 +25,7 @@ describe("Authentication", () => {
 
         cy.location("pathname").then((pathname) => {
             if (pathname === "/acceptTermsOfService") {
-                cy.get("[data-testid=accept-tos-checkbox] input")
-                    .should("be.enabled")
-                    .check({ force: true });
+                cy.setChecked("[data-testid=accept-tos-checkbox]");
 
                 cy.contains("button", "Continue").click({ force: true });
 

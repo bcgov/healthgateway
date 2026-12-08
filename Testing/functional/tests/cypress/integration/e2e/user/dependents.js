@@ -141,9 +141,7 @@ function registerValidDependent() {
     cy.get("[data-testid=dependent-phn-input] input")
         .clear()
         .type(validDependent.phn);
-    cy.get("[data-testid=dependent-terms-checkbox] input").check({
-        force: true,
-    });
+    cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
     cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
     cy.get("[data-testid=register-dependent-btn]").click();
@@ -354,9 +352,7 @@ describe("dependents", () => {
         cy.get("[data-testid=dependent-phn-input] input").type(
             validDependent.phn
         );
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         // A user cannot submit an over-age dependent: the age rule is shown
         // and registration stays unavailable while the dialog remains open.
@@ -396,9 +392,7 @@ describe("dependents", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -437,9 +431,7 @@ describe("dependents", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(protectedDependentWithoutAllowedDelegation.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -478,9 +470,7 @@ describe("dependents", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(noHdidDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
         cy.get("[data-testid=register-dependent-btn]").click();
@@ -598,9 +588,7 @@ describe("Protected Dependents", () => {
         cy.get("[data-testid=dependent-phn-input] input")
             .clear()
             .type(protectedDependentWithAllowedDelegation.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
         cy.get("[data-testid=register-dependent-btn]").click();

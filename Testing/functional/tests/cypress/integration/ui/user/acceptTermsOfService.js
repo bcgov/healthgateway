@@ -36,9 +36,7 @@ describe("Need to accept terms of service", () => {
 
         cy.get("[data-testid=continue-btn]").should("be.disabled");
 
-        cy.get("[data-testid=accept-tos-checkbox] input")
-            .should("be.enabled")
-            .check({ force: true });
+        cy.setChecked("[data-testid=accept-tos-checkbox]");
         cy.get("[data-testid=continue-btn]").should("be.enabled");
     });
 });
