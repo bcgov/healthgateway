@@ -31,8 +31,7 @@ describe("LandingView", () => {
         jest.restoreAllMocks();
     });
 
-    // TEMPORARY, with `cypressOrder`: goes back to the navigation order after full Cypress validation
-    it("shows the access tiles in the web client's order", async () => {
+    it("shows the access tiles in the navigation order", async () => {
         await render(<LandingView />);
         expect(
             screen
@@ -45,8 +44,8 @@ describe("LandingView", () => {
         ).toEqual([
             "HealthRecords",
             "DependentRecords",
-            "RecordsManagement",
             "HealthServices",
+            "RecordsManagement",
         ]);
     });
 

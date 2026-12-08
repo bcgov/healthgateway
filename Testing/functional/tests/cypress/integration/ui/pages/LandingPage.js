@@ -121,17 +121,20 @@ describe("Mobile Landing Page", () => {
         );
         cy.get("[data-testid=mobile-access-card-carousel-delimiter-2]").click();
 
+        cy.get("[data-testid=mobile-access-card-HealthServices]").should(
+            "be.visible"
+        );
+        cy.get("[data-testid=mobile-read-more-button-HealthServices]").should(
+            "be.visible"
+        );
+        cy.get("[data-testid=mobile-access-card-carousel-delimiter-3]").click();
+
         cy.get("[data-testid=mobile-access-card-RecordsManagement]").should(
             "be.visible"
         );
         cy.get(
             "[data-testid=mobile-read-more-button-RecordsManagement]"
         ).should("be.visible");
-        cy.get("[data-testid=mobile-access-card-carousel-delimiter-3]").click();
-
-        cy.get("[data-testid=mobile-read-more-button-HealthServices]").should(
-            "be.visible"
-        );
 
         cy.get("[data-testid=mobile-health-services-card-HealthLinkBC]")
             .scrollIntoView()

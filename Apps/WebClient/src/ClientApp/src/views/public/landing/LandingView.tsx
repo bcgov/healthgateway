@@ -26,7 +26,6 @@ import {
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useColorScheme } from "@/hooks/useTheme";
-import type { InfoTile } from "@/models/infoTile";
 import { loginHref, useLoginLabel } from "@/navigation/login";
 import { services } from "@/services/container";
 import { useAuthStore } from "@/stores/auth.store";
@@ -153,27 +152,11 @@ export function LandingView() {
     );
 }
 
-/**
- * TEMPORARY (owner, 2026-11-01): the web client's tile order, which LandingPage.js expects on the phone carousel. Once
- * the whole Cypress suite has been validated, remove this and return to the navigation order from `getAccessLinks()`.
- */
-const cypressOrder = (tiles: InfoTile[]) => {
-    const order = [
-        "HealthRecords",
-        "DependentRecords",
-        "RecordsManagement",
-        "HealthServices",
-    ];
-    return [...tiles].sort(
-        (a, b) => order.indexOf(a.type) - order.indexOf(b.type)
-    );
-};
-
 /** The web client's sections under the sign-in row. */
 function LandingSections() {
     const dark = useColorScheme() === "dark";
     const { xs, mdAndUp } = useBreakpoint();
-    const accessLinks = cypressOrder(getAccessLinks());
+    const accessLinks = getAccessLinks();
     const healthServices = getHealthServicesLinks();
 
     return (
