@@ -221,8 +221,7 @@ export function TileCarousel({
                     slide; x-small icon buttons 32pt with 8pt side margins, 15pt circle at half opacity,
                     the active one with the 12% primary overlay. */}
                 <View
-                    // v-carousel__controls: not a style, but Cypress finds the delimiters by it
-                    className="v-carousel__controls absolute bottom-0 left-0 right-0 flex-row items-center justify-center"
+                    className="absolute bottom-0 left-0 right-0 flex-row items-center justify-center"
                     style={{
                         height: CAROUSEL_CONTROLS_HEIGHT,
                         pointerEvents: "box-none",
