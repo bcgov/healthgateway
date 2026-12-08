@@ -141,7 +141,9 @@ export function startLoginDiagnostics() {
             documentState = {
                 path: safePath(page.location.href),
                 readyState: page.document.readyState,
-                loginPicker: !!page.document.querySelector("#loginPicker"),
+                loginPicker: !!page.document.querySelector(
+                    "[data-testid=loginPicker]"
+                ),
                 keycloakButton: !!page.document.querySelector(
                     "[data-testid=KeyCloakBtn]"
                 ),

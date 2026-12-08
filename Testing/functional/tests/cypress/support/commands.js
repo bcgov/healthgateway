@@ -278,8 +278,7 @@ Cypress.Commands.add("checkOnTimeline", () => {
 Cypress.Commands.add("checkTimelineHasLoaded", () => {
     cy.contains("[data-testid=subject]", "Health Records").should("exist");
     cy.get("[data-testid=loadingSpinner]").should("not.exist");
-    // Vuetify can retain the overlay element after closing the snackbar.
-    cy.get("[data-testid=loading-toast].v-overlay--active").should("not.exist");
+    cy.get("[data-testid=loading-toast]").should("not.exist");
 });
 
 Cypress.Commands.add("configureSettings", configureTestSettings);

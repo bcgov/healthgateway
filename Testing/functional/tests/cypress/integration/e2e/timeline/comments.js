@@ -60,7 +60,7 @@ function removeTestCommentsIfPresent(
             }
 
             cy.wrap(matchingComment)
-                .closest(".v-sheet")
+                .closest("[data-testid=commentBox]")
                 .find("[data-testid=commentMenuBtn]")
                 .as("cleanupCommentMenu");
             cy.get("@cleanupCommentMenu").click({ force: true });

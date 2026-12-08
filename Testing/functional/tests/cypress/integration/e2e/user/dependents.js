@@ -205,7 +205,7 @@ function verifyImmunizationReportDownloads(hdid, tab, formats) {
 
 function verifyImmunizationTab(hdid, tab, formats) {
     cy.get(`[data-testid=immunization-tab-div-${hdid}]`).within(() => {
-        cy.contains(".v-btn .v-btn__content", tab).click();
+        cy.contains("[role=tab]", tab).click();
     });
     cy.get(`[data-testid=immunization-${tab.toLowerCase()}-table-${hdid}]`, {
         timeout: defaultTimeout,

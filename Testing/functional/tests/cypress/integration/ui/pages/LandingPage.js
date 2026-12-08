@@ -91,7 +91,7 @@ describe("Landing Page", () => {
             "customized offline message"
         );
         cy.get("[data-testid=btnLogin]").should("not.exist");
-        cy.get("#menuBtnLogin").should("not.exist");
+        cy.get("[data-testid=loginBtn]").should("not.exist");
         cy.get("[data-testid=footer]").should("not.exist");
     });
 });
