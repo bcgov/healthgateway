@@ -12,7 +12,8 @@ const immunizationTitle = "Immunizations";
 const laboratoryTitle = "COVID‑19 Tests";
 
 const addQuickLinkButtonSelector = "[data-testid=add-quick-link-button]";
-const addQuickLinkChipSelector = "[data-testid=quick-link-modal-text] .v-chip";
+const addQuickLinkChipSelector =
+    "[data-testid=quick-link-modal-text] [role=checkbox]";
 const addQuickLinkCancelButtonSelector =
     "[data-testid=cancel-add-quick-link-btn]";
 const addQuickLinkSubmitButtonSelector = "[data-testid=add-quick-link-btn]";
@@ -25,7 +26,9 @@ const quickLinkRemoveButtonSelector = "[data-testid=remove-quick-link-button]";
 const defaultTimeout = 60000;
 
 function getQuickLinkChip(module) {
-    return cy.get(`${addQuickLinkChipSelector}[name=${module}-filter]`);
+    return cy.get(
+        `${addQuickLinkModalTextSelector} [data-testid=${module}-filter]`
+    );
 }
 
 function getQuickLinkCard(title) {
@@ -230,7 +233,7 @@ describe("Quick Links", () => {
         getQuickLinkChip(immunizationModule).should("exist").click();
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         // Cancel
         cy.get(addQuickLinkCancelButtonSelector).click();
@@ -259,13 +262,13 @@ describe("Quick Links", () => {
         // Verify quick links are back in modal
         getQuickLinkChip(encounterModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
         getQuickLinkChip(immunizationModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         // Select quick links again to add
         cy.log("Select quick links again to add");
@@ -273,7 +276,7 @@ describe("Quick Links", () => {
         getQuickLinkChip(immunizationModule).should("exist").click();
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         cy.log("Adding quick links");
         cy.get(addQuickLinkSubmitButtonSelector).click();
@@ -301,7 +304,7 @@ describe("Quick Links", () => {
         cy.get(addQuickLinkChipSelector).should("have.length", 1);
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         cy.log("Cancelling add quick link modal");
         cy.get(addQuickLinkCancelButtonSelector)

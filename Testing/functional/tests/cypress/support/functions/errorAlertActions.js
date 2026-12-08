@@ -3,7 +3,7 @@ import { FakeUser } from "./fakeKeycloak";
 import { setupStandardFixtures } from "./intercept";
 
 const addQuickLinkButtonSelector = "[data-testid=add-quick-link-button]";
-const addQuickLinkChipSelector = "[data-testid=quick-link-modal-text] .v-chip";
+const addQuickLinkModalTextSelector = "[data-testid=quick-link-modal-text]";
 const addQuickLinkSubmitButtonSelector = "[data-testid=add-quick-link-btn]";
 const tooManyRequestsStatusCode = 429;
 const serverErrorStatusCode = 500;
@@ -178,7 +178,7 @@ export function testAddQuickLinkError(statusCode = serverErrorStatusCode) {
         .should("be.visible")
         .should("be.enabled")
         .click();
-    cy.get(`${addQuickLinkChipSelector}[name=Laboratory-filter]`)
+    cy.get(`${addQuickLinkModalTextSelector} [data-testid=Laboratory-filter]`)
         .should("exist")
         .click();
     cy.get(addQuickLinkSubmitButtonSelector)

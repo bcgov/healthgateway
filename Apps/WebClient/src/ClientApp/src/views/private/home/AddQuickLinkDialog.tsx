@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText, Dialog, HgAlert, HgButton } from "@/components/common";
-import { webAttributeRef, webClassRef } from "@/components/common/webClass";
 import { TooManyRequests } from "@/components/site/TooManyRequests";
 import {
     EntryType,
@@ -211,13 +210,6 @@ export function AddQuickLinkDialog({ visible, onClose }: Props) {
                     const on = selected.includes(chip.value);
                     return (
                         <Pressable
-                            ref={(node) => {
-                                webClassRef({ "v-chip": true })(node);
-                                webAttributeRef(
-                                    "name",
-                                    `${chip.value}-filter`
-                                )(node);
-                            }}
                             key={chip.value}
                             testID={`${chip.value}-filter`}
                             accessibilityRole="checkbox"

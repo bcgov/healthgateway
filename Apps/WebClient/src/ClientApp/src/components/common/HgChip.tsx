@@ -6,7 +6,6 @@ import { spaceToggleProps } from "@/utils/spaceToggle";
 
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
-import { webClassRef } from "./webClass";
 
 interface Props {
     children: React.ReactNode;
@@ -38,7 +37,6 @@ export function HgChip({
     const height = size === "small" ? 24 : 32;
     return (
         <Pressable
-            ref={webClassRef({ "v-chip": true })}
             testID={testID}
             accessibilityRole={selectable ? "checkbox" : undefined}
             aria-checked={selectable ? selected : undefined}
