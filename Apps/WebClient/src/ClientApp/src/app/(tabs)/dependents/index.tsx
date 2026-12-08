@@ -3,7 +3,7 @@ import { DependentsView } from "@/views/private/dependents/DependentsView";
 
 export default function Dependents() {
     return (
-        <PageScroll>
+        <PageScroll refreshable>
             <DependentsView />
         </PageScroll>
     );
