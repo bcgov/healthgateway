@@ -51,7 +51,7 @@ describe("TimelineView (UserTimelineView.vue port)", () => {
         jest.restoreAllMocks();
     });
 
-    it("Health Records title (#subject) with Add a Note, which opens the note dialog", async () => {
+    it("Health Records title with Add a Note, which opens the note dialog", async () => {
         await render(<TimelineView />);
         expect(screen.getByTestId("addNoteBtn")).toBeTruthy();
         await press(screen.getByTestId("addNoteBtn"));

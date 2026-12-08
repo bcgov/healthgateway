@@ -40,7 +40,9 @@ describe("Registration Page", () => {
         configureFakeSettings({});
         fakeLogin(homePath, { user: FakeUser.Unregistered });
 
-        cy.contains("#subject", "Registration").should("be.visible");
+        cy.contains("[data-testid=subject]", "Registration").should(
+            "be.visible"
+        );
         cy.location("pathname").should("eq", registrationPath);
 
         cy.get("[data-testid=sidebar]").should("not.exist");

@@ -66,7 +66,6 @@ export function FullscreenTimelineEntry({
                 <ModalSafeArea>
                     <View
                         testID="entryDetailsModal"
-                        nativeID="entry-details-modal"
                         className="flex-1 bg-surface"
                     >
                         {/* v-toolbar density="compact" with the back button */}

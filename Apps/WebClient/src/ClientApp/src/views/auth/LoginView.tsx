@@ -153,7 +153,6 @@ export function LoginView() {
                                 <View key={p.id}>
                                     <HgButton
                                         testID={`${p.id}Btn`}
-                                        nativeID={`${p.id}Btn`}
                                         text={p.name}
                                         icon={p.icon}
                                         block

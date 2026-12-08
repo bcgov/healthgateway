@@ -52,7 +52,7 @@ describe("Laboratory Orders", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=backBtn]").should("be.visible");
@@ -201,7 +201,7 @@ describe("Laboratory Orders", () => {
                     force: true,
                 });
             });
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.contains(
@@ -219,7 +219,7 @@ describe("Laboratory Orders", () => {
                     force: true,
                 });
             });
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {
@@ -239,7 +239,7 @@ describe("Laboratory Orders", () => {
                     force: true,
                 });
             });
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {

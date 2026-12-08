@@ -76,7 +76,6 @@ export function LandingView() {
                         <View className="mb-4">
                             <HgButton
                                 testID="btnLogin"
-                                nativeID="btnLogin"
                                 text={loginLabel}
                                 uppercase={false}
                                 onPress={() => {
@@ -95,7 +94,6 @@ export function LandingView() {
                                 </AppText>
                                 <HgButton
                                     testID="btnStart"
-                                    nativeID="btnStart"
                                     text="Register"
                                     variant="link"
                                     uppercase={false}

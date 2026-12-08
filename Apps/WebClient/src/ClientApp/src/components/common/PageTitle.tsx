@@ -40,7 +40,7 @@ export function PageTitle({
         >
             {prepend ? <View className="mr-2">{prepend}</View> : null}
             <AppText
-                nativeID="subject"
+                testID="subject"
                 variant="h1"
                 accessibilityRole="header"
                 aria-level={1}

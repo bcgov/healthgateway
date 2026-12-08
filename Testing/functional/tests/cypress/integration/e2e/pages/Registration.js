@@ -43,7 +43,9 @@ describe("Registration Page", () => {
                     homePath
                 );
 
-                cy.contains("#subject", "Registration").should("be.visible");
+                cy.contains("[data-testid=subject]", "Registration").should(
+                    "be.visible"
+                );
                 cy.location("pathname").should("eq", registrationPath);
 
                 cy.get("[data-testid=sidebar]").should("not.exist");

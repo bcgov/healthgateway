@@ -7,7 +7,9 @@ describe("Landing Page", () => {
         cy.visit("/");
 
         cy.title().should("eq", "Health Gateway");
-        cy.get("#btnStart").should("be.visible").contains("Register");
+        cy.get("[data-testid=btnStart]")
+            .should("be.visible")
+            .contains("Register");
 
         cy.get("[data-testid=access-card-HealthRecords]").should("be.visible");
         cy.get("[data-testid=read-more-button-HealthRecords]")
@@ -88,7 +90,7 @@ describe("Landing Page", () => {
         cy.get("[data-testid=offlineMessage]").contains(
             "customized offline message"
         );
-        cy.get("#btnLogin").should("not.exist");
+        cy.get("[data-testid=btnLogin]").should("not.exist");
         cy.get("#menuBtnLogin").should("not.exist");
         cy.get("[data-testid=footer]").should("not.exist");
     });

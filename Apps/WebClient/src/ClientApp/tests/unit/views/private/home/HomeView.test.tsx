@@ -53,10 +53,10 @@ describe("HomeView (HomeView.vue port)", () => {
         jest.restoreAllMocks();
     });
 
-    it("title is #subject 'Home' with Add Quick Link beside it", async () => {
+    it("title is 'Home' with Add Quick Link beside it", async () => {
         signInRegistered();
         await render(<HomeView />);
-        expect(idOf(screen.getByText("Home"))).toBe("subject");
+        expect(textOf(screen.getByTestId("subject"))).toBe("Home");
         expect(screen.getByTestId("add-quick-link-button")).toBeTruthy();
     });
 

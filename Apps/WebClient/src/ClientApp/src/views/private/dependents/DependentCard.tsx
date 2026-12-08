@@ -332,19 +332,19 @@ export function DependentCard({ dependent }: { dependent: Dependent }) {
         {
             value: 0,
             title: "Dashboard",
-            nativeID: `dashboard-tab-button-${id}`,
+            testID: `dashboard-tab-button-${id}`,
         },
         {
             value: 1,
             title: "Export",
             disabled: isExpired,
-            nativeID: `report-tab-button-${id}`,
+            testID: `report-tab-button-${id}`,
         },
         {
             value: 2,
             title: "Profile",
             disabled: isExpired,
-            nativeID: `profile-tab-button-${id}`,
+            testID: `profile-tab-button-${id}`,
         },
     ];
 
