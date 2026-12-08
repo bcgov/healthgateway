@@ -51,9 +51,7 @@ describe("Timeline Pagination", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=pagination]")
-            .find("[data-icon=chevron-right]")
-            .click({ force: true });
+        cy.get("[data-testid=pagination-next]").click({ force: true });
         cy.contains(
             "[data-testid=timeline-record-count]",
             `Displaying 26 to ${recordCount} out of ${recordCount} records`
@@ -62,9 +60,7 @@ describe("Timeline Pagination", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=pagination]")
-            .find("[data-icon=chevron-left]")
-            .click({ force: true });
+        cy.get("[data-testid=pagination-previous]").click({ force: true });
         cy.contains("[data-testid=entryCardDate]", "2024-Jan-30").should(
             "be.visible"
         );
