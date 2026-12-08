@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { createElement } from "react";
 import { Text } from "react-native";
 
 import { PageScroll } from "@/components/site/PageScroll";
@@ -15,9 +14,9 @@ import { Path } from "@/constants/path";
 import { usePageRefreshStore } from "@/stores/pageRefresh.store";
 import { resetRouter, routerState } from "@/test/expoRouterMock";
 import { resetStores, updateStores } from "@/test/fixtures";
-import { advanceTimers, inAct, render, unmount } from "@/test/ui";
+import { advanceTimers, inAct, render, screen, unmount } from "@/test/ui";
 
-// native only (a .ts test): web has no navigation bar Refresh
+// native only: web has no navigation bar Refresh, and no pull to refresh
 
 jest.mock("@/utils/refreshFeedback", () => ({
     playRefreshFeedback: () => Promise.resolve(),
@@ -28,17 +27,73 @@ function RefreshablePage() {
     usePageRefresh(async () => {
         pulls += 1;
     });
-    return createElement(Text, null, "page");
+    return <Text>page</Text>;
 }
 
-const page = (refreshable: boolean) =>
-    createElement(
-        PageScroll,
-        null,
-        refreshable
-            ? createElement(RefreshablePage)
-            : createElement(Text, null, "page")
-    );
+const page = (refreshable: boolean) => (
+    <PageScroll refreshable={refreshable}>
+        {refreshable ? <RefreshablePage /> : <Text>page</Text>}
+    </PageScroll>
+);
+
+/** A refreshable route whose page hasn't registered its pull. */
+const unregisteredPage = () => (
+    <PageScroll refreshable>
+        <Text>page</Text>
+    </PageScroll>
+);
+
+const control = () =>
+    (
+        screen.queryByTestId("pageScroll")?.props as
+            | {
+                  refreshControl?: {
+                      props: {
+                          enabled?: boolean;
+                          onRefresh: () => Promise<void>;
+                      };
+                  };
+              }
+            | undefined
+    )?.refreshControl;
+
+describe("PageScroll: pull to refresh", () => {
+    beforeEach(() => resetRouter(Path.Timeline));
+    afterEach(async () => {
+        await unmount();
+        pulls = 0;
+        updateStores(() =>
+            usePageRefreshStore.setState({
+                refresh: undefined,
+                refreshing: false,
+            })
+        );
+        resetStores();
+    });
+
+    it("has the control from the first render, off until the page registers its pull", async () => {
+        await render(unregisteredPage());
+        expect(control()?.props.enabled).toBe(false);
+        expect(usePageRefreshStore.getState().refresh).toBeUndefined();
+    });
+
+    it("a pull before the page can refresh does nothing", async () => {
+        await render(unregisteredPage());
+        await inAct(() => void control()?.props.onRefresh());
+        expect(screen.queryByTestId("pageRefreshIndicator")).toBeNull();
+        expect(usePageRefreshStore.getState().refreshing).toBe(false);
+    });
+
+    it("is not offered on a route without it, even when the page registers a pull", async () => {
+        await render(
+            <PageScroll>
+                <RefreshablePage />
+            </PageScroll>
+        );
+        expect(control()).toBeUndefined();
+        expect(usePageRefreshStore.getState().refresh).toBeUndefined();
+    });
+});
 
 describe("PageScroll: the navigation bar's Refresh", () => {
     beforeEach(() => resetRouter(Path.Timeline));
