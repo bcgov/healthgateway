@@ -3,7 +3,6 @@ import { Platform, Pressable, View } from "react-native";
 
 import BcLogo from "@/assets/images/gov/bcid-logo-rev-en.svg";
 import { AppText, ExternalLink, HgAlert, HgButton } from "@/components/common";
-import { webAttributeRef } from "@/components/common/webClass";
 import { Path } from "@/constants/path";
 import {
     Action,
@@ -150,10 +149,6 @@ export function VppLoginView() {
                         className={`gap-2 justify-center ${xs ? "" : "flex-row"}`}
                     >
                         <HgButton
-                            ref={webAttributeRef(
-                                "data-url",
-                                TrackedExternalUrl.AccessMyHealth
-                            )}
                             testID="cancel-button"
                             variant="secondary"
                             text="Cancel"
