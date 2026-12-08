@@ -130,7 +130,6 @@ function DownloadMenu({
         >
             {(onPress) => (
                 <HgButton
-                    nativeID={`download-immunization-${tab}-report-btn-${id}`}
                     testID={`download-immunization-${tab}-report-btn-${id}`}
                     variant="secondary"
                     appendIcon="caret-down"
@@ -684,13 +683,11 @@ export function LegacyDependentCard({
                         <View className="flex-row flex-wrap -mx-2">
                             <ReadOnlyField
                                 label="PHN"
-                                nativeID={`dependent-phn-${id}`}
                                 testID="dependentPHN"
                                 value={info.PHN}
                             />
                             <ReadOnlyField
                                 label="Date of Birth"
-                                nativeID={`dependent-dob-${id}`}
                                 testID="dependentDOB"
                                 value={formatDate(
                                     fromIsoDate(info.dateOfBirth)

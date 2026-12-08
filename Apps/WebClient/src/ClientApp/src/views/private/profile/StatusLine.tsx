@@ -8,13 +8,10 @@ export function StatusLine({
     verified,
     hasValue,
     testIDPrefix,
-    nativeID,
 }: {
     verified: boolean;
     hasValue: boolean;
     testIDPrefix: string;
-    /** HTML id the web client sets (email only) */
-    nativeID?: string;
 }) {
     const [text, cls, id] = verified
         ? ["Verified", "text-success", `${testIDPrefix}StatusVerified`]
@@ -22,11 +19,7 @@ export function StatusLine({
           ? ["Opted Out", "text-bc-grey", `${testIDPrefix}StatusOptedOut`]
           : ["Not Verified", "text-error", `${testIDPrefix}StatusNotVerified`];
     return (
-        <AppText
-            className="mb-4"
-            testID={`${testIDPrefix}Status`}
-            nativeID={nativeID}
-        >
+        <AppText className="mb-4" testID={`${testIDPrefix}Status`}>
             Status:{" "}
             <AppText className={cls} testID={id}>
                 {text}

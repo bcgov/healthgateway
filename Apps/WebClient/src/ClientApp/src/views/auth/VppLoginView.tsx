@@ -89,7 +89,6 @@ export function VppLoginView() {
                     }}
                 >
                     <Pressable
-                        nativeID="homeLink"
                         accessibilityRole="link"
                         accessibilityLabel="Return to home page"
                         className="m-3 self-start"

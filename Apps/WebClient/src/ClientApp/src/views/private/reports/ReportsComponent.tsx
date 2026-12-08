@@ -341,7 +341,6 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                     }
                 >
                     <HgSelect
-                        nativeID="reportType"
                         testID="report-type"
                         className={xs ? "" : "flex-1 mr-4"}
                         label="Record Type"
@@ -355,7 +354,6 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                     />
                     <View className="flex-row items-center">
                         <HgButton
-                            nativeID="advanceFilterBtn"
                             testID="advanced-btn"
                             variant="link"
                             className="mr-2 px-4"
@@ -372,7 +370,6 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                         >
                             {(onPress) => (
                                 <HgButton
-                                    nativeID="export-record-btn"
                                     testID="export-record-btn"
                                     text="Download"
                                     disabled={isDownloadDisabled}
@@ -448,7 +445,6 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                     ]}
                 >
                     <HgDatePicker
-                        nativeID="start-date"
                         testID="start-date-input"
                         label="From"
                         hideDetails
@@ -457,7 +453,6 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                         onValidityChange={setStartDateIsValid}
                     />
                     <HgDatePicker
-                        nativeID="end-date"
                         testID="end-date-input"
                         label="To"
                         hideDetails

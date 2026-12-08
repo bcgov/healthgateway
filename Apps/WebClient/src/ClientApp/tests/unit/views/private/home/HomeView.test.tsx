@@ -25,7 +25,6 @@ import {
 } from "@/test/fixtures";
 import {
     attrOf,
-    idOf,
     press,
     render,
     screen,
@@ -60,12 +59,11 @@ describe("HomeView (HomeView.vue port)", () => {
         expect(screen.getByTestId("add-quick-link-button")).toBeTruthy();
     });
 
-    it("unverified contact: the banner links to the profile (profile-page-link, #profilePageLink)", async () => {
+    it("unverified contact: the banner links to the profile (profile-page-link)", async () => {
         signInRegistered({ isSMSNumberVerified: false });
         await render(<HomeView />);
         expect(screen.getByTestId("incomplete-profile-banner")).toBeTruthy();
         const link = screen.getByTestId("profile-page-link");
-        expect(idOf(link)).toBe("profilePageLink");
         if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("/profile");
         }
@@ -73,7 +71,7 @@ describe("HomeView (HomeView.vue port)", () => {
         expect(router.push).toHaveBeenCalledWith("/profile");
     });
 
-    it("SMS removed: profile-preferences-link (#profilePreferencesLink) and the preference is reset", async () => {
+    it("SMS removed: profile-preferences-link and the preference is reset", async () => {
         const setPreference = jest.fn(async (_p: unknown) => undefined);
         signInRegistered({
             isSMSNumberVerified: true,
@@ -90,7 +88,6 @@ describe("HomeView (HomeView.vue port)", () => {
         await render(<HomeView />);
         expect(screen.getByTestId("sms-removed-message")).toBeTruthy();
         const link = screen.getByTestId("profile-preferences-link");
-        expect(idOf(link)).toBe("profilePreferencesLink");
         if (Platform.OS === "web") {
             expect(attrOf(link, "href")).toBe("/profile");
         }
@@ -113,9 +110,7 @@ describe("HomeView (HomeView.vue port)", () => {
         expect(
             screen.getByTestId("bc-cancer-notifications-banner")
         ).toBeTruthy();
-        expect(idOf(screen.getByTestId("profile-notifications-link"))).toBe(
-            "profileNotificationsLink"
-        );
+        expect(screen.getByTestId("profile-notifications-link")).toBeTruthy();
         resetStores();
         signInRegistered();
         await render(<HomeView />);

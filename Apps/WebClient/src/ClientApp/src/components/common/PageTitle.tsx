@@ -6,7 +6,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { AppText } from "./AppText";
 
 /**
- * Port of PageTitleComponent.vue: `#pageTitle` row with the `h1#subject` title (headline-small on mobile,
+ * Port of PageTitleComponent.vue: the title row with the `h1` title (headline-small on mobile,
  * headline-large otherwise) and an optional appended control on the right.
  */
 export function PageTitle({
@@ -33,11 +33,7 @@ export function PageTitle({
         return null;
     }
     return (
-        <View
-            nativeID="pageTitle"
-            testID={testID}
-            className="mb-4 flex-row items-center"
-        >
+        <View testID={testID} className="mb-4 flex-row items-center">
             {prepend ? <View className="mr-2">{prepend}</View> : null}
             <AppText
                 testID="subject"

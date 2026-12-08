@@ -105,7 +105,6 @@ export function HomeBanners() {
                         <InternalLink
                             href={Path.Profile}
                             testID="profile-notifications-link"
-                            nativeID="profileNotificationsLink"
                         >
                             profile
                         </InternalLink>
@@ -129,7 +128,6 @@ export function HomeBanners() {
                             <InternalLink
                                 href={Path.Profile}
                                 testID="profile-preferences-link"
-                                nativeID="profilePreferencesLink"
                                 onPress={trackProfileLink}
                             >
                                 profile
@@ -143,7 +141,6 @@ export function HomeBanners() {
                             <InternalLink
                                 href={Path.Profile}
                                 testID="profile-page-link"
-                                nativeID="profilePageLink"
                                 onPress={trackProfileLink}
                             >
                                 profile

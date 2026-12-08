@@ -71,7 +71,7 @@ export function CommentSection({
                 </View>
             ) : null}
             {showComments ? (
-                <View nativeID={`entryComments-${parentEntry.id}`}>
+                <View>
                     {comments.map((comment) => (
                         <CommentItem
                             key={comment.id}

@@ -16,7 +16,7 @@ import {
 } from "@/stores/loading.store";
 import { useUserStore } from "@/stores/user.store";
 import { resetStores, startSignedIn } from "@/test/fixtures";
-import { idOf, press, render, screen, waitFor } from "@/test/ui";
+import { press, render, screen, waitFor } from "@/test/ui";
 import { ManageAccountSection } from "@/views/private/profile/ManageAccountSection";
 
 describe("ManageAccountSection (UserProfileManageAccountComponent.vue port)", () => {
@@ -35,9 +35,6 @@ describe("ManageAccountSection (UserProfileManageAccountComponent.vue port)", ()
         );
         useUserStore.setState({ closeUserAccount: close });
         await render(<ManageAccountSection />);
-        expect(
-            idOf(screen.getByTestId("recoverAccountShowCloseWarningBtn"))
-        ).toBe("recoverAccountShowCloseWarningBtn");
         await press(screen.getByTestId("recoverAccountShowCloseWarningBtn"));
         expect(
             screen.getByText(/Your account will be marked for removal/)

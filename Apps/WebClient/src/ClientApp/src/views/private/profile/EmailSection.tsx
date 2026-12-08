@@ -97,7 +97,6 @@ export function EmailSection({
                     // `invisible` while editing: keeps its space so the label does not shift
                     <HgButton
                         testID="editEmailBtn"
-                        nativeID="editEmail"
                         text="Edit"
                         variant="link"
                         className={`ml-2 py-0 min-h-0 ${editable ? "opacity-0" : ""}`}
@@ -144,7 +143,6 @@ export function EmailSection({
                     <View className="flex-row">
                         <HgButton
                             testID="editEmailCancelBtn"
-                            nativeID="editEmailCancelBtn"
                             text="Cancel"
                             variant="secondary"
                             className="mr-2"
@@ -156,7 +154,6 @@ export function EmailSection({
                         />
                         <HgButton
                             testID="editEmailSaveBtn"
-                            nativeID="editEmailSaveBtn"
                             text="Save"
                             className="mx-2"
                             disabled={!canSave}
@@ -174,12 +171,10 @@ export function EmailSection({
                         verified={verified}
                         hasValue={Boolean(email)}
                         testIDPrefix="email"
-                        nativeID="emailStatus"
                     />
                     {!verified && email ? (
                         <HgButton
                             testID="resendEmailBtn"
-                            nativeID="resendEmail"
                             text="Resend Verification"
                             variant="secondary"
                             className="mb-4"

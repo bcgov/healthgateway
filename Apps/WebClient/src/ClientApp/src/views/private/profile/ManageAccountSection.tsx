@@ -71,7 +71,6 @@ export function ManageAccountSection() {
                 <View className="flex-row">
                     <HgButton
                         testID="recoverAccountShowCloseWarningBtn"
-                        nativeID="recoverAccountShowCloseWarningBtn"
                         text="Delete My Account"
                         variant="error-secondary"
                         onPress={() => setShowCloseWarning(true)}
@@ -91,7 +90,6 @@ export function ManageAccountSection() {
                         <CardActions>
                             <HgButton
                                 testID="closeAccountCancelBtn"
-                                nativeID="closeAccountCancelBtn"
                                 text="Cancel"
                                 variant="secondary"
                                 className="mr-2"
@@ -99,7 +97,6 @@ export function ManageAccountSection() {
                             />
                             <HgButton
                                 testID="closeAccountBtn"
-                                nativeID="closeAccountBtn"
                                 text="Delete Account"
                                 variant="error"
                                 disabled={closing}

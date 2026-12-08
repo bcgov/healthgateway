@@ -50,7 +50,6 @@ export function RatingDialog({ visible, onClose }: Props) {
             testID="ratingDialog"
             actions={
                 <HgButton
-                    nativeID="skipButton"
                     testID="ratingModalSkipBtn"
                     text="Skip"
                     variant="secondary"
