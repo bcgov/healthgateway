@@ -41,7 +41,6 @@ describe("Clinical Document", () => {
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
         cy.get("[data-testid=entryDetailsCard]")
-            .children()
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryCardDetailsTitle]").should(
