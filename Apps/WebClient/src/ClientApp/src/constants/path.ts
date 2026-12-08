@@ -22,7 +22,7 @@ export const Path = {
     TermsOfService: "/termsOfService",
     Timeline: "/timeline",
     Unauthorized: "/unauthorized",
-    ValidateEmail: "/validateEmail",
+    ValidateEmail: "/ValidateEmail",
     VppLogin: "/vppLogin",
 } as const;
 
