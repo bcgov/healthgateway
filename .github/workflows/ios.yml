@@ -334,6 +334,7 @@ jobs:
       # One archive, so both IPAs hold the same binary and version. Export compliance clears itself: app.config.ts sets
       # ITSAppUsesNonExemptEncryption to false.
       - name: Export the IPAs
+        id: export
         env:
           UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
         run: |
@@ -391,9 +392,11 @@ jobs:
       # Internal TestFlight groups with Automatic Distribution get the build once App Store Connect has processed it;
       # releasing it to the store is done by hand in App Store Connect. A build number App Store Connect has already seen
       # is rejected here: run a new WebClient build for a new one. altool has exited successfully on a rejected upload,
-      # so its JSON result is checked too.
+      # so its JSON result is checked too. It depends only on the export, not on the BrowserStack upload: a BrowserStack
+      # failure still fails the run, but doesn't hold up TestFlight. Apps/WebClient/azure/github-workflow-steps.yaml
+      # looks for this step by name to record the upload.
       - name: Upload to TestFlight
-        if: inputs.upload_testflight
+        if: ${{ !cancelled() && inputs.upload_testflight && steps.export.outcome == 'success' }}
         env:
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER_95 }}
