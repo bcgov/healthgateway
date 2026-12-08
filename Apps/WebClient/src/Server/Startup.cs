@@ -21,6 +21,7 @@ namespace HealthGateway.WebClient.Server
     using System.Linq;
     using HealthGateway.Common.AspNetConfiguration;
     using HealthGateway.Common.Utils;
+    using HealthGateway.WebClient.Server.Rewrite;
     using HealthGateway.WebClient.Server.Services;
     using Microsoft.AspNetCore.Builder;
     using Microsoft.AspNetCore.Hosting;
@@ -100,13 +101,15 @@ namespace HealthGateway.WebClient.Server
 
             DisableTraceMethod(app);
 
+            RewriteOptions rewriteOptions = new();
             bool redirectToWww = this.configuration.GetSection("WebClient").GetValue<bool>("RedirectToWWW");
             if (redirectToWww)
             {
-                RewriteOptions rewriteOption = new RewriteOptions()
-                    .AddRedirectToWwwPermanent();
-                app.UseRewriter(rewriteOption);
+                rewriteOptions.AddRedirectToWwwPermanent();
             }
+
+            rewriteOptions.AddLegacyRouteRedirects();
+            app.UseRewriter(rewriteOptions);
 
             app.UseSpaStaticFiles();
 
