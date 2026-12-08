@@ -127,7 +127,8 @@ steps:
       ADO_RUN: $(Build.BuildId)
 
   # Logs each step as the GitHub run reaches it, and ends with the run's result. On failure, the end of the failed step's
-  # log is printed here as well.
+  # log is printed here as well. Tags this run when the store upload step succeeded, even if the run failed later or in
+  # another step.
   - bash: |
       set -euo pipefail
       api="https://api.github.com/repos/$REPOSITORY/actions/runs/$RUN_ID"
@@ -156,9 +157,31 @@ steps:
 
       conclusion=$(echo "$run" | jq -r '.conclusion')
       echo "GitHub run $(echo "$run" | jq -r '.html_url') finished: $conclusion"
+      jobs=""
       if [ "$conclusion" != success ]; then
-        curl -fsS "${headers[@]}" "$api/jobs" |
-          jq -r '.jobs[] | .steps[]? | select(.conclusion == "failure") | "##vso[task.logissue type=error]Failed in GitHub: \(.name)"' || true
+        jobs=$(curl -fsS "${headers[@]}" "$api/jobs" || true)
+      fi
+
+      # The store upload doesn't wait for the BrowserStack upload, so a run that failed may still have uploaded to the
+      # store. Read by "Check the build number is new to <store>" in later runs.
+      if [ "$STORE_UPLOAD" = true ]; then
+        uploaded=false
+        if [ "$conclusion" = success ]; then
+          uploaded=true
+        elif [ -z "$jobs" ]; then
+          echo "##vso[task.logissue type=warning]Couldn't read the GitHub run's steps, so a $STORE_NAME upload isn't recorded. Check the GitHub run."
+        elif echo "$jobs" | jq -e --arg name "$STORE_STEP" 'any(.jobs[].steps[]?; .name == $name and .conclusion == "success")' > /dev/null; then
+          uploaded=true
+        fi
+        if [ "$uploaded" = true ]; then
+          echo "##vso[build.addbuildtag]$STORE_TAG"
+          echo "Uploaded to $STORE_NAME: this run is tagged $STORE_TAG"
+        fi
+      fi
+
+      if [ "$conclusion" != success ]; then
+        echo "$jobs" |
+          jq -r '.jobs[] | .steps[]? | select(.conclusion == "failure") | "##vso[task.logissue type=error]Failed in GitHub: \(.name)"' 2> /dev/null || true
         echo "End of the failed step's log:"
         gh run view "$RUN_ID" -R "$REPOSITORY" --log-failed 2> /dev/null | tail -n 80 || echo "(log not available; open the GitHub run)"
         exit 1
@@ -168,11 +191,11 @@ steps:
       GH_TOKEN: $(GITHUB_DISPATCH_TOKEN)
       REPOSITORY: ${{ parameters.Repository }}
       RUN_ID: $(GitHubRunId)
-
-  # read by "Check the build number is new to <store>" in later runs
-  - ${{ if parameters.StoreUpload }}:
-      - bash: echo "##vso[build.addbuildtag]${{ parameters.StoreTag }}-$(resources.pipeline.webclient.runName)"
-        displayName: Record the ${{ parameters.StoreName }} upload
+      STORE_UPLOAD: ${{ lower(parameters.StoreUpload) }}
+      STORE_NAME: ${{ parameters.StoreName }}
+      # the workflow's store upload step, by name
+      STORE_STEP: Upload to ${{ parameters.StoreName }}
+      STORE_TAG: ${{ parameters.StoreTag }}-$(resources.pipeline.webclient.runName)
 
   # A cancelled pipeline run would otherwise leave the GitHub run going, and holding its runner.
   - bash: |

@@ -205,6 +205,7 @@ jobs:
 
       # Fails if the APK still carries the debug key. The outputs are then named after the version, HG-<version>.
       - name: Check the signature and name the outputs
+        id: outputs
         working-directory: ${{ env.APP_DIR }}/android/app/build/outputs
         run: |
           set -euo pipefail
@@ -252,10 +253,11 @@ jobs:
           done
 
       # Writes an external_account credentials file (no key) into the workspace, so it comes after the checkout, and
-      # removes it when the job ends.
+      # removes it when the job ends. The Google Play steps depend only on the signed build, not on the BrowserStack
+      # upload: a BrowserStack failure still fails the run, but doesn't hold up the release.
       - name: Sign in to Google Cloud
         id: google
-        if: inputs.upload_googleplay
+        if: ${{ !cancelled() && inputs.upload_googleplay && steps.outputs.outcome == 'success' }}
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ secrets.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
@@ -265,8 +267,10 @@ jobs:
       # has already seen is rejected here: run a new WebClient build for a new one. If Play Console refuses the commit
       # with "Changes cannot be sent for review automatically" (other listing changes are waiting), set
       # changesNotSentForReview to true and send them for review in Play Console.
+      # Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload.
       - name: Upload to Google Play
-        if: inputs.upload_googleplay
+        id: googleplay
+        if: ${{ !cancelled() && steps.google.outcome == 'success' }}
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
@@ -278,7 +282,7 @@ jobs:
           changesNotSentForReview: false
 
       - name: Record the Google Play upload
-        if: inputs.upload_googleplay
+        if: ${{ !cancelled() && steps.googleplay.outcome == 'success' }}
         run: |
           echo "- Google Play: uploaded to internal testing" >> "$GITHUB_STEP_SUMMARY"
 
