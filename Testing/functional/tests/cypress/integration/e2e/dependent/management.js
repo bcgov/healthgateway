@@ -70,35 +70,35 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
         //Validate First Name
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-first-name-input] input").should(
+        cy.get("[data-testid=dependent-first-name-input]").should(
             "have.attr",
             "aria-invalid",
             "true"
         );
         // Validate Last Name
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-last-name-input] input").should(
+        cy.get("[data-testid=dependent-last-name-input]").should(
             "have.attr",
             "aria-invalid",
             "true"
         );
         //Validate Date of Birth
-        cy.get("[data-testid=dependent-date-of-birth-input] input").should(
+        cy.get("[data-testid=dependent-date-of-birth-input]").should(
             "be.enabled"
         );
         // Validate PHN input
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .should("be.enabled")
             .clear()
             .blur();
-        cy.get("[data-testid=dependent-phn-input] input").should(
+        cy.get("[data-testid=dependent-phn-input]").should(
             "have.attr",
             "aria-invalid",
             "true"
@@ -120,18 +120,16 @@ describe("dependents - dashboard", () => {
             "exist",
             "be.visible"
         );
-        cy.get("[data-testid=dependent-first-name-input] input").type(
+        cy.get("[data-testid=dependent-first-name-input]").type(
             validDependent.firstName
         );
-        cy.get("[data-testid=dependent-last-name-input] input").type(
+        cy.get("[data-testid=dependent-last-name-input]").type(
             validDependent.lastName
         );
-        cy.get("[data-testid=dependent-date-of-birth-input] input").type(
+        cy.get("[data-testid=dependent-date-of-birth-input]").type(
             validDependent.invalidDoB
         );
-        cy.get("[data-testid=dependent-phn-input] input").type(
-            validDependent.phn
-        );
+        cy.get("[data-testid=dependent-phn-input]").type(validDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").should("be.disabled");
@@ -147,16 +145,16 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.wrongLastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");
@@ -182,16 +180,16 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(noHdidDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(noHdidDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(noHdidDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(noHdidDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");
@@ -218,16 +216,16 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");
@@ -256,7 +254,7 @@ describe("dependents - dashboard", () => {
             "exist",
             "be.visible"
         );
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn)
             .blur();
@@ -287,16 +285,16 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");

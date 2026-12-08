@@ -38,18 +38,16 @@ describe("Protective Word Modal", () => {
             );
         cy.get("[data-testid=protectiveWordContinueBtn]").should("be.disabled");
 
-        cy.get("[data-testid=protectiveWordInput] input").type("WRONGKEYWORK");
+        cy.get("[data-testid=protectiveWordInput]").type("WRONGKEYWORK");
         cy.get("[data-testid=protectiveWordContinueBtn]")
             .should("be.enabled")
             .click();
         cy.contains(
-            "[data-testid=protectiveWordInput]",
+            "[data-testid=protectiveWordInput-error]",
             "Invalid protective word. Try again."
         ).should("be.visible");
 
-        cy.get("[data-testid=protectiveWordInput] input")
-            .clear()
-            .type("KEYWORD");
+        cy.get("[data-testid=protectiveWordInput]").clear().type("KEYWORD");
         cy.get("[data-testid=protectiveWordContinueBtn]")
             .should("be.enabled")
             .click();

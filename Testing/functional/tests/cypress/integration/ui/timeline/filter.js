@@ -125,11 +125,11 @@ describe("Filters", () => {
         );
 
         cy.get("[data-testid=filterDropdown]").click();
-        cy.get("[data-testid=filterStartDateInput] input")
+        cy.get("[data-testid=filterStartDateInput]")
             .clear()
             .focus()
             .type("2022-JUN-09");
-        cy.get("[data-testid=filterEndDateInput] input")
+        cy.get("[data-testid=filterEndDateInput]")
             .clear()
             .focus()
             .type("2022-JUN-09");
@@ -148,11 +148,11 @@ describe("Filters", () => {
         );
 
         cy.get("[data-testid=filterDropdown]").click();
-        cy.get("[data-testid=filterStartDateInput] input")
+        cy.get("[data-testid=filterStartDateInput]")
             .clear()
             .focus()
             .type("2013-SEP-20");
-        cy.get("[data-testid=filterEndDateInput] input")
+        cy.get("[data-testid=filterEndDateInput]")
             .clear()
             .focus()
             .type("2013-SEP-20");

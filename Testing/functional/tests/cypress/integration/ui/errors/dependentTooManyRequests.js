@@ -95,16 +95,16 @@ describe("Dependents", () => {
         });
         cy.get("[data-testid=add-dependent-button]").click();
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(alternativeDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(alternativeDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(alternativeDependent.doB);
-        cy.get("[data-testid=dependent-phn-input]  input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(alternativeDependent.phn);
         cy.setChecked("[data-testid=dependent-terms-checkbox]");

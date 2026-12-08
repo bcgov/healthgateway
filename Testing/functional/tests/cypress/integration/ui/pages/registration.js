@@ -49,18 +49,15 @@ describe("Registration Page", () => {
         cy.setChecked("[data-testid=emailCheckbox]", false);
         cy.get("[data-testid=emailInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
         cy.get("[data-testid=emailConfirmationInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
         cy.setChecked("[data-testid=sms-checkbox]", false);
         cy.get("[data-testid=smsNumberInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
         cy.setChecked("[data-testid=acceptCheckbox]");

@@ -259,9 +259,7 @@ describe("Comments", () => {
             .click({ force: true });
 
         // Add comment
-        cy.get("[data-testid=add-comment-text-area] textarea")
-            .first()
-            .type(testComment);
+        cy.get("[data-testid=add-comment-text-area]").first().type(testComment);
         cy.get("[data-testid=post-comment-btn]").first().click();
 
         // Verify
@@ -292,7 +290,7 @@ describe("Notes", () => {
 
         cy.get("[data-testid=addNoteBtn]").click();
         cy.get("[data-testid=noteTitleInput]").type("Note Title!");
-        cy.get("[data-testid=noteDateInput] input")
+        cy.get("[data-testid=noteDateInput]")
             .focus()
             .clear()
             .type("1950-Jan-01");
@@ -325,7 +323,7 @@ describe("Notes", () => {
         cy.log("Editing Note.");
         cy.get("[data-testid=noteMenuBtn]").first().click();
         cy.get("[data-testid=editNoteMenuBtn]").first().click();
-        cy.get("[data-testid=noteTitleInput] input").clear().type("Test Edit");
+        cy.get("[data-testid=noteTitleInput]").clear().type("Test Edit");
         cy.get("[data-testid=saveNoteBtn]").click();
 
         // Verify

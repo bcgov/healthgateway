@@ -51,17 +51,14 @@ describe("dependents - profile", () => {
                 cy.get(tabSelector).within(() => {
                     cy.get(`[data-testid=dependent-phn]`)
                         .should("be.visible")
-                        .find("input")
                         .should("have.value", existingDependent.phn);
 
                     cy.get(`[data-testid=dependent-date-of-birth]`)
                         .should("be.visible")
-                        .find("input")
                         .should("have.value", existingDependent.dateOfBirth);
 
                     cy.get(`[data-testid=dependent-other-delegate-count]`)
                         .should("be.visible")
-                        .find("input")
                         .should(
                             "have.value",
                             existingDependent.otherDelegateCount

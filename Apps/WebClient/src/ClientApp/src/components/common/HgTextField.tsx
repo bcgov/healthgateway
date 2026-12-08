@@ -40,9 +40,8 @@ interface Props extends TextInputProps {
 }
 
 /**
- * Solo-style text field like the web client's VTextField default. The test id sits where the web client's
- * `data-testid` does: on the field wrapper on web (selectors such as `[data-testid=email-input] input`), on the
- * input itself on native (Maestro and the native tests type into it).
+ * Solo-style text field like the web client's VTextField default. The test id sits on the input itself on every
+ * platform (Cypress and Maestro type into it).
  *
  * Accessibility: the input's name is `accessibilityLabel`, else `label`, else the placeholder (WCAG 3.3.2 wants a
  * name on every field; the web client shows some fields with a placeholder only, which stays for parity). Error
@@ -106,10 +105,7 @@ export function HgTextField({
             ? { maxHeight: linesHeight(maxLines) }
             : undefined;
     return (
-        <View
-            className={cn("mb-2", className)}
-            testID={web ? testID : undefined}
-        >
+        <View className={cn("mb-2", className)}>
             {label && !floatingLabel ? (
                 <AppText variant="label" className="mb-1">
                     {label}
@@ -158,7 +154,7 @@ export function HgTextField({
                                   "aria-describedby": describedBy,
                               } as object)
                             : {})}
-                        testID={web ? undefined : testID}
+                        testID={testID}
                         className={cn(
                             "hg-field-focus-target min-w-0 font-sans text-body-large text-bc-black px-3",
                             rest.multiline ? "grow" : "flex-1",

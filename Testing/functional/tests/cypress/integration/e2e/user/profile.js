@@ -200,14 +200,12 @@ describe("User Profile Notification Settings", () => {
                 ).as("getUserProfile");
 
                 cy.log("Edit email address");
-                cy.get("[data-testid=email-input] input").should(
+                cy.get("[data-testid=email-input]").should(
                     "have.value",
                     "nobody@healthgateway.gov.bc.ca"
                 );
                 cy.get("[data-testid=editEmailBtn]").click();
-                cy.get("[data-testid=email-input] input")
-                    .clear()
-                    .type(emailAddress);
+                cy.get("[data-testid=email-input]").clear().type(emailAddress);
                 cy.get("[data-testid=editEmailSaveBtn]").click();
                 cy.get("[data-testid=loadingSpinner]").should("be.visible");
 
@@ -228,11 +226,11 @@ describe("User Profile Notification Settings", () => {
                     "be.visible"
                 );
                 cy.get("[data-testid=resendEmailBtn]").should("be.visible");
-                cy.get("[data-testid=email-input] input").should(
+                cy.get("[data-testid=email-input]").should(
                     "have.attr",
                     "readonly"
                 );
-                cy.get("[data-testid=email-input] input").should(
+                cy.get("[data-testid=email-input]").should(
                     "have.value",
                     emailAddress
                 );
@@ -270,7 +268,7 @@ describe("User Profile Notification Settings", () => {
         );
 
         cy.get("[data-testid=editEmailBtn]").click();
-        cy.get("[data-testid=email-input] input").clear();
+        cy.get("[data-testid=email-input]").clear();
         cy.get("[data-testid=editEmailSaveBtn]").click();
         cy.get("[data-testid=loadingSpinner]").should("be.visible");
 
@@ -317,7 +315,7 @@ describe("User Profile Notification Settings", () => {
         );
 
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput] input").clear();
+        cy.get("[data-testid=smsNumberInput]").clear();
         cy.get("[data-testid=saveSMSEditBtn]").click();
         cy.get("[data-testid=loadingSpinner]").should("be.visible");
 

@@ -73,19 +73,16 @@ export function testRegisterError(statusCode = serverErrorStatusCode) {
     cy.setChecked("[data-testid=emailCheckbox]");
     cy.get("[data-testid=emailInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .clear()
         .type(emailAddress);
     cy.get("[data-testid=emailConfirmationInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .clear()
         .type(emailAddress);
     cy.get("[data-testid=smsNumberInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .type(phoneNumber);
     cy.setChecked("[data-testid=acceptCheckbox]");
@@ -324,7 +321,7 @@ export function testEditSmsError(statusCode = serverErrorStatusCode) {
     fakeLogin("/profile");
 
     cy.get("[data-testid=editSMSBtn]").click();
-    cy.get("[data-testid=smsNumberInput] input").clear().type("2506714848");
+    cy.get("[data-testid=smsNumberInput]").clear().type("2506714848");
     cy.get("[data-testid=saveSMSEditBtn]").click();
 
     if (statusCode === tooManyRequestsStatusCode) {
@@ -359,7 +356,6 @@ export function testVerifySmsError(statusCode = serverErrorStatusCode) {
 
     cy.get("[data-testid=verifySMSModalCodeInput]")
         .should("be.visible")
-        .find("input")
         .should("have.focus")
         .type("123456");
 
@@ -389,7 +385,7 @@ export function testEditEmailError(statusCode = serverErrorStatusCode) {
     fakeLogin("/profile");
 
     cy.get("[data-testid=editEmailBtn]").click();
-    cy.get("[data-testid=email-input] input").type(emailAddress);
+    cy.get("[data-testid=email-input]").type(emailAddress);
     cy.get("[data-testid=editEmailSaveBtn]").click();
 
     if (statusCode === tooManyRequestsStatusCode) {

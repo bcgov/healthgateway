@@ -173,7 +173,7 @@ describe("Comments Enable", () => {
 
         // Re-query the Special Authority card and target its editable textarea.
         getSpecialAuthorityCard()
-            .find("[data-testid=add-comment-text-area] textarea")
+            .find("[data-testid=add-comment-text-area]")
             .filter(":visible")
             .should("have.length", 1)
             .and("be.visible")
@@ -206,7 +206,7 @@ describe("Comments Enable", () => {
         cy.document()
             .find("[data-testid=commentMenuEditBtn]")
             .click({ force: true });
-        cy.get("[data-testid=editCommentInput] textarea")
+        cy.get("[data-testid=editCommentInput]")
             .filter(":visible")
             .clear()
             .type(testEditComment);

@@ -8,8 +8,8 @@ import { setupStandardFixtures } from "../../../support/functions/intercept";
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
 useFakeEnvironment();
 
-const startDateId = "[data-testid=start-date-input] input";
-const endDateId = "[data-testid=end-date-input] input";
+const startDateId = "[data-testid=start-date-input]";
+const endDateId = "[data-testid=end-date-input]";
 
 function enterDate(selector, currentDate, newDate) {
     cy.get(selector)

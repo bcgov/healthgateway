@@ -161,9 +161,8 @@ export const headingLevelOf = (el: UiElement): number | undefined => {
     const match = /^H([1-6])$/.exec(el.tagName);
     return match ? Number(match[1]) : undefined;
 };
-/** Whether the element contains an `<input>` (a wrapper, as Cypress `[data-testid=x] input` expects). */
-export const containsInput = (el: UiElement) =>
-    el.querySelector("input, textarea") !== null;
+/** Whether the element is itself a text `<input>` or `<textarea>` (the test id sits on the input). */
+export const isTextInput = (el: UiElement) => el.matches("input, textarea");
 export const isWithin = (el: UiElement, ancestor: UiElement): boolean =>
     ancestor.contains(el);
 /** The current text of a text field (its wrapper carries the test id on web). */

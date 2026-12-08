@@ -22,11 +22,8 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
                 onChange={() => undefined}
             />
         );
-        // the test id is on the field's wrapper on web
-        const input = screen
-            .getByTestId("filterStartDateInput")
-            .querySelector("input");
-        expect(input?.id).toBe("start-date");
+        const input = screen.getByTestId("filterStartDateInput");
+        expect(input.id).toBe("start-date");
     });
 
     it("closes the calendar on Escape and returns focus to its button", async () => {

@@ -51,79 +51,68 @@ describe("Registration Page", () => {
 
                 cy.setChecked("[data-testid=emailCheckbox]");
                 cy.get("[data-testid=emailInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .type(invalidEmail);
-                cy.get("[data-testid=emailInput]").within(() => {
-                    cy.get("div")
-                        .contains("Invalid email")
-                        .should("be.visible");
-                });
+                cy.contains(
+                    "[data-testid=emailInput-error]",
+                    "Invalid email"
+                ).should("be.visible");
 
                 cy.get("[data-testid=emailConfirmationInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .type(invalidEmail);
-                cy.get("[data-testid=emailConfirmationInput]").within(() => {
-                    cy.get("div")
-                        .contains("Invalid email")
-                        .should("be.visible");
-                });
+                cy.contains(
+                    "[data-testid=emailConfirmationInput-error]",
+                    "Invalid email"
+                ).should("be.visible");
 
                 cy.setChecked("[data-testid=sms-checkbox]");
                 cy.get("[data-testid=smsNumberInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .type(invalidPhone);
-                cy.get("[data-testid=smsNumberInput]").within(() => {
-                    cy.get("div")
-                        .contains("Invalid phone number")
-                        .should("be.visible");
-                });
+                cy.contains(
+                    "[data-testid=smsNumberInput-error]",
+                    "Invalid phone number"
+                ).should("be.visible");
 
                 cy.get("[data-testid=emailInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .clear()
                     .type(emailAddress);
-                cy.get("[data-testid=emailInput]").within(() => {
-                    cy.get("div").contains("Invalid email").should("not.exist");
-                });
+                cy.contains(
+                    "[data-testid=emailInput-error]",
+                    "Invalid email"
+                ).should("not.exist");
 
                 cy.get("[data-testid=emailConfirmationInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .clear()
                     .type(emailAddress);
-                cy.get("[data-testid=emailConfirmationInput]").within(() => {
-                    cy.get("div").contains("Invalid email").should("not.exist");
-                });
+                cy.contains(
+                    "[data-testid=emailConfirmationInput-error]",
+                    "Invalid email"
+                ).should("not.exist");
 
                 cy.get("[data-testid=smsNumberInput]")
-                    .find("input")
                     .should("be.visible")
                     .and("be.enabled")
                     .clear()
                     .type(phoneNumber);
-                cy.get("[data-testid=smsNumberInput]").within(() => {
-                    cy.get("div")
-                        .contains("Invalid phone number")
-                        .should("not.exist");
-                });
+                cy.contains(
+                    "[data-testid=smsNumberInput-error]",
+                    "Invalid phone number"
+                ).should("not.exist");
 
-                cy.get("[data-testid=smsNumberInput] input")
+                cy.get("[data-testid=smsNumberInput]")
                     .should("be.visible")
                     .clear();
                 cy.setChecked("[data-testid=sms-checkbox]", false);
-                cy.get("[data-testid=smsNumberInput] input").should(
-                    "have.value",
-                    ""
-                );
+                cy.get("[data-testid=smsNumberInput]").should("have.value", "");
 
                 cy.setChecked("[data-testid=acceptCheckbox]");
                 cy.get("[data-testid=registerButton]")
