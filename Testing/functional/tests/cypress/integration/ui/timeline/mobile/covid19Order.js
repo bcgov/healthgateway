@@ -64,7 +64,7 @@ describe("COVID-19 Orders", () => {
                 });
             });
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -104,7 +104,7 @@ describe("COVID-19 Orders", () => {
                 });
             });
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryResultDescription-0]")
@@ -141,7 +141,7 @@ describe("COVID-19 Orders", () => {
             });
 
         const correctedStatus = "Test Status: Corrected";
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -183,7 +183,7 @@ describe("COVID-19 Orders", () => {
             });
 
         const amendedStatus = "Test Status: Amended";
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -224,7 +224,7 @@ describe("COVID-19 Orders", () => {
             .parents("[data-testid=timelineCard]")
             .click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=covid-result-download-btn]")

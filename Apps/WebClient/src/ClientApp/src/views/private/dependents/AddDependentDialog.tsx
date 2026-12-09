@@ -178,7 +178,6 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
     return (
         <>
             <HgButton
-                nativeID="add-dependent-button"
                 testID="add-dependent-button"
                 variant="secondary"
                 icon="user-plus"
@@ -277,7 +276,6 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                     <View className={xs ? "" : "flex-row flex-wrap -mx-2"}>
                         <View className={fieldWidth}>
                             <HgTextField
-                                nativeID="firstName"
                                 testID="dependent-first-name-input"
                                 label="First and Middle Names"
                                 autoComplete="given-name"
@@ -292,7 +290,6 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                         </View>
                         <View className={fieldWidth}>
                             <HgTextField
-                                nativeID="lastName"
                                 testID="dependent-last-name-input"
                                 label="Last Name"
                                 autoComplete="family-name"
@@ -306,7 +303,6 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                         </View>
                         <View className={fieldWidth}>
                             <HgDatePicker
-                                nativeID="dateOfBirth"
                                 testID="dependent-date-of-birth-input"
                                 label="Date of Birth"
                                 // the HTML token would be "bday"; react-native-web passes this through, so off there
@@ -327,7 +323,6 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                         </View>
                         <View className={fieldWidth}>
                             <HgTextField
-                                nativeID="phn"
                                 testID="dependent-phn-input"
                                 label="PHN"
                                 clearable

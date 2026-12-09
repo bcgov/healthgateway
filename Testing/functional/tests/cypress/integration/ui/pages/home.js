@@ -174,7 +174,7 @@ describe("Authenticated User - Home Page", () => {
 
         fakeLogin(homeUrl);
 
-        cy.contains("#subject", "Home").should("exist");
+        cy.contains("[data-testid=subject]", "Home").should("exist");
         cy.get("[data-testid=bc-cancer-notifications-banner]").should(
             "not.exist"
         );
@@ -191,7 +191,7 @@ describe("Authenticated User - Home Page", () => {
 
         fakeLogin(homeUrl);
 
-        cy.contains("#subject", "Home").should("exist");
+        cy.contains("[data-testid=subject]", "Home").should("exist");
         cy.get("[data-testid=bc-cancer-notifications-banner]").should(
             "not.exist"
         );

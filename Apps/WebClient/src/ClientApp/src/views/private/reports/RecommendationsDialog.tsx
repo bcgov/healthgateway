@@ -162,7 +162,6 @@ export function RecommendationsDialog({
                             {(onPress) => (
                                 <HgButton
                                     testID="export-recommendations-record-button"
-                                    nativeID="export-recommendations-record-button"
                                     text="Download Record"
                                     disabled={!hasRecords}
                                     loading={isGeneratingReport}

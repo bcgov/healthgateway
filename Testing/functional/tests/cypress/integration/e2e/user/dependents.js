@@ -6,12 +6,9 @@ import {
 
 const defaultTimeout = 60000;
 
-function triggerEmptyValidation(vuetifySelector) {
-    cy.get(vuetifySelector + " input")
-        .should("be.enabled")
-        .clear()
-        .blur();
-    cy.get(vuetifySelector).should("have.class", "v-input--error");
+function triggerEmptyValidation(selector) {
+    cy.get(selector).should("be.enabled").clear().blur();
+    cy.get(selector).should("have.attr", "aria-invalid", "true");
 }
 
 function deleteDependent(cardSelector, confirmDelete) {
@@ -129,21 +126,19 @@ function registerValidDependent() {
         "be.visible"
     );
 
-    cy.get("[data-testid=dependent-first-name-input] input")
+    cy.get("[data-testid=dependent-first-name-input]")
         .clear()
         .type(validDependent.firstName);
-    cy.get("[data-testid=dependent-last-name-input] input")
+    cy.get("[data-testid=dependent-last-name-input]")
         .clear()
         .type(validDependent.lastName);
-    cy.get("[data-testid=dependent-date-of-birth-input] input")
+    cy.get("[data-testid=dependent-date-of-birth-input]")
         .clear()
         .type(validDependent.doB);
-    cy.get("[data-testid=dependent-phn-input] input")
+    cy.get("[data-testid=dependent-phn-input]")
         .clear()
         .type(validDependent.phn);
-    cy.get("[data-testid=dependent-terms-checkbox] input").check({
-        force: true,
-    });
+    cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
     cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
     cy.get("[data-testid=register-dependent-btn]").click();
@@ -158,11 +153,11 @@ function assertValidDependentCard() {
             cy.get("[data-testid=dependentName]")
                 .contains(validDependent.firstName.trim())
                 .contains(validDependent.lastName.trim());
-            cy.get("[data-testid=dependentPHN] input").should(
+            cy.get("[data-testid=dependentPHN]").should(
                 "have.value",
                 validDependent.phn
             );
-            cy.get("[data-testid=dependentDOB] input").should(
+            cy.get("[data-testid=dependentDOB]").should(
                 "have.value",
                 validDependent.doB
             );
@@ -210,7 +205,7 @@ function verifyImmunizationReportDownloads(hdid, tab, formats) {
 
 function verifyImmunizationTab(hdid, tab, formats) {
     cy.get(`[data-testid=immunization-tab-div-${hdid}]`).within(() => {
-        cy.contains(".v-btn .v-btn__content", tab).click();
+        cy.contains("[role=tab]", tab).click();
     });
     cy.get(`[data-testid=immunization-${tab.toLowerCase()}-table-${hdid}]`, {
         timeout: defaultTimeout,
@@ -325,7 +320,7 @@ describe("dependents", () => {
         // Validate Last Name
         triggerEmptyValidation("[data-testid=dependent-last-name-input]");
         //Validate Date of Birth
-        cy.get("[data-testid=dependent-date-of-birth-input] input").should(
+        cy.get("[data-testid=dependent-date-of-birth-input]").should(
             "be.enabled"
         );
         // Validate PHN input
@@ -342,27 +337,24 @@ describe("dependents", () => {
         // Validate that adding a dependent fails when they are over the age of 12
         cy.get("[data-testid=add-dependent-button]").click();
         cy.get("[data-testid=new-dependent-modal-form]").should("be.visible");
-        cy.get("[data-testid=dependent-first-name-input] input").type(
+        cy.get("[data-testid=dependent-first-name-input]").type(
             validDependent.firstName
         );
-        cy.get("[data-testid=dependent-last-name-input] input").type(
+        cy.get("[data-testid=dependent-last-name-input]").type(
             validDependent.lastName
         );
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .type(validDependent.invalidDoB)
             .blur();
-        cy.get("[data-testid=dependent-phn-input] input").type(
-            validDependent.phn
-        );
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.get("[data-testid=dependent-phn-input]").type(validDependent.phn);
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         // A user cannot submit an over-age dependent: the age rule is shown
         // and registration stays unavailable while the dialog remains open.
         cy.get("[data-testid=dependent-date-of-birth-input]").should(
-            "have.class",
-            "v-input--error"
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         cy.get("[data-testid=new-dependent-modal-form]").should(
             "contain.text",
@@ -383,21 +375,19 @@ describe("dependents", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.wrongLastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -424,21 +414,19 @@ describe("dependents", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(protectedDependentWithoutAllowedDelegation.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(protectedDependentWithoutAllowedDelegation.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(protectedDependentWithoutAllowedDelegation.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(protectedDependentWithoutAllowedDelegation.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -465,21 +453,19 @@ describe("dependents", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(noHdidDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(noHdidDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(noHdidDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(noHdidDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
         cy.get("[data-testid=register-dependent-btn]").click();
@@ -585,21 +571,19 @@ describe("Protected Dependents", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(protectedDependentWithAllowedDelegation.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(protectedDependentWithAllowedDelegation.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(protectedDependentWithAllowedDelegation.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(protectedDependentWithAllowedDelegation.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.intercept("POST", "**/UserProfile/*/Dependent").as("postDependent");
         cy.get("[data-testid=register-dependent-btn]").click();
@@ -617,11 +601,11 @@ describe("Protected Dependents", () => {
                 cy.get("[data-testid=dependentName]")
                     .contains(protectedDependentWithAllowedDelegation.firstName)
                     .contains(protectedDependentWithAllowedDelegation.lastName);
-                cy.get("[data-testid=dependentPHN] input").should(
+                cy.get("[data-testid=dependentPHN]").should(
                     "have.value",
                     protectedDependentWithAllowedDelegation.phn
                 );
-                cy.get("[data-testid=dependentDOB] input").should(
+                cy.get("[data-testid=dependentDOB]").should(
                     "have.value",
                     protectedDependentWithAllowedDelegation.doB
                 );

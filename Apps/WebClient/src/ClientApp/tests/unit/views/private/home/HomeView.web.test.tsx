@@ -21,7 +21,7 @@ import {
     signInRegistered,
     updateStores,
 } from "@/test/fixtures";
-import { idOf, isWithin, press, render, screen, textOf } from "@/test/ui";
+import { isWithin, press, render, screen, textOf } from "@/test/ui";
 import { HomeView } from "@/views/private/home/HomeView";
 
 const titles = () =>
@@ -56,10 +56,10 @@ describe("HomeView title", () => {
         jest.restoreAllMocks();
     });
 
-    it("shows 'Home' as #subject", async () => {
+    it("shows 'Home' as the `subject` title", async () => {
         signInRegistered();
         await render(<HomeView />);
-        expect(idOf(screen.getByText("Home"))).toBe("subject");
+        expect(textOf(screen.getByTestId("subject"))).toBe("Home");
     });
 });
 

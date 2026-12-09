@@ -16,7 +16,7 @@ const recommendationsTableSelector =
 const recommendationsDownloadButtonSelector =
     "[data-testid=export-recommendations-record-button]";
 const recommendationsDownloadPdfButtonSelector =
-    "[data-testid=export-record-menu] .v-list-item";
+    "[data-testid=export-record-menu] [role=menuitem]";
 const confirmationModalButton = "[data-testid=generic-message-submit-btn]";
 
 describe("dependents - dashboard", () => {

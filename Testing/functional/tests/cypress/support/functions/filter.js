@@ -104,8 +104,8 @@ export function selectTimelineFilters(datasets) {
 export function verifyTimelineFilterSelection(datasets, selected) {
     datasets.forEach((dataset) => {
         cy.get(
-            `${getFilterDefinition(dataset).filterSelector}.v-chip--selected`
-        ).should(selected ? "exist" : "not.exist");
+            `${getFilterDefinition(dataset).filterSelector}[aria-checked=${selected}]`
+        ).should("exist");
     });
 }
 

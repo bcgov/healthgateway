@@ -37,12 +37,6 @@ describe("TimelineEntryCard", () => {
             </TimelineEntryCard>
         );
 
-    it("has one child, for `.children().within()`", async () => {
-        await renderCard(true);
-        const card = screen.getByTestId("card");
-        expect(card.children).toHaveLength(1);
-    });
-
     describe("at the open iPhone Duo's 669 by 951", () => {
         beforeEach(() => setBreakpoint(669, 951));
 

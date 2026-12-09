@@ -41,7 +41,7 @@ describe("Laboratory Orders - Report", () => {
         cy.log("Verifying Laboratory Report PDF download");
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratory-report-download-btn]")

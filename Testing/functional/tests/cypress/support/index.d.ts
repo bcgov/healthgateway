@@ -16,6 +16,7 @@ declare namespace Cypress {
         setupDownloads(): void;
         restoreAuthCookies(): void;
         vSelect(): void;
+        setChecked(selector: string, checked?: boolean): void;
         /**
          * Select an `<option>` with specific text, value, or index within a `<select>`.
          * This overwrite ensures the `<select>` element is visible and enabled.

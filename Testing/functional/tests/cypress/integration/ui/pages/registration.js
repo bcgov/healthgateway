@@ -40,36 +40,29 @@ describe("Registration Page", () => {
         configureFakeSettings({});
         fakeLogin(homePath, { user: FakeUser.Unregistered });
 
-        cy.contains("#subject", "Registration").should("be.visible");
+        cy.contains("[data-testid=subject]", "Registration").should(
+            "be.visible"
+        );
         cy.location("pathname").should("eq", registrationPath);
 
         cy.get("[data-testid=sidebar]").should("not.exist");
         cy.get("[data-testid=footer]").should("not.exist");
 
-        cy.get("[data-testid=emailCheckbox] input")
-            .uncheck()
-            .should("not.be.checked");
+        cy.setChecked("[data-testid=emailCheckbox]", false);
         cy.get("[data-testid=emailInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
         cy.get("[data-testid=emailConfirmationInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
-        cy.get("[data-testid=sms-checkbox] input")
-            .uncheck()
-            .should("not.be.checked");
+        cy.setChecked("[data-testid=sms-checkbox]", false);
         cy.get("[data-testid=smsNumberInput]")
             .should("be.visible")
-            .find("input")
             .should("be.disabled")
             .should("have.value", "");
-        cy.get("[data-testid=acceptCheckbox] input")
-            .should("be.enabled")
-            .check();
+        cy.setChecked("[data-testid=acceptCheckbox]");
         cy.get("[data-testid=registerButton]")
             .should("be.visible")
             .and("be.enabled")

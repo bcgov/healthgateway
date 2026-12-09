@@ -22,10 +22,8 @@ describe("HgSelect (v-select)", () => {
             />
         );
         await press(screen.getByTestId("s"));
-        const menu = document.querySelector(
-            ".v-overlay--active.v-menu"
-        ) as HTMLElement;
-        expect(menu.querySelectorAll(".v-list-item")).toHaveLength(2);
+        const menu = document.querySelector("[role=listbox]") as HTMLElement;
+        expect(menu.querySelectorAll("[role=option]")).toHaveLength(2);
         expect(menu.parentElement).toBe(document.body);
         // cy.vSelect sends mousedown to the field after opening it
         await act(async () => {

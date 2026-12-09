@@ -156,7 +156,7 @@ describe("Mobile - Laboratory Orders Report Download", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratory-report-download-btn]")
@@ -205,7 +205,7 @@ describe("Mobile - Covid19 Orders Report Download", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=covid-result-download-btn]")
@@ -259,9 +259,7 @@ describe("Comments", () => {
             .click({ force: true });
 
         // Add comment
-        cy.get("[data-testid=add-comment-text-area] textarea")
-            .first()
-            .type(testComment);
+        cy.get("[data-testid=add-comment-text-area]").first().type(testComment);
         cy.get("[data-testid=post-comment-btn]").first().click();
 
         // Verify
@@ -292,7 +290,7 @@ describe("Notes", () => {
 
         cy.get("[data-testid=addNoteBtn]").click();
         cy.get("[data-testid=noteTitleInput]").type("Note Title!");
-        cy.get("[data-testid=noteDateInput] input")
+        cy.get("[data-testid=noteDateInput]")
             .focus()
             .clear()
             .type("1950-Jan-01");
@@ -325,7 +323,7 @@ describe("Notes", () => {
         cy.log("Editing Note.");
         cy.get("[data-testid=noteMenuBtn]").first().click();
         cy.get("[data-testid=editNoteMenuBtn]").first().click();
-        cy.get("[data-testid=noteTitleInput] input").clear().type("Test Edit");
+        cy.get("[data-testid=noteTitleInput]").clear().type("Test Edit");
         cy.get("[data-testid=saveNoteBtn]").click();
 
         // Verify
@@ -384,7 +382,9 @@ describe("Export Records - Immunizaation - report download error handling", () =
         cy.wait("@getImmunizations");
 
         cy.get("[data-testid=export-record-btn]").click();
-        cy.get("[data-testid=export-record-menu] .v-list-item").first().click();
+        cy.get("[data-testid=export-record-menu] [role=menuitem]")
+            .first()
+            .click();
         cy.get("[data-testid=generic-message-modal]").should("be.visible");
         cy.get("[data-testid=generic-message-submit-btn]").click();
         cy.get("[data-testid=generic-message-modal]").should("not.exist");

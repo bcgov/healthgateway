@@ -63,7 +63,7 @@ describe("User Profile", () => {
 
         cy.log("Edit email address");
         cy.get("[data-testid=editEmailBtn]").click();
-        cy.get("[data-testid=email-input] input").clear().type(emailAddress);
+        cy.get("[data-testid=email-input]").clear().type(emailAddress);
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
             data.email = emailAddress;
             cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
@@ -84,24 +84,15 @@ describe("User Profile", () => {
         cy.reload();
         cy.get("[data-testid=editEmailBtn]").click();
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
-        cy.get("[data-testid=email-input]")
-            .find(".v-messages__message")
-            .should("not.exist");
-        cy.get("[data-testid=email-input] input").clear().type(emailAddress);
+        cy.get("[data-testid=email-input-error]").should("not.exist");
+        cy.get("[data-testid=email-input]").clear().type(emailAddress);
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
-        cy.get("[data-testid=email-input]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=email-input-error]")
             .contains("New email must be different from the previous one")
             .should("be.visible");
         cy.get("[data-testid=editEmailCancelBtn]").click();
-        cy.get("[data-testid=email-input] input").should(
-            "have.attr",
-            "readonly"
-        );
-        cy.get("[data-testid=email-input] input").should(
-            "have.value",
-            emailAddress
-        );
+        cy.get("[data-testid=email-input]").should("have.attr", "readonly");
+        cy.get("[data-testid=email-input]").should("have.value", emailAddress);
     });
 
     it("allows opting out of email notifications", () => {
@@ -116,7 +107,7 @@ describe("User Profile", () => {
         cy.reload();
 
         cy.get("[data-testid=editEmailBtn]").click();
-        cy.get("[data-testid=email-input] input").clear();
+        cy.get("[data-testid=email-input]").clear();
         cy.get("[data-testid=emailOptOutMessage]").should("be.visible");
         cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, {
             fixture: "UserProfileService/userProfile.json",
@@ -150,7 +141,6 @@ describe("User Profile", () => {
 
         cy.get("[data-testid=verifySMSModalCodeInput]")
             .should("be.visible")
-            .find("input")
             .should("have.focus")
             .type("123456");
 
@@ -170,13 +160,10 @@ describe("User Profile", () => {
             cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
         });
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=smsNumberInput-error]")
             .contains("New SMS number must be different from the previous one")
             .should("be.visible");
-        cy.get("[data-testid=smsNumberInput] input")
-            .clear()
-            .type(fakeSMSNumber);
+        cy.get("[data-testid=smsNumberInput]").clear().type(fakeSMSNumber);
 
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
             data.smsNumber = fakeSMSNumber;
@@ -193,7 +180,7 @@ describe("User Profile", () => {
 
         cy.log("Clear/OptOut SMS number");
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput] input").clear();
+        cy.get("[data-testid=smsNumberInput]").clear();
         cy.get("[data-testid=smsOptOutMessage]").should("be.visible");
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
             data.smsNumber = undefined;

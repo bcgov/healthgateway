@@ -88,10 +88,12 @@ export function HgPagination({
             disabled?: boolean;
             active?: boolean;
             onPress?: () => void;
+            testID?: string;
         }
     ) => (
         <Pressable
             key={key}
+            testID={opts.testID}
             accessibilityRole="button"
             accessibilityLabel={opts.label}
             aria-current={opts.active ? "page" : undefined}
@@ -127,6 +129,7 @@ export function HgPagination({
                 />,
                 {
                     label: "Previous page",
+                    testID: testID ? `${testID}-previous` : undefined,
                     disabled: page <= 1,
                     onPress: () => onChange(page - 1),
                 }
@@ -163,6 +166,7 @@ export function HgPagination({
                 />,
                 {
                     label: "Next page",
+                    testID: testID ? `${testID}-next` : undefined,
                     disabled: page >= length,
                     onPress: () => onChange(page + 1),
                 }

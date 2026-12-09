@@ -14,7 +14,6 @@ import { AppText } from "./AppText";
 import { Backdrop } from "./Backdrop";
 import { elevation1 } from "./elevation";
 import { Icon } from "./Icon";
-import { webClassRef } from "./webClass";
 import { WebDropdown } from "./WebDropdown";
 
 export interface HgSelectOption {
@@ -29,7 +28,6 @@ interface BaseProps {
     hint?: string;
     disabled?: boolean;
     testID?: string;
-    nativeID?: string;
     className?: string;
 }
 
@@ -46,13 +44,12 @@ interface MultipleProps extends BaseProps {
 }
 
 /**
- * Port of Vuetify's v-select as the reports page uses it: a field that opens a v-list under itself. The list keeps
- * Vuetify's classes on web for `cy.vSelect` (`.v-overlay--active.v-menu .v-list-item`), and no backdrop
+ * Port of Vuetify's v-select as the reports page uses it: a field that opens a v-list under itself, with no backdrop
  * (`WebDropdown`). A multi-select stays open on native; on web it closes after each pick, so it can't cover the
  * buttons under it.
  */
 export function HgSelect(props: SingleProps | MultipleProps) {
-    const { items, label, hint, disabled, testID, nativeID, className } = props;
+    const { items, label, hint, disabled, testID, className } = props;
     const colors = useThemeColors();
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [open, setOpen] = useState(false);
@@ -112,9 +109,6 @@ export function HgSelect(props: SingleProps | MultipleProps) {
                 const isSelected = selected.includes(item.value);
                 return (
                     <Pressable
-                        ref={webClassRef({
-                            "v-list-item": true,
-                        })}
                         key={item.value}
                         // web: an option in a listbox (`aria-selected` belongs there); native: Android knows menuitem
                         accessibilityRole={
@@ -157,7 +151,6 @@ export function HgSelect(props: SingleProps | MultipleProps) {
             <View ref={setActivator} collapsable={false}>
                 <Pressable
                     testID={testID}
-                    nativeID={nativeID}
                     accessibilityRole="button"
                     accessibilityLabel={label ?? hint}
                     aria-disabled={!!disabled}

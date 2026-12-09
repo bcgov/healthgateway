@@ -34,8 +34,22 @@ describe("VPP Login View", () => {
             "webClient.accessMyHealthUrl",
             accessMyHealthUrl
         );
-        cy.get("[data-testid=cancel-button]")
-            .should("be.visible")
-            .should("have.attr", "data-url", accessMyHealthWebsiteUrl);
+        cy.get("[data-testid=cancel-button]").should("be.visible");
+    });
+
+    it("Cancel returns to AccessMyHealth", () => {
+        cy.intercept(
+            { hostname: new URL(accessMyHealthWebsiteUrl).hostname },
+            {
+                statusCode: 200,
+                headers: { "content-type": "text/html" },
+                body: "<html><body>AccessMyHealth</body></html>",
+            }
+        ).as("accessMyHealth");
+
+        cy.get("[data-testid=cancel-button]").click();
+        cy.wait("@accessMyHealth")
+            .its("request.url")
+            .should("eq", `${accessMyHealthWebsiteUrl}/`);
     });
 });

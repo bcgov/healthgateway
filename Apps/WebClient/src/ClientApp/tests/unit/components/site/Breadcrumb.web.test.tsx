@@ -78,10 +78,6 @@ describe("Breadcrumb", () => {
         const current = screen.getByTestId("bc-profile");
         expect(tagOf(current)).not.toBe("a");
         expect(attrOf(current, "aria-current")).toBe("page");
-        // Cypress (e2e/pages/breadcrumbs.js) finds the active crumb by this class
-        expect(current.classList.contains("v-breadcrumbs-item--active")).toBe(
-            true
-        );
     });
 
     it("a labelled navigation landmark that axe accepts", async () => {

@@ -7,7 +7,9 @@ describe("Landing Page", () => {
         cy.visit("/");
 
         cy.title().should("eq", "Health Gateway");
-        cy.get("#btnStart").should("be.visible").contains("Register");
+        cy.get("[data-testid=btnStart]")
+            .should("be.visible")
+            .contains("Register");
 
         cy.get("[data-testid=access-card-HealthRecords]").should("be.visible");
         cy.get("[data-testid=read-more-button-HealthRecords]")
@@ -88,8 +90,8 @@ describe("Landing Page", () => {
         cy.get("[data-testid=offlineMessage]").contains(
             "customized offline message"
         );
-        cy.get("#btnLogin").should("not.exist");
-        cy.get("#menuBtnLogin").should("not.exist");
+        cy.get("[data-testid=btnLogin]").should("not.exist");
+        cy.get("[data-testid=loginBtn]").should("not.exist");
         cy.get("[data-testid=footer]").should("not.exist");
     });
 });
@@ -109,10 +111,7 @@ describe("Mobile Landing Page", () => {
         cy.get("[data-testid=mobile-read-more-button-HealthRecords]").should(
             "be.visible"
         );
-        cy.get('[data-testid="mobile-access-card-carousel"]')
-            .find(".v-carousel__controls button")
-            .eq(1)
-            .click();
+        cy.get("[data-testid=mobile-access-card-carousel-delimiter-1]").click();
 
         cy.get("[data-testid=mobile-access-card-DependentRecords]").should(
             "be.visible"
@@ -120,10 +119,15 @@ describe("Mobile Landing Page", () => {
         cy.get("[data-testid=mobile-read-more-button-DependentRecords]").should(
             "be.visible"
         );
-        cy.get('[data-testid="mobile-access-card-carousel"]')
-            .find(".v-carousel__controls button")
-            .eq(2)
-            .click();
+        cy.get("[data-testid=mobile-access-card-carousel-delimiter-2]").click();
+
+        cy.get("[data-testid=mobile-access-card-HealthServices]").should(
+            "be.visible"
+        );
+        cy.get("[data-testid=mobile-read-more-button-HealthServices]").should(
+            "be.visible"
+        );
+        cy.get("[data-testid=mobile-access-card-carousel-delimiter-3]").click();
 
         cy.get("[data-testid=mobile-access-card-RecordsManagement]").should(
             "be.visible"
@@ -131,14 +135,6 @@ describe("Mobile Landing Page", () => {
         cy.get(
             "[data-testid=mobile-read-more-button-RecordsManagement]"
         ).should("be.visible");
-        cy.get('[data-testid="mobile-access-card-carousel"]')
-            .find(".v-carousel__controls button")
-            .eq(3)
-            .click();
-
-        cy.get("[data-testid=mobile-read-more-button-HealthServices]").should(
-            "be.visible"
-        );
 
         cy.get("[data-testid=mobile-health-services-card-HealthLinkBC]")
             .scrollIntoView()
@@ -146,10 +142,9 @@ describe("Mobile Landing Page", () => {
         cy.get("[data-testid=mobile-read-more-button-HealthLinkBC]").should(
             "be.visible"
         );
-        cy.get('[data-testid="mobile-health-services-card-carousel"]')
-            .find(".v-carousel__controls button")
-            .eq(1)
-            .click();
+        cy.get(
+            "[data-testid=mobile-health-services-card-carousel-delimiter-1]"
+        ).click();
 
         cy.get("[data-testid=mobile-health-services-card-Call811]").should(
             "be.visible"
@@ -157,10 +152,9 @@ describe("Mobile Landing Page", () => {
         cy.get("[data-testid=mobile-read-more-button-Call811]").should(
             "be.visible"
         );
-        cy.get('[data-testid="mobile-health-services-card-carousel"]')
-            .find(".v-carousel__controls button")
-            .eq(2)
-            .click();
+        cy.get(
+            "[data-testid=mobile-health-services-card-carousel-delimiter-2]"
+        ).click();
 
         cy.get("[data-testid=mobile-health-services-card-FindDoctor]").should(
             "be.visible"

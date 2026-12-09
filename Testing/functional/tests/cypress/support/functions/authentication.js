@@ -5,7 +5,7 @@ function loginWithApplicationKeycloak(username, password, config, path) {
     const diagnostics = startLoginDiagnostics();
     cy.then(() => diagnostics.stage("opening-hg-login"));
     cy.visit(`/login?redirect=${encodeURIComponent(path)}`);
-    cy.get("#KeyCloakBtn")
+    cy.get("[data-testid=KeyCloakBtn]")
         .should("be.visible")
         .and("not.be.disabled")
         .then(() => {

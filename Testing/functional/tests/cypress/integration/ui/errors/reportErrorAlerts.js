@@ -70,7 +70,7 @@ describe("Mobile - Laboratory Orders Report Download", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratory-report-download-btn]")
@@ -121,7 +121,7 @@ describe("Mobile - Covid19 Orders Report Download", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=covid-result-download-btn]")
@@ -224,7 +224,9 @@ describe("Export Records - Immunizaation - report download error handling", () =
         cy.wait("@getImmunizations");
 
         cy.get("[data-testid=export-record-btn]").click();
-        cy.get("[data-testid=export-record-menu] .v-list-item").first().click();
+        cy.get("[data-testid=export-record-menu] [role=menuitem]")
+            .first()
+            .click();
         cy.get("[data-testid=generic-message-modal]").should("be.visible");
         cy.get("[data-testid=generic-message-submit-btn]").click();
         cy.get("[data-testid=generic-message-modal]").should("not.exist");

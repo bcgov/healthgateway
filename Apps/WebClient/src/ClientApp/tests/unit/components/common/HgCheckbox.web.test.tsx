@@ -1,29 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { act } from "@testing-library/react";
 
 import { HgCheckbox } from "@/components/common/HgCheckbox";
 import { attrOf, pressKey, render, screen } from "@/test/ui";
 
 describe("HgCheckbox", () => {
-    it("the input over the box can be clicked, and toggles once", async () => {
-        const onChange = jest.fn();
-        await render(
-            <HgCheckbox
-                checked={false}
-                onChange={onChange}
-                label="I agree"
-                testID="cb"
-            />
-        );
-        const input = screen
-            .getByTestId("cb")
-            .querySelector("input") as HTMLInputElement;
-        expect(input.style.pointerEvents).not.toBe("none");
-        await act(async () => input.click());
-        expect(onChange).toHaveBeenCalledTimes(1);
-        expect(onChange).toHaveBeenCalledWith(true);
-    });
-
     it("Space toggles it once, as Enter does, and neither does anything while disabled", async () => {
         const onChange = jest.fn();
         await render(

@@ -165,180 +165,170 @@ export function TimelineEntryCard({
             className={cn("bg-surface", isMobileDetails ? "flex-1" : "mb-2")}
             style={isMobileDetails ? undefined : elevation1}
         >
-            {/* one child, as v-expansion-panel has: Cypress runs `.children().within()` on the card */}
-            <View className={isMobileDetails ? "flex-1" : undefined}>
-                {/*
+            {/*
               The header is a button layer under the content (not a <button> wrapping it), so the attachment and
               menu buttons are not nested inside a button. The content lets presses through to the layer.
             */}
-                <View
+            <View
+                className={cn(
+                    "relative",
+                    // the header's buttons sit over the layer, so the hover is the header's, not the layer's
+                    isInteractive && "web:hover:bg-surface-hover"
+                )}
+                {...(Platform.OS === "web"
+                    ? { onClick: handleContentClick }
+                    : undefined)}
+            >
+                <Pressable
+                    accessibilityRole={isInteractive ? "button" : undefined}
+                    accessibilityLabel={[
+                        dateString,
+                        entryTypeTitle,
+                        displayTitle,
+                    ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    accessibilityState={
+                        isInteractive ? { expanded: detailsVisible } : undefined
+                    }
+                    disabled={!isInteractive}
+                    onPress={handleCardPress}
                     className={cn(
-                        "relative",
-                        // the header's buttons sit over the layer, so the hover is the header's, not the layer's
-                        isInteractive && "web:hover:bg-surface-hover"
+                        "absolute inset-0",
+                        isInteractive && "native:active:bg-surface-hover"
                     )}
-                    {...(Platform.OS === "web"
-                        ? { onClick: handleContentClick }
-                        : undefined)}
+                />
+                <View
+                    pointerEvents="box-none"
+                    className={cn(
+                        "flex-row px-6 py-4",
+                        detailsVisible ? "min-h-[64px]" : "min-h-[48px]"
+                    )}
                 >
-                    <Pressable
-                        accessibilityRole={isInteractive ? "button" : undefined}
-                        accessibilityLabel={[
-                            dateString,
-                            entryTypeTitle,
-                            displayTitle,
-                        ]
-                            .filter(Boolean)
-                            .join(" ")}
-                        accessibilityState={
-                            isInteractive
-                                ? { expanded: detailsVisible }
-                                : undefined
-                        }
-                        disabled={!isInteractive}
-                        onPress={handleCardPress}
-                        className={cn(
-                            "absolute inset-0",
-                            isInteractive && "native:active:bg-surface-hover"
-                        )}
-                    />
                     <View
-                        pointerEvents="box-none"
+                        pointerEvents="none"
                         className={cn(
-                            "flex-row px-6 py-4",
-                            detailsVisible ? "min-h-[64px]" : "min-h-[48px]"
+                            // .timeline-entry-header-icon pa-4 d-flex justify-center: the 30px (x-large) v-icon is
+                            // centred across and sits at the top of the padding, 1px above the middle
+                            "w-16 h-16 rounded-full p-4 items-center",
+                            iconClass
                         )}
                     >
+                        <Icon
+                            name={entryIcon}
+                            size={30}
+                            color={colors["on-primary"]}
+                            fixedWidth
+                        />
+                    </View>
+                    <View className="flex-1 ml-6" pointerEvents="box-none">
                         <View
                             pointerEvents="none"
-                            className={cn(
-                                // .timeline-entry-header-icon pa-4 d-flex justify-center: the 30px (x-large) v-icon is
-                                // centred across and sits at the top of the padding, 1px above the middle
-                                "w-16 h-16 rounded-full p-4 items-center",
-                                iconClass
-                            )}
+                            testID={`${String(entry.type).toLowerCase()}Title`}
+                            className={
+                                xs ? "" : "flex-row flex-wrap items-baseline"
+                            }
                         >
-                            <Icon
-                                name={entryIcon}
-                                size={30}
-                                color={colors["on-primary"]}
-                                fixedWidth
-                            />
+                            <AppText
+                                testID="entryCardDate"
+                                className="font-bold mr-2"
+                            >
+                                {dateString}
+                            </AppText>
+                            <AppText
+                                testID="entry-card-type-title"
+                                className="font-bold"
+                            >
+                                {entryTypeTitle}
+                            </AppText>
+                            {displayTitle ? (
+                                <AppText>
+                                    {!xs ? (
+                                        <AppText
+                                            testID="entry-card-details-pipe"
+                                            className="font-bold"
+                                            aria-hidden
+                                        >
+                                            {" | "}
+                                        </AppText>
+                                    ) : null}
+                                    <AppText testID="entryCardDetailsTitle">
+                                        {displayTitle}
+                                    </AppText>
+                                </AppText>
+                            ) : null}
                         </View>
-                        <View className="flex-1 ml-6" pointerEvents="box-none">
+                        <View
+                            className="flex-row items-center mt-2"
+                            pointerEvents="box-none"
+                        >
                             <View
                                 pointerEvents="none"
-                                testID={`${String(entry.type).toLowerCase()}Title`}
-                                className={
-                                    xs
-                                        ? ""
-                                        : "flex-row flex-wrap items-baseline"
-                                }
+                                className="flex-1 py-1"
+                                testID="entryCardDetailsSubtitle"
                             >
-                                <AppText
-                                    testID="entryCardDate"
-                                    className="font-bold mr-2"
-                                >
-                                    {dateString}
-                                </AppText>
-                                <AppText
-                                    testID="entry-card-type-title"
-                                    className="font-bold"
-                                >
-                                    {entryTypeTitle}
-                                </AppText>
-                                {displayTitle ? (
-                                    <AppText>
-                                        {!xs ? (
-                                            <AppText
-                                                testID="entry-card-details-pipe"
-                                                className="font-bold"
-                                                aria-hidden
-                                            >
-                                                {" | "}
-                                            </AppText>
-                                        ) : null}
-                                        <AppText testID="entryCardDetailsTitle">
-                                            {displayTitle}
-                                        </AppText>
+                                {headerDescription ?? (
+                                    <AppText className="text-[15px]">
+                                        {subtitle}
+                                    </AppText>
+                                )}
+                            </View>
+                            <View className="flex-row items-center">
+                                {commentCount > 1 ? (
+                                    <AppText
+                                        testID="commentCount"
+                                        className="text-primary"
+                                    >
+                                        {commentCount}
                                     </AppText>
                                 ) : null}
-                            </View>
-                            <View
-                                className="flex-row items-center mt-2"
-                                pointerEvents="box-none"
-                            >
-                                <View
-                                    pointerEvents="none"
-                                    className="flex-1 py-1"
-                                    testID="entryCardDetailsSubtitle"
-                                >
-                                    {headerDescription ?? (
-                                        <AppText className="text-[15px]">
-                                            {subtitle}
-                                        </AppText>
-                                    )}
-                                </View>
-                                <View className="flex-row items-center">
-                                    {commentCount > 1 ? (
-                                        <AppText
-                                            testID="commentCount"
-                                            className="text-primary"
-                                        >
-                                            {commentCount}
-                                        </AppText>
-                                    ) : null}
-                                    {commentCount > 0 ? (
-                                        <View
-                                            testID="commentIcon"
-                                            className="p-1"
-                                        >
-                                            <Icon
-                                                name="comment"
-                                                solid={false}
-                                                size={12}
-                                                color={colors.primary}
-                                            />
-                                        </View>
-                                    ) : null}
-                                    {hasAttachment ? (
-                                        <Pressable
-                                            testID="attachment-button"
-                                            accessibilityRole="button"
-                                            accessibilityLabel="Download attachment"
-                                            onPress={(e) => {
-                                                e.stopPropagation();
-                                                onAttachmentPress?.();
-                                            }}
-                                            className="p-2"
-                                        >
-                                            <Icon
-                                                name="paperclip"
-                                                size={12}
-                                                color={colors.primary}
-                                            />
-                                        </Pressable>
-                                    ) : null}
-                                    {headerMenu}
-                                </View>
+                                {commentCount > 0 ? (
+                                    <View testID="commentIcon" className="p-1">
+                                        <Icon
+                                            name="comment"
+                                            solid={false}
+                                            size={12}
+                                            color={colors.primary}
+                                        />
+                                    </View>
+                                ) : null}
+                                {hasAttachment ? (
+                                    <Pressable
+                                        testID="attachment-button"
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Download attachment"
+                                        onPress={(e) => {
+                                            e.stopPropagation();
+                                            onAttachmentPress?.();
+                                        }}
+                                        className="p-2"
+                                    >
+                                        <Icon
+                                            name="paperclip"
+                                            size={12}
+                                            color={colors.primary}
+                                        />
+                                    </Pressable>
+                                ) : null}
+                                {headerMenu}
                             </View>
                         </View>
                     </View>
                 </View>
-                {detailsVisible ? (
-                    <View className="px-6 py-3">
-                        <View className={cn(!isMobileDetails && "ml-[88px]")}>
-                            {children}
-                            {allowComment ? (
-                                <CommentSection
-                                    parentEntry={entry}
-                                    isMobileDetails={isMobileDetails}
-                                />
-                            ) : null}
-                        </View>
-                    </View>
-                ) : null}
             </View>
+            {detailsVisible ? (
+                <View className="px-6 py-3">
+                    <View className={cn(!isMobileDetails && "ml-[88px]")}>
+                        {children}
+                        {allowComment ? (
+                            <CommentSection
+                                parentEntry={entry}
+                                isMobileDetails={isMobileDetails}
+                            />
+                        ) : null}
+                    </View>
+                </View>
+            ) : null}
         </View>
     );
 }

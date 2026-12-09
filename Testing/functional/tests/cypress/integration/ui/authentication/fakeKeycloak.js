@@ -23,7 +23,7 @@ describe("Authentication against fake Keycloak", () => {
     it("Signs in with BC Services Card from the login page", () => {
         cy.visit("/login?redirect=/home");
 
-        cy.get("#BCSCBtn").should("be.visible").click();
+        cy.get("[data-testid=BCSCBtn]").should("be.visible").click();
 
         cy.location("pathname").should("eq", "/home");
         cy.get("[data-testid=headerDropdownBtn]").should("exist");
@@ -116,7 +116,7 @@ describe("Authentication against fake Keycloak", () => {
         setFakeKeycloakUser(FakeUser.Idir);
         cy.visit("/login?redirect=/home");
 
-        cy.get("#IDIRBtn").should("be.visible").click();
+        cy.get("[data-testid=IDIRBtn]").should("be.visible").click();
 
         cy.location("pathname").should("eq", "/idirLoggedIn");
         cy.then(() => {
@@ -138,7 +138,7 @@ describe("Authentication against fake Keycloak with third-party cookies blocked"
 
     function signInFromLoginPage() {
         cy.visit("/login?redirect=/home");
-        cy.get("#BCSCBtn").should("be.visible").click();
+        cy.get("[data-testid=BCSCBtn]").should("be.visible").click();
         cy.location("pathname").should("eq", "/home");
         cy.get("[data-testid=headerDropdownBtn]").should("exist");
     }
@@ -191,7 +191,7 @@ describe("Authentication against fake Keycloak with third-party cookies blocked"
 
         cy.visit("/");
 
-        cy.get("#btnStart").should("be.visible");
+        cy.get("[data-testid=btnStart]").should("be.visible");
         cy.get("[data-testid=headerDropdownBtn]").should("not.exist");
         cy.then(
             () => expect(pageRedirects(), "full-page check-sso").to.be.empty

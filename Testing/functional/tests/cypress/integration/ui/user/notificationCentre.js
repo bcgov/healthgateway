@@ -149,10 +149,11 @@ describe("Notification Badge", () => {
 
     // AB#16927 Disable notifications while aligning Classic with Salesforce version
     it.skip("Verify notification badge", () => {
-        cy.get("[data-testid=notification-centre-button]")
-            .get("span")
-            .should("have.class", "v-badge__badge")
-            .contains("3");
+        cy.get("[data-testid=notification-centre-button]").should(
+            "have.attr",
+            "aria-label",
+            "Notifications, 3 new"
+        );
 
         cy.get("[data-testid=notification-centre-button]")
             .should("be.visible", "be.enabled")
@@ -163,16 +164,18 @@ describe("Notification Badge", () => {
             .click();
 
         cy.get("[data-testid=notification-centre-button]").should(
-            "not.have.class",
-            "v-badge__badge"
+            "have.attr",
+            "aria-label",
+            "Notifications"
         );
 
         cy.reload();
 
-        cy.get("[data-testid=notification-centre-button]")
-            .get("span")
-            .should("have.class", "v-badge__badge")
-            .contains("3");
+        cy.get("[data-testid=notification-centre-button]").should(
+            "have.attr",
+            "aria-label",
+            "Notifications, 3 new"
+        );
     });
 });
 

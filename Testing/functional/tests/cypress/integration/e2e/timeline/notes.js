@@ -82,7 +82,7 @@ describe("Notes", () => {
         cy.log("Adding Note.");
         cy.get("[data-testid=addNoteBtn]").click();
         cy.get("[data-testid=noteTitleInput]").type(noteTitle);
-        cy.get("[data-testid=noteDateInput] input")
+        cy.get("[data-testid=noteDateInput]")
             .focus()
             .clear()
             .type("1950-Jan-01");
@@ -103,9 +103,7 @@ describe("Notes", () => {
         cy.log("Editing Note.");
         getNoteCard(noteTitle).find("[data-testid=noteMenuBtn]").click();
         cy.get("[data-testid=editNoteMenuBtn]:visible").click();
-        cy.get("[data-testid=noteTitleInput] input")
-            .clear()
-            .type(editedNoteTitle);
+        cy.get("[data-testid=noteTitleInput]").clear().type(editedNoteTitle);
         cy.get("[data-testid=saveNoteBtn]").click();
 
         // Confirm edited note

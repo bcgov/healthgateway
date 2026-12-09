@@ -167,7 +167,6 @@ export function CommentItem({
                     >
                         <HgTextField
                             testID="editCommentInput"
-                            nativeID="comment-input"
                             accessibilityLabel="Edit comment"
                             value={commentInput}
                             onChangeText={setCommentInput}

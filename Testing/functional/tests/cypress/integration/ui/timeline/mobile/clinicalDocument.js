@@ -41,7 +41,6 @@ describe("Clinical Document", () => {
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
         cy.get("[data-testid=entryDetailsCard]")
-            .children()
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryCardDetailsTitle]").should(
@@ -61,7 +60,7 @@ describe("Clinical Document", () => {
         cy.log("Verifying Clinical Document PDF download");
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=clinical-document-download-button]")

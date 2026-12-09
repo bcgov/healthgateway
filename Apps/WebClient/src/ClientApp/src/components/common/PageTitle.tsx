@@ -37,18 +37,14 @@ export function PageTitle({
         return null;
     }
     return (
-        <View
-            nativeID="pageTitle"
-            testID={testID}
-            className="mb-4 flex-row items-center"
-        >
+        <View testID={testID} className="mb-4 flex-row items-center">
             {prepend ? <View className="mr-2">{prepend}</View> : null}
             {titleInHeader ? (
                 // keeps the append control on the right, where the title pushed it
                 <View className="flex-1" />
             ) : (
                 <AppText
-                    nativeID="subject"
+                    testID="subject"
                     variant="h1"
                     accessibilityRole="header"
                     aria-level={1}

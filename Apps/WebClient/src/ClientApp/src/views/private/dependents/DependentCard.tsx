@@ -171,13 +171,11 @@ const readOnlyFieldWidth = (windowWidth: number): `${number}%` =>
 /** A read-only v-text-field with its label (xl 3, md 4, sm 6) */
 export function ReadOnlyField({
     label,
-    nativeID,
     testID,
     value,
     children,
 }: {
     label: string;
-    nativeID: string;
     testID: string;
     value: string;
     children?: React.ReactNode;
@@ -192,7 +190,6 @@ export function ReadOnlyField({
             <AppText className="mb-2">{label}</AppText>
             <HgTextField
                 accessibilityLabel={label}
-                nativeID={nativeID}
                 testID={testID}
                 value={value}
                 editable={false}
@@ -211,13 +208,11 @@ function ProfileTab({ dependent }: { dependent: Dependent }) {
         <View className="flex-row flex-wrap -mx-2">
             <ReadOnlyField
                 label="PHN"
-                nativeID={`dependent-phn-${id}`}
                 testID="dependent-phn"
                 value={dependent.dependentInformation.PHN}
             />
             <ReadOnlyField
                 label="Date of Birth"
-                nativeID={`dependent-dob-${id}`}
                 testID="dependent-date-of-birth"
                 value={formatDate(
                     fromIsoDate(dependent.dependentInformation.dateOfBirth)
@@ -225,7 +220,6 @@ function ProfileTab({ dependent }: { dependent: Dependent }) {
             />
             <ReadOnlyField
                 label="How Many Others Have Access"
-                nativeID={`dependent-other-delegate-count-${id}`}
                 testID="dependent-other-delegate-count"
                 value={String(dependent.totalDelegateCount - 1)}
             >
@@ -332,19 +326,19 @@ export function DependentCard({ dependent }: { dependent: Dependent }) {
         {
             value: 0,
             title: "Dashboard",
-            nativeID: `dashboard-tab-button-${id}`,
+            testID: `dashboard-tab-button-${id}`,
         },
         {
             value: 1,
             title: "Export",
             disabled: isExpired,
-            nativeID: `report-tab-button-${id}`,
+            testID: `report-tab-button-${id}`,
         },
         {
             value: 2,
             title: "Profile",
             disabled: isExpired,
-            nativeID: `profile-tab-button-${id}`,
+            testID: `profile-tab-button-${id}`,
         },
     ];
 

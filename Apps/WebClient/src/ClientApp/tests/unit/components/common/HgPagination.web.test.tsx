@@ -14,12 +14,8 @@ describe("HgPagination (v-pagination port)", () => {
                 onChange={() => undefined}
             />
         );
-        // Cypress: [data-testid=pagination] [data-icon=chevron-right]
-        expect(
-            screen
-                .getByTestId("pagination")
-                .querySelector("[data-icon=chevron-right]")
-        ).not.toBeNull();
+        expect(screen.getByTestId("pagination-previous")).toBeTruthy();
+        expect(screen.getByTestId("pagination-next")).toBeTruthy();
     });
 
     it("the ellipses are not buttons, so every button has a name", async () => {

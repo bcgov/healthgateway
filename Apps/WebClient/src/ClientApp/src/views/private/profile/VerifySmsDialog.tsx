@@ -167,7 +167,6 @@ export function VerifySmsDialog({
                         <View className="flex-row items-center">
                             <AppText>Didn&apos;t receive a code?</AppText>
                             <HgButton
-                                nativeID="resendSMSVerification"
                                 testID="resendSMSVerification"
                                 text="Resend"
                                 variant="link"

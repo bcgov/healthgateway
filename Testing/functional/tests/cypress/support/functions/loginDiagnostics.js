@@ -141,8 +141,12 @@ export function startLoginDiagnostics() {
             documentState = {
                 path: safePath(page.location.href),
                 readyState: page.document.readyState,
-                loginPicker: !!page.document.querySelector("#loginPicker"),
-                keycloakButton: !!page.document.querySelector("#KeyCloakBtn"),
+                loginPicker: !!page.document.querySelector(
+                    "[data-testid=loginPicker]"
+                ),
+                keycloakButton: !!page.document.querySelector(
+                    "[data-testid=KeyCloakBtn]"
+                ),
             };
         } catch {
             // A missing or inaccessible page must not replace the real error.

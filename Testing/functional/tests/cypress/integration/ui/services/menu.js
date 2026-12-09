@@ -32,14 +32,16 @@ describe("Menu System when services are enabled", () => {
 
     it("Side bar contains services nav link and toggle validated", () => {
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "false"
         );
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "not.have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "true"
         );
 
         cy.get("[data-testid=menu-btn-services-link]")

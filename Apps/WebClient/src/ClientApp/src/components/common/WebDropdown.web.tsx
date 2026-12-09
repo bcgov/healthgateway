@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { View } from "react-native";
 
 import { focusFirstMenuItem, menuKeyDown } from "./menuKeys";
-import { webClassRef } from "./webClass";
 
 interface Props {
     /** the field it opens under */
@@ -28,7 +27,7 @@ const EDGE = 16;
 
 /**
  * Vuetify's v-menu on web: no backdrop, so the page stays usable and its activator uncovered; it follows the activator
- * wherever it moves and closes on a press outside. `.v-overlay--active.v-menu` is for `cy.vSelect`.
+ * wherever it moves and closes on a press outside.
  */
 export function WebDropdown({
     anchor,
@@ -92,9 +91,6 @@ export function WebDropdown({
         <View
             ref={(node) => {
                 menu.current = node as unknown as HTMLElement | null;
-                webClassRef({ "v-menu": true, "v-overlay--active": true })(
-                    node
-                );
             }}
             {...({
                 role,

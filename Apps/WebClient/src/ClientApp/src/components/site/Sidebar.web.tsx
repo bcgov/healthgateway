@@ -16,7 +16,7 @@ import Reanimated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { AppText, Icon } from "@/components/common";
-import { webAttributeRef, webClassRef } from "@/components/common/webClass";
+import { webAttributeRef } from "@/components/common/webClass";
 import { Action, Text, Type } from "@/constants/tracking";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -331,7 +331,6 @@ export function Sidebar() {
 
     const drawer = (
         <Pressable
-            ref={webClassRef({ "v-navigation-drawer--rail": rail })}
             testID="sidenavbar"
             nativeID="sidenavbar"
             // the navigation landmark

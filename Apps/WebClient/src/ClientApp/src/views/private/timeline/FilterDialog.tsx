@@ -170,7 +170,6 @@ export function FilterDialog({
                     <View className={xs ? "" : "flex-1 px-3"}>
                         <HgDatePicker
                             testID="filterStartDateInput"
-                            nativeID="start-date"
                             hideDetails
                             label="Start Date"
                             value={startDate}
@@ -180,7 +179,6 @@ export function FilterDialog({
                     <View className={xs ? "" : "flex-1 px-3"}>
                         <HgDatePicker
                             testID="filterEndDateInput"
-                            nativeID="end-date"
                             hideDetails
                             label="End Date"
                             value={endDate}

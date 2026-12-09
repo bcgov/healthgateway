@@ -19,7 +19,7 @@ function testPageBreadcrumb(url, dataTestId) {
     }
 
     cy.get("[data-testid=breadcrumbs]").should("be.visible");
-    cy.get(`[data-testid='${dataTestId}'].v-breadcrumbs-item--active`).should(
+    cy.get(`[data-testid='${dataTestId}'][aria-current=page]`).should(
         "be.visible"
     );
     cy.get("[data-testid=breadcrumb-home]")

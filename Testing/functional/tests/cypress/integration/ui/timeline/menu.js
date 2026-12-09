@@ -52,14 +52,16 @@ describe("Menu System", () => {
         );
 
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "false"
         );
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "not.have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "true"
         );
     });
 

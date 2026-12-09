@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { Text } from "react-native";
 
 import { HgTextField } from "@/components/common/HgTextField";
-import { changeText, containsInput, press, render, screen } from "@/test/ui";
+import { changeText, isTextInput, press, render, screen } from "@/test/ui";
 
 describe("HgTextField", () => {
     it("labels the input and passes typed text up", async () => {
@@ -66,7 +66,7 @@ describe("HgTextField", () => {
         expect(screen.getByText("spinner")).toBeTruthy();
     });
 
-    it("web: the test id wraps the input (`[data-testid=x] input`); native: it is the input", async () => {
+    it("the test id is on the input itself", async () => {
         await render(
             <HgTextField
                 label="Email"
@@ -75,7 +75,7 @@ describe("HgTextField", () => {
                 testID="email-input"
             />
         );
-        expect(containsInput(screen.getByTestId("email-input"))).toBe(true);
+        expect(isTextInput(screen.getByTestId("email-input"))).toBe(true);
     });
 
     it("names the input after the placeholder when there is no label", async () => {

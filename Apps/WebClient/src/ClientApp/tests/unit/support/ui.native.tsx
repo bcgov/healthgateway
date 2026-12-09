@@ -236,8 +236,6 @@ export const toggleSwitch = async (el: UiElement) => {
     await fireEvent(el, "valueChange", !isOn(el));
     await settle();
 };
-/** The HTML id a Cypress `#id` selector finds (RN `nativeID`). */
-export const idOf = (el: UiElement) => el.props.nativeID as string | undefined;
 /** An HTML attribute (web only; native has none, so undefined). */
 export const attrOf = (_el: UiElement, _name: string): string | undefined =>
     undefined;
@@ -342,8 +340,8 @@ export const textOf = (el: UiElement): string => {
                 : "";
     return walk(el.props.children);
 };
-/** Whether the element (or, on web, its subtree) contains a native input. */
-export const containsInput = (el: UiElement) =>
+/** Whether the element is itself a native text input. */
+export const isTextInput = (el: UiElement) =>
     typeof el.props.onChangeText === "function";
 export const isWithin = (el: UiElement, ancestor: UiElement): boolean => {
     for (let node: UiElement | null = el; node; node = node.parent) {

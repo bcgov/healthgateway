@@ -76,7 +76,7 @@ export function ProtectiveWordDialog({
                 />
             }
         >
-            <View nativeID="protective-word-modal">
+            <View>
                 <AppText
                     variant="body-medium"
                     testID="protectiveWordModalText"
@@ -99,7 +99,6 @@ export function ProtectiveWordDialog({
                 </AppText>
                 <HgTextField
                     testID="protectiveWordInput"
-                    nativeID="protectiveWord-input"
                     accessibilityLabel="Protective word"
                     placeholder="Protective Word"
                     value={protectiveWord}

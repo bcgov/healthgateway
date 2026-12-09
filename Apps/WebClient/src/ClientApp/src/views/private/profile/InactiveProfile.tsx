@@ -99,7 +99,6 @@ export function InactiveProfile() {
             <View className="flex-row">
                 <HgButton
                     testID="recoverAccountCancelBtn"
-                    nativeID="recoverAccountCancelBtn"
                     text="Recover Account"
                     disabled={submitting}
                     onPress={recoverAccount}

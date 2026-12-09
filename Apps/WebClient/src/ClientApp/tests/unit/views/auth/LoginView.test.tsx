@@ -12,7 +12,7 @@ import { services } from "@/services/container";
 import { useConfigStore } from "@/stores/config.store";
 import { resetRouter } from "@/test/expoRouterMock";
 import { configFixture, fakeAuth, resetStores } from "@/test/fixtures";
-import { idOf, render, screen, textOf, waitFor } from "@/test/ui";
+import { render, screen, textOf, waitFor } from "@/test/ui";
 import { LoginView } from "@/views/auth/LoginView";
 
 const idir = {
@@ -127,10 +127,10 @@ describe("LoginView provider rules (LoginView.vue port)", () => {
         expect(screen.getByText("No login providers configured")).toBeTruthy();
     });
 
-    it("each provider button carries the HTML id the Cypress login helpers click (`#<id>Btn`)", async () => {
+    it("each provider button has the test id `<id>Btn`", async () => {
         withProviders([...configFixture.identityProviders, idir]);
         await render(<LoginView />);
-        expect(idOf(screen.getByTestId("bcscBtn"))).toBe("bcscBtn");
-        expect(idOf(screen.getByTestId("idirBtn"))).toBe("idirBtn");
+        expect(screen.getByTestId("bcscBtn")).toBeTruthy();
+        expect(screen.getByTestId("idirBtn")).toBeTruthy();
     });
 });

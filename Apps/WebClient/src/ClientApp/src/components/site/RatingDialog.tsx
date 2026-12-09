@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText, Dialog, HgButton, Icon } from "@/components/common";
-import { webClassRef } from "@/components/common/webClass";
 import { Action, Rating, Text, Type } from "@/constants/tracking";
 import { useThemeColors } from "@/hooks/useTheme";
 import { services } from "@/services/container";
@@ -51,7 +50,6 @@ export function RatingDialog({ visible, onClose }: Props) {
             testID="ratingDialog"
             actions={
                 <HgButton
-                    nativeID="skipButton"
                     testID="ratingModalSkipBtn"
                     text="Skip"
                     variant="secondary"
@@ -68,30 +66,24 @@ export function RatingDialog({ visible, onClose }: Props) {
                 className="flex-row justify-center gap-2 mb-2"
             >
                 {[1, 2, 3, 4, 5].map((n) => (
-                    <View
-                        ref={webClassRef({ "v-rating__wrapper": true })}
+                    <Pressable
                         key={n}
+                        testID={`formRating-${n}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`}
+                        disabled={submitting}
+                        onPress={() => submit(n, false)}
+                        hitSlop={6}
                     >
-                        <Pressable
-                            testID={`formRating-${n}`}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`}
-                            disabled={submitting}
-                            onPress={() => submit(n, false)}
-                            hitSlop={6}
-                        >
-                            <Icon
-                                name="star"
-                                solid={n <= rating}
-                                size={32}
-                                color={
-                                    n <= rating
-                                        ? colors.accent
-                                        : colors["bc-grey"]
-                                }
-                            />
-                        </Pressable>
-                    </View>
+                        <Icon
+                            name="star"
+                            solid={n <= rating}
+                            size={32}
+                            color={
+                                n <= rating ? colors.accent : colors["bc-grey"]
+                            }
+                        />
+                    </Pressable>
                 ))}
             </View>
         </Dialog>

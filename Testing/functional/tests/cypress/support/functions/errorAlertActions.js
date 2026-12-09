@@ -3,7 +3,7 @@ import { FakeUser } from "./fakeKeycloak";
 import { setupStandardFixtures } from "./intercept";
 
 const addQuickLinkButtonSelector = "[data-testid=add-quick-link-button]";
-const addQuickLinkChipSelector = "[data-testid=quick-link-modal-text] .v-chip";
+const addQuickLinkModalTextSelector = "[data-testid=quick-link-modal-text]";
 const addQuickLinkSubmitButtonSelector = "[data-testid=add-quick-link-btn]";
 const tooManyRequestsStatusCode = 429;
 const serverErrorStatusCode = 500;
@@ -70,29 +70,22 @@ export function testRegisterError(statusCode = serverErrorStatusCode) {
     fakeLogin("/timeline", { user: FakeUser.Unregistered });
 
     cy.location("pathname").should("eq", "/registration");
-    cy.get("[data-testid=emailCheckbox] input")
-        .should("be.enabled")
-        .check({ force: true });
+    cy.setChecked("[data-testid=emailCheckbox]");
     cy.get("[data-testid=emailInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .clear()
         .type(emailAddress);
     cy.get("[data-testid=emailConfirmationInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .clear()
         .type(emailAddress);
     cy.get("[data-testid=smsNumberInput]")
         .should("be.visible")
-        .find("input")
         .should("be.enabled")
         .type(phoneNumber);
-    cy.get("[data-testid=acceptCheckbox] input")
-        .should("be.enabled")
-        .check({ force: true });
+    cy.setChecked("[data-testid=acceptCheckbox]");
     cy.get("[data-testid=registerButton]")
         .should("be.visible")
         .and("be.enabled")
@@ -179,7 +172,7 @@ export function testAddQuickLinkError(statusCode = serverErrorStatusCode) {
         .should("be.visible")
         .should("be.enabled")
         .click();
-    cy.get(`${addQuickLinkChipSelector}[name=Laboratory-filter]`)
+    cy.get(`${addQuickLinkModalTextSelector} [data-testid=Laboratory-filter]`)
         .should("exist")
         .click();
     cy.get(addQuickLinkSubmitButtonSelector)
@@ -329,7 +322,7 @@ export function testEditSmsError(statusCode = serverErrorStatusCode) {
     fakeLogin("/profile");
 
     cy.get("[data-testid=editSMSBtn]").click();
-    cy.get("[data-testid=smsNumberInput] input").clear().type("2506714848");
+    cy.get("[data-testid=smsNumberInput]").clear().type("2506714848");
     cy.get("[data-testid=saveSMSEditBtn]").click();
 
     if (statusCode === tooManyRequestsStatusCode) {
@@ -364,7 +357,6 @@ export function testVerifySmsError(statusCode = serverErrorStatusCode) {
 
     cy.get("[data-testid=verifySMSModalCodeInput]")
         .should("be.visible")
-        .find("input")
         .should("have.focus")
         .type("123456");
 
@@ -394,7 +386,7 @@ export function testEditEmailError(statusCode = serverErrorStatusCode) {
     fakeLogin("/profile");
 
     cy.get("[data-testid=editEmailBtn]").click();
-    cy.get("[data-testid=email-input] input").type(emailAddress);
+    cy.get("[data-testid=email-input]").type(emailAddress);
     cy.get("[data-testid=editEmailSaveBtn]").click();
 
     if (statusCode === tooManyRequestsStatusCode) {

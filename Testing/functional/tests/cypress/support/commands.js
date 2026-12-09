@@ -118,7 +118,7 @@ Cypress.Commands.add(
                 `Authenticating as BC Services Card user ${username} using the UI`
             );
             cy.visit(path);
-            cy.get("#BCSCBtn")
+            cy.get("[data-testid=BCSCBtn]")
                 .should("be.visible")
                 .should("have.text", "BC Services Card")
                 .click();
@@ -147,7 +147,7 @@ Cypress.Commands.add(
         } else {
             cy.log(`Authenticating as KeyCloak user ${username} using the UI`);
             cy.visit(path);
-            cy.get("#KeyCloakBtn")
+            cy.get("[data-testid=KeyCloakBtn]")
                 .should("be.visible")
                 .should("have.text", "KeyCloak")
                 .click();
@@ -272,14 +272,13 @@ Cypress.Commands.add("getTokens", (username, password) => {
 Cypress.Commands.add("readConfig", readEnvironmentConfig);
 
 Cypress.Commands.add("checkOnTimeline", () => {
-    cy.contains("#subject", "Health Records").should("be.visible");
+    cy.contains("[data-testid=subject]", "Health Records").should("be.visible");
 });
 
 Cypress.Commands.add("checkTimelineHasLoaded", () => {
-    cy.contains("#subject", "Health Records").should("exist");
+    cy.contains("[data-testid=subject]", "Health Records").should("exist");
     cy.get("[data-testid=loadingSpinner]").should("not.exist");
-    // Vuetify can retain the overlay element after closing the snackbar.
-    cy.get("[data-testid=loading-toast].v-overlay--active").should("not.exist");
+    cy.get("[data-testid=loading-toast]").should("not.exist");
 });
 
 Cypress.Commands.add("configureSettings", configureTestSettings);
@@ -350,7 +349,17 @@ Cypress.Commands.add(
 Cypress.Commands.add("vSelect", (selector, value) => {
     cy.get(selector).click({ force: true }).trigger("mousedown");
     cy.document()
-        .find(".v-overlay--active.v-menu .v-list-item")
+        .find("[role=listbox] [role=option]")
         .contains(value)
         .click({ force: true });
+});
+
+Cypress.Commands.add("setChecked", (selector, checked = true) => {
+    cy.get(selector).should("not.have.attr", "aria-disabled", "true");
+    cy.get(selector).then(($checkbox) => {
+        if ($checkbox.attr("aria-checked") !== String(checked)) {
+            cy.wrap($checkbox).click({ force: true });
+        }
+    });
+    cy.get(selector).should("have.attr", "aria-checked", String(checked));
 });
