@@ -1,0 +1,15 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
+index cbe9b97..ea0472d 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
+@@ -210,6 +210,10 @@ internal class TabsAppearanceApplicator(
+             val smallLabel =
+                 menuItem.findViewById<TextView>(R.id.navigation_bar_item_small_label_view)
+ 
++            // Health Gateway patch: labels of more than one word ("Health Records") wrap onto two lines; single words
++            // keep the ellipsis, as Android would break them mid-word
++            (menuItem as? NavigationBarItemView)?.setLabelMaxLines(if (smallLabel.text.contains(' ')) 2 else 1)
++
+             val isFontStyleItalic = tabBarAppearance?.tabBarItemTitleFontStyle == "italic"
+ 
+             // Bold is 700, normal is 400 -> https://github.com/facebook/react-native/blob/e0efd3eb5b637bd00fb7528ab4d129f6b3e13d03/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/common/assets/ReactFontManager.kt#L150
