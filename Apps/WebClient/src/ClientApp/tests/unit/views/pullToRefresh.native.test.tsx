@@ -54,7 +54,10 @@ const control = () =>
         screen.queryByTestId("pageScroll")?.props as
             | {
                   refreshControl?: {
-                      props: { onRefresh: () => Promise<void> };
+                      props: {
+                          enabled?: boolean;
+                          onRefresh: () => Promise<void>;
+                      };
                   };
               }
             | undefined
@@ -111,7 +114,7 @@ describe("pull to refresh on Dependents and Services", () => {
             },
         });
         await render(
-            <PageScroll>
+            <PageScroll refreshable>
                 <ServicesView />
             </PageScroll>
         );
@@ -127,7 +130,7 @@ describe("pull to refresh on Dependents and Services", () => {
             .spyOn(services.dependent, "getAll")
             .mockResolvedValue([] as never);
         await render(
-            <PageScroll>
+            <PageScroll refreshable>
                 <DependentsView />
             </PageScroll>
         );
@@ -141,18 +144,18 @@ describe("pull to refresh on Dependents and Services", () => {
     it("is off while the records can't be fetched, on both pages", async () => {
         useConnectivityStore.setState({ isOnline: false });
         await render(
-            <PageScroll>
+            <PageScroll refreshable>
                 <ServicesView />
             </PageScroll>
         );
-        expect(control()).toBeUndefined();
+        expect(control()?.props.enabled).toBe(false);
         await unmount();
         await render(
-            <PageScroll>
+            <PageScroll refreshable>
                 <DependentsView />
             </PageScroll>
         );
-        expect(control()).toBeUndefined();
+        expect(control()?.props.enabled).toBe(false);
     });
 
     describe("refreshDependentsAndRecords", () => {

@@ -2,7 +2,8 @@
 # it by hand (Actions > Android > Run workflow) with a WebClient run's version, or from the Azure DevOps Android pipeline
 # (Apps/WebClient/azure/android.yaml), which passes the version and commit of the WebClient run it was queued from. One
 # Gradle run builds the AAB (uploaded to the Google Play internal testing track when ticked) and the APK (uploaded to
-# BrowserStack when ticked), both signed with the upload key.
+# BrowserStack when ticked), both signed with the upload key. A check job runs first and uploads only to destinations
+# that don't have this version yet; when all the ticked ones have it, nothing is built and the run ends green.
 #
 # The repository is public, so the AAB, APK and R8 mapping are not kept as workflow artifacts (anyone signed in to
 # GitHub could download them): the uploads run in the same job, and the mapping goes to Google Play with the AAB.
@@ -62,10 +63,12 @@ on:
 permissions:
   contents: read
 
-# One at a time: Google Play takes each versionCode once.
+# One at a time: Google Play takes each versionCode once. queue: max keeps every waiting run in line (up to 100);
+# without it, a second waiting run would cancel the first, and the Azure DevOps run following that one would fail.
 concurrency:
   group: android
   cancel-in-progress: false
+  queue: max
 
 env:
   # The store identity (app.config.ts): any APP_ENV but "local" gives ca.bc.gov.myhealth and the app name with no suffix.
@@ -74,15 +77,29 @@ env:
   APP_DIR: Apps/WebClient/src/ClientApp
 
 jobs:
-  build:
-    name: Build and upload
+  # Before the build, on a small runner: fails in seconds on a missing secret or a bad version, and asks each ticked
+  # destination (Google Play, BrowserStack App Automate and App Live) whether it already has this version. The build job
+  # uploads only where it's missing, and is skipped, ending the run green, when every ticked destination has it. With
+  # nothing ticked it always builds, to check that the app builds and signs.
+  check:
+    name: Check what to upload
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write # the Google Play sign-in (Workload Identity Federation)
+    outputs:
+      major: ${{ steps.version.outputs.major }}
+      minor: ${{ steps.version.outputs.minor }}
+      fix: ${{ steps.version.outputs.fix }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      upload_googleplay: ${{ steps.plan.outputs.upload_googleplay }}
+      upload_browserstack: ${{ steps.plan.outputs.upload_browserstack }}
+      upload_app_automate: ${{ steps.plan.outputs.upload_app_automate }}
+      upload_app_live: ${{ steps.plan.outputs.upload_app_live }}
     steps:
-      # A missing secret would otherwise show up only at signing or upload, after a long build.
       - name: Check the secrets
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
@@ -111,6 +128,199 @@ jobs:
           done
           exit $missing
 
+      # A WebClient run is named major.minor.fix.build, the build zero-padded to 4 digits, or ...-custom when it wasn't
+      # built from dev; only dev builds go to the stores. The app gets major.minor.fix as its store version (versionName)
+      # and the build as its versionCode. Google Play only accepts a versionCode above every one it has seen: the old
+      # app's last was 256, and the WebClient pipeline's BuildSeed starts this app at 268. The version written here is the
+      # one scripts/bump-version.js gives (build padded to 4 digits); the build job checks that they match.
+      - name: Check the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Version '$VERSION' is not major.minor.fix.build (the name of a dev WebClient run, e.g. 3.0.0.0268)"
+            exit 1
+          fi
+          major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) fix=$((10#${BASH_REMATCH[3]}))
+          build=$((10#${BASH_REMATCH[4]}))
+          if [ "$build" -lt 1 ]; then
+            echo "::error::Build number ${BASH_REMATCH[4]} is not valid: Google Play needs a versionCode of 1 or more"
+            exit 1
+          fi
+          version=$(printf '%d.%d.%d.%04d' "$major" "$minor" "$fix" "$build")
+          {
+            echo "major=$major"
+            echo "minor=$minor"
+            echo "fix=$fix"
+            echo "build_number=$build"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+          echo "VERSION_CODE=$build" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          printf '### Android %s\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+
+      # Only a short-lived access token for the Google Play Developer API, no credentials file: the build job signs in
+      # again for the upload.
+      - name: Sign in to Google Cloud
+        id: google
+        if: inputs.upload_googleplay
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 300s
+
+      # Google Play rejects a versionCode it has seen before, for good. When this one is already there (a rerun, or a
+      # version an earlier run uploaded), the upload is skipped instead of failing, and the internal testing track is
+      # left as it is: putting this build back on it could replace a newer one. Reads the app's bundles in a throwaway
+      # edit, which it then deletes. The token reaches curl on stdin, not its command line.
+      - name: Check Google Play for this build
+        id: playcheck
+        if: inputs.upload_googleplay
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits"
+          call() {
+            printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | curl -sS --fail-with-body --max-time 60 -K - "$@"
+          }
+          if ! response=$(call -X POST -H "Content-Type: application/json" -d "{}" "$api"); then
+            echo "::error::Couldn't open a Google Play edit to list the app's bundles: $response"
+            exit 1
+          fi
+          edit=$(echo "$response" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+          trap 'call -X DELETE "$api/$edit" > /dev/null || echo "::warning::Could not delete Google Play edit $edit"' EXIT
+          if ! response=$(call "$api/$edit/bundles"); then
+            echo "::error::Couldn't list the app's bundles in Google Play: $response"
+            exit 1
+          fi
+          uploaded=$(echo "$response" | python3 -c '
+          import json, os, sys
+          code = int(os.environ["VERSION_CODE"])
+          bundles = json.load(sys.stdin).get("bundles", [])
+          print("true" if any(int(b.get("versionCode", 0)) == code for b in bundles) else "false")
+          ')
+          echo "uploaded=$uploaded" >> "$GITHUB_OUTPUT"
+          if [ "$uploaded" = true ]; then
+            echo "::notice::Google Play already has versionCode $VERSION_CODE: not uploaded again, internal testing left as it is"
+          else
+            echo "Google Play doesn't have versionCode $VERSION_CODE yet"
+          fi
+
+      # Uploads carry the custom ID HG-Android (Build job), and each is listed under its file's name, HG-<version>.apk;
+      # BrowserStack keeps them for 30 days. A reply this step can't read (BrowserStack doesn't document every list
+      # response) counts as "not there", with a warning: at worst a duplicate upload, never a missing one. Credentials
+      # BrowserStack refuses fail the run here, before the build.
+      - name: Check BrowserStack for this build
+        id: browserstack
+        if: inputs.upload_browserstack
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          CUSTOM_ID: HG-Android
+          FILE_NAME: HG-${{ steps.version.outputs.version }}.apk
+        run: |
+          set -euo pipefail
+          for product in app-automate app-live; do
+            body="$RUNNER_TEMP/browserstack-$product.json"
+            status=$(printf 'user = "%s:%s"\n' "$BROWSERSTACK_USERNAME" "$BROWSERSTACK_ACCESS_KEY" |
+              curl -sS --max-time 60 -K - -o "$body" -w '%{http_code}' \
+                "https://api-cloud.browserstack.com/$product/recent_apps/$CUSTOM_ID?limit=100") || status=000
+            if [ "$status" = 401 ] || [ "$status" = 403 ]; then
+              echo "::error::BrowserStack refused the credentials (HTTP $status): $(head -c 300 "$body")"
+              exit 1
+            fi
+            found=$(python3 - "$body" <<'EOF'
+          import json, os, sys
+          try:
+              with open(sys.argv[1]) as file:
+                  data = json.load(file)
+          except (OSError, ValueError):
+              data = None
+          if isinstance(data, list):
+              print("true" if any(isinstance(app, dict) and app.get("app_name") == os.environ["FILE_NAME"] for app in data) else "false")
+          elif isinstance(data, dict) and "no results" in str(data.get("message", "")).lower():
+              print("false")
+          else:
+              print("unknown")
+          EOF
+            )
+            case "$found" in
+              true) echo "::notice::BrowserStack $product already has $FILE_NAME: not uploaded again" ;;
+              false) echo "BrowserStack $product doesn't have $FILE_NAME yet" ;;
+              *)
+                echo "::warning::Couldn't read BrowserStack's $product upload list (HTTP $status): $(head -c 300 "$body" 2> /dev/null || true); uploading anyway"
+                found=false
+                ;;
+            esac
+            echo "${product//-/_}=$found" >> "$GITHUB_OUTPUT"
+            rm -f "$body"
+          done
+
+      # Uploads only where the version is missing; skips the build when nothing is.
+      - name: Decide what to build and upload
+        id: plan
+        env:
+          UPLOAD_GOOGLEPLAY: ${{ inputs.upload_googleplay }}
+          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+          GOOGLEPLAY_HAS: ${{ steps.playcheck.outputs.uploaded }}
+          APP_AUTOMATE_HAS: ${{ steps.browserstack.outputs.app_automate }}
+          APP_LIVE_HAS: ${{ steps.browserstack.outputs.app_live }}
+        run: |
+          set -euo pipefail
+          needed() { # ticked and not already there
+            if [ "$1" = true ] && [ "$2" != true ]; then echo true; else echo false; fi
+          }
+          googleplay=$(needed "$UPLOAD_GOOGLEPLAY" "$GOOGLEPLAY_HAS")
+          app_automate=$(needed "$UPLOAD_BROWSERSTACK" "$APP_AUTOMATE_HAS")
+          app_live=$(needed "$UPLOAD_BROWSERSTACK" "$APP_LIVE_HAS")
+          browserstack=false
+          if [ "$app_automate" = true ] || [ "$app_live" = true ]; then browserstack=true; fi
+          build=true
+          if { [ "$UPLOAD_GOOGLEPLAY" = true ] || [ "$UPLOAD_BROWSERSTACK" = true ]; } &&
+            [ "$googleplay" = false ] && [ "$browserstack" = false ]; then
+            build=false
+          fi
+          {
+            echo "build=$build"
+            echo "upload_googleplay=$googleplay"
+            echo "upload_browserstack=$browserstack"
+            echo "upload_app_automate=$app_automate"
+            echo "upload_app_live=$app_live"
+          } >> "$GITHUB_OUTPUT"
+          {
+            if [ "$UPLOAD_GOOGLEPLAY" = true ] && [ "$googleplay" = false ]; then
+              echo "- Google Play: versionCode $VERSION_CODE was already uploaded; skipped"
+            fi
+            for product in app_automate app_live; do
+              if [ "$UPLOAD_BROWSERSTACK" = true ] && [ "${!product}" = false ]; then
+                echo "- BrowserStack ${product//_/-}: HG-$APP_VERSION.apk was already uploaded; skipped"
+              fi
+            done
+            if [ "$build" = false ]; then
+              echo "- Not built: every ticked destination already has $APP_VERSION"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$build" = false ]; then
+            echo "::notice::Every ticked destination already has $APP_VERSION: nothing to build"
+          fi
+
+  build:
+    name: Build and upload
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # the Google Play sign-in (Workload Identity Federation)
+    steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,27 +335,24 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
 
-      # A WebClient run is named major.minor.fix.build, the build zero-padded to 4 digits, or ...-custom when it wasn't
-      # built from dev; only dev builds go to the stores. The app gets major.minor.fix as its store version (versionName)
-      # and the build as its versionCode. Google Play only accepts a versionCode above every one it has seen: the old
-      # app's last was 256, and the WebClient pipeline's BuildSeed starts this app at 268.
+      # The version the check job read from the input (see "Check the version").
       - name: Set the app version
         working-directory: ${{ env.APP_DIR }}
         env:
-          VERSION: ${{ inputs.version }}
+          MAJOR: ${{ needs.check.outputs.major }}
+          MINOR: ${{ needs.check.outputs.minor }}
+          FIX: ${{ needs.check.outputs.fix }}
+          BUILD_NUMBER: ${{ needs.check.outputs.build_number }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
-          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Version '$VERSION' is not major.minor.fix.build (the name of a dev WebClient run, e.g. 3.0.0.0268)"
+          name=$(node scripts/bump-version.js set "$MAJOR" "$MINOR" "$FIX" "$BUILD_NUMBER")
+          if [ "$name" != "$VERSION" ]; then
+            echo "::error::scripts/bump-version.js names this version $name, but the check job used $VERSION"
             exit 1
           fi
-          if [ "$((10#${BASH_REMATCH[4]}))" -lt 1 ]; then
-            echo "::error::Build number ${BASH_REMATCH[4]} is not valid: Google Play needs a versionCode of 1 or more"
-            exit 1
-          fi
-          name=$(node scripts/bump-version.js set "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}")
           echo "Version $name, commit $(git rev-parse HEAD)"
-          printf '### Android %s\n- Commit: `%s`\n' "$name" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Commit: `%s`\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "APP_VERSION=$name" >> "$GITHUB_ENV"
 
       - name: Install NPM packages
@@ -166,18 +373,33 @@ jobs:
           fi
           echo "Package: $id"
 
+      # cache: gradle saves Gradle's downloaded dependencies, wrapper and local build cache (~/.gradle/caches and
+      # ~/.gradle/wrapper) under a key hashed from the *.gradle* files, which here are the native modules' in
+      # node_modules (android/ isn't generated yet), so it changes when a native dependency does. A key is saved once
+      # and never updated. Runs from dev save to dev, the default branch, so every later run can restore it.
       - name: Use JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
+      # Opening the keystore with the alias and password here catches a wrong secret in seconds; otherwise it shows up
+      # only when Gradle signs, at the end of the build. The fingerprint printed should match the upload key's on Play
+      # Console's app signing page.
       - name: Install the upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+          if ! details=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.keystore" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD 2>&1); then
+            echo "::error::The upload keystore doesn't open with ANDROID_SIGNING_STORE_PASSWORD, or has no key ANDROID_KEY_ALIAS: $details"
+            exit 1
+          fi
+          echo "$details" | grep -E '^[[:space:]]*(SHA256:|Valid from)' || true
           echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
 
       # android/ is generated (and ignored by git).
@@ -190,6 +412,10 @@ jobs:
       # The generated project signs release builds with the debug key. The injected signing properties (as Android Studio
       # passes them) replace it for these tasks; editing build.gradle wouldn't last, because prebuild --clean regenerates
       # android/. R8 runs (android.enableMinifyInReleaseBuilds) and writes the mapping that goes to Google Play.
+      # Most of the build is compiling native code once per CPU type, so reactNativeArchitectures builds the two ARM ones
+      # only, as phones and BrowserStack's devices use. Google Play lists devices that run only x86 or x86_64 (some
+      # Intel Chromebooks, emulators) as unsupported. Local builds keep all four (gradle.properties), for emulators.
+      # --build-cache reuses the library modules' outputs from the cache restored with the JDK.
       - name: Build the AAB and APK
         working-directory: ${{ env.APP_DIR }}/android
         env:
@@ -197,7 +423,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon \
+          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --build-cache \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
             -Pandroid.injected.signing.store.file="$KEYSTORE_FILE" \
             -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
@@ -231,19 +458,32 @@ jobs:
           ls -l "$out"
 
       # App Automate (what the Appium suite runs, Testing/functional/Appium) and App Live (manual testing) keep separate
-      # uploads. Each is listed under the file's name, HG-<version>.apk, and deleted 30 days after it was last used. The
-      # credentials reach curl on stdin, not its command line.
+      # uploads; this uploads to those the check job found without this version. Each is listed under the file's name,
+      # HG-<version>.apk, with the custom ID HG-Android (the check job lists uploads by it), and kept for 30 days. App
+      # Automate takes the custom ID as a field, App Live inside "data". The credentials reach curl on stdin, not its
+      # command line.
       - name: Upload to BrowserStack
-        if: inputs.upload_browserstack
+        if: needs.check.outputs.upload_browserstack == 'true'
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          UPLOAD_APP_AUTOMATE: ${{ needs.check.outputs.upload_app_automate }}
+          UPLOAD_APP_LIVE: ${{ needs.check.outputs.upload_app_live }}
+          CUSTOM_ID: HG-Android
         run: |
           set -euo pipefail
           echo "Uploading $(basename "$APK")"
           for product in app-automate app-live; do
+            case "$product" in
+              app-automate) wanted=$UPLOAD_APP_AUTOMATE id_field="custom_id=$CUSTOM_ID" ;;
+              app-live) wanted=$UPLOAD_APP_LIVE id_field="data={\"custom_id\": \"$CUSTOM_ID\"}" ;;
+            esac
+            if [ "$wanted" != true ]; then
+              continue
+            fi
             if ! response=$(printf 'user = "%s:%s"\n' "$BROWSERSTACK_USERNAME" "$BROWSERSTACK_ACCESS_KEY" |
-              curl -sS --fail-with-body --max-time 900 -K - -F "file=@$APK" "https://api-cloud.browserstack.com/$product/upload"); then
+              curl -sS --fail-with-body --max-time 900 -K - -F "file=@$APK" --form-string "$id_field" \
+                "https://api-cloud.browserstack.com/$product/upload"); then
               echo "::error::BrowserStack $product upload failed: $response"
               exit 1
             fi
@@ -254,20 +494,21 @@ jobs:
 
       # Writes an external_account credentials file (no key) into the workspace, so it comes after the checkout, and
       # removes it when the job ends. The Google Play steps depend only on the signed build, not on the BrowserStack
-      # upload: a BrowserStack failure still fails the run, but doesn't hold up the release.
+      # upload: a BrowserStack failure still fails the run, but doesn't hold up the release. Skipped when the check job
+      # found this versionCode in Google Play already.
       - name: Sign in to Google Cloud
         id: google
-        if: ${{ !cancelled() && inputs.upload_googleplay && steps.outputs.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.check.outputs.upload_googleplay == 'true' && steps.outputs.outcome == 'success' }}
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ secrets.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
 
-      # The internal testing track is available to its testers within minutes, with no review. A versionCode Google Play
-      # has already seen is rejected here: run a new WebClient build for a new one. If Play Console refuses the commit
-      # with "Changes cannot be sent for review automatically" (other listing changes are waiting), set
+      # The internal testing track is available to its testers within minutes, with no review. If Play Console refuses
+      # the commit with "Changes cannot be sent for review automatically" (other listing changes are waiting), set
       # changesNotSentForReview to true and send them for review in Play Console.
-      # Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload.
+      # Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload (a version the
+      # check job found already uploaded isn't recorded there).
       - name: Upload to Google Play
         id: googleplay
         if: ${{ !cancelled() && steps.google.outcome == 'success' }}

@@ -78,6 +78,7 @@
         "eslint-plugin-unused-imports": "4.4.1",
         "jest-axe": "11.0.0",
         "jest-environment-jsdom": "30.5.2",
+        "patch-package": "^8.0.1",
         "prettier": "3.10.1",
         "react-native-svg-transformer": "1.5.3",
         "typescript": "6.0.3"
@@ -103,7 +104,8 @@
         "lintcheck": "npm run lintcheck:app",
         "lintcheck:app": "npm run types && eslint . --max-warnings 0 && prettier --check .",
         "test": "jest",
-        "test:coverage": "jest --coverage"
+        "test:coverage": "jest --coverage",
+        "postinstall": "patch-package"
     },
     "private": true,
     "main": "expo-router/entry",

@@ -1,15 +1,17 @@
 # Builds the Android app from the commit and version of a WebClient pipeline run, by starting the Android GitHub Action
 # (.github/workflows/android.yml) in bcgov/healthgateway and following it to the end: this run passes or fails with it.
 # The build, signing and uploads all happen in GitHub, with repository secrets, and Google Play access goes through
-# Workload Identity Federation (no service account key), so this pipeline holds no signing or Play material. Queue it by
-# hand: Run pipeline > Resources > webclient picks the run, by default the latest successful dev run, and the boxes pick
-# where the build goes (both on by default; untick both to only check that the app builds and signs):
-#   Upload to BrowserStack    the APK, to App Automate and App Live
-#   Upload to Google Play     the AAB and its R8 mapping, to the internal testing track; promote it to the other tracks
-#                             in Play Console
+# Workload Identity Federation (no service account key), so this pipeline holds no signing or Play material. It runs
+# every morning (schedules, below) on the latest successful dev WebClient run, at the same time as ios.yaml, with the
+# parameters' defaults. Queued by hand, Run pipeline > Resources > webclient picks the run, by default the same one, and
+# the boxes pick where the build goes (untick both to only check that the app builds and signs):
+#   Upload to BrowserStack    on by default: the APK, to App Automate and App Live
+#   Upload to Google Play     off by default until the first Play upload is confirmed: the AAB and its R8 mapping, to
+#                             the internal testing track; promote it to the other tracks in Play Console
 # The Check stage (webclient-check-stage.yaml) builds only a WebClient run that succeeded and is newer than any this
 # pipeline has built; with nothing new, the run ends green with the build skipped. Tick "Allow a build that isn't newer"
-# to build a version again (for example to upload one an earlier run only built).
+# to build a version again (for example to upload one an earlier run only built). android.yml then uploads only where
+# the version is missing (Google Play, App Automate, App Live), and builds nothing when every ticked one has it already.
 # "GitHub branch" picks the branch whose copy of android.yml runs (dev unless you are testing a change to the workflow);
 # the code built is always the WebClient run's commit. android.yml lists the GitHub secrets and the Google Play setup.
 #
@@ -37,7 +39,7 @@ parameters:
   - name: UploadToGooglePlay
     displayName: Upload to Google Play (internal testing)
     type: boolean
-    default: true
+    default: false
   - name: AllowOlderBuild
     displayName: Allow a build that isn't newer
     type: boolean
@@ -49,6 +51,19 @@ parameters:
 
 trigger: none
 pr: none
+
+# A scheduled run takes the parameters' defaults (BrowserStack only, for now) and the latest successful dev run of
+# WebClient. When that run is no newer than the last one built, the Check stage ends the run green with the build
+# skipped. Times are UTC: 12:00 is 5:00 in British Columbia, which keeps Pacific Daylight Time (UTC-7) all year, the
+# same time as ios.yaml. always: a new WebClient run doesn't need a new commit here (WebClient also builds when Common
+# does).
+schedules:
+  - cron: "0 12 * * *"
+    displayName: Every morning at 5:00 Pacific Time
+    branches:
+      include:
+        - dev
+    always: true
 
 resources:
   pipelines:

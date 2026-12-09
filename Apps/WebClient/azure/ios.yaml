@@ -9,7 +9,8 @@
 #   Upload to TestFlight      the App Store IPA, to App Store Connect
 # The Check stage (webclient-check-stage.yaml) builds only a WebClient run that succeeded and is newer than any this
 # pipeline has built; with nothing new, the run ends green with the build skipped. Tick "Allow a build that isn't newer"
-# to build a version again (for example to upload one an earlier run only built).
+# to build a version again (for example to upload one an earlier run only built). ios.yml then uploads only where the
+# version is missing (TestFlight, App Automate, App Live), and builds nothing when every ticked one has it already.
 # "GitHub branch" picks the branch whose copy of ios.yml runs (dev unless you are testing a change to the workflow); the
 # code built is always the WebClient run's commit. ios.yml lists the GitHub secrets and the provisioning profiles.
 #

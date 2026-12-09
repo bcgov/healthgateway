@@ -4,7 +4,7 @@ import { TimelineView } from "@/views/private/timeline/TimelineView";
 
 export default function Timeline() {
     return (
-        <PageScroll>
+        <PageScroll refreshable>
             <LazyTab>
                 <TimelineView />
             </LazyTab>
