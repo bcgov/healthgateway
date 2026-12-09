@@ -71,10 +71,11 @@ appId: hg.local
           - tapOn:
                 id: "loginSheetCloseBtn"
                 optional: true
-          # from the Log In page (a cancelled login) or another signed-out page, the logo leads to the landing page
-          - tapOn:
-                text: "Go to Health Gateway home page"
-                optional: true
+          # from the Log In page (a cancelled login) or another signed-out page: the app's link to its start page
+          - runFlow:
+                file: open-link.yaml
+                env:
+                    LINK: healthgateway://
           - runFlow:
                 when:
                     visible:

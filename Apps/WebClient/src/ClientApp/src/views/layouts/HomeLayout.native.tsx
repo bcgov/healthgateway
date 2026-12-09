@@ -29,16 +29,14 @@ function useBackLeadsSomewhere(): boolean {
 }
 
 /**
- * Native: the Home tab is a stack so pages reached from it (Profile, Other record sources) keep the tab bar
- * and get the platform back gesture, as the web client keeps its drawer on them. Home shows the logo in the
- * navigation bar; the pages above it the back button and their title (`useNativeStackOptions`). Web: `HomeLayout.web.tsx`.
- * Security and Terms of Service are not here: they go over whichever tab opened them (`app/(settings)`).
+ * Renders the Home tab as a stack, so the pages reached from it (Profile, Other record sources) keep the tab bar and the
+ * back gesture, as the web client keeps its drawer on them. Security and Terms of Service go over whichever tab opened
+ * them instead (`app/(settings)`).
  */
 export default function HomeStackLayout() {
     const screenOptions = useNativeStackOptions({
         roots: ["home"],
         titles: homeStackTitles,
-        backTitle: "Home",
         withoutMenu: useBackLeadsSomewhere() ? MENU_PAGES : [],
     });
     return <Stack screenOptions={screenOptions} />;

@@ -7,10 +7,11 @@ import { services } from "@/services/container";
 import { useAuthStore } from "@/stores/auth.store";
 
 /**
- * The Health Gateway logo's link (HeaderComponent.vue's router-link), for the web header and the native navigation bars.
- * Signed in → Home (the route guard redirects non-registered states to the right page); signed out → landing. Avoids the
- * web client's gap where a signed-in user who is not yet in the "registered" state (profile still loading, pending
- * deletion) was sent to the marketing page.
+ * Returns the Health Gateway logo's link (HeaderComponent.vue's router-link) for the web header and the native
+ * navigation bars: Home signed in, where the route guard redirects other states to the right page, and the landing
+ * page signed out. Unlike the web client, a signed-in user who isn't registered yet (profile still loading, pending
+ * deletion) isn't sent to the marketing page.
+ * @returns The link's destination, and a function that tracks the press and goes there.
  */
 export function useLogoLink() {
     const router = useRouter();
@@ -18,10 +19,6 @@ export function useLogoLink() {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const destination = isAuthenticated ? Path.Home : Path.Root;
 
-    /**
-     * Web: browser history, like the web client's link. Native: replaces the page. `dismissTo` did nothing on real
-     * devices from another tab, and a push would stack another copy, leaving something to swipe back to.
-     */
     function follow() {
         services.tracking.trackEvent({
             action: Action.InternalLink,
@@ -32,6 +29,8 @@ export function useLogoLink() {
         if (Platform.OS === "web") {
             router.push(destination);
         } else if (pathname !== destination) {
+            // a replace: `dismissTo` did nothing on real devices from another tab, and a push would stack another copy
+            // to swipe back to
             router.replace(destination);
         }
     }

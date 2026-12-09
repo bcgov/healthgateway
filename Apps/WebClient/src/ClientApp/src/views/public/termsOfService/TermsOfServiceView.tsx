@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { HgAlert, PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { Loading } from "@/components/site/Loading";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { isSessionEnded } from "@/models/errors";
 import { services } from "@/services/container";
@@ -34,14 +35,14 @@ export function TermsOfServiceView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Terms of Service",
+                        text: PageTitles.TermsOfService,
                         to: Path.TermsOfService,
                         active: true,
                         testId: "breadcrumb-terms-of-service",
                     },
                 ]}
             />
-            <PageTitle title="Terms of Service" inNavigationBar />
+            <PageTitle title={PageTitles.TermsOfService} alwaysInBarOnIOS />
             <Loading isLoading={html === undefined && !error} />
             {error ? (
                 <HgAlert

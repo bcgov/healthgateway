@@ -28,14 +28,17 @@ steps:
       version: 24.x
 
   # The Node major is part of the key so a node_modules cached under another Node version is never restored as a hit.
+  # So are the patch-package patches (postinstall), in the restore prefix too: a node_modules restored with other
+  # patches already applied fails patch-package (half applied, it can neither apply nor reverse), and an exact hit skips
+  # the install, which would keep the old patches.
   - task: Cache@2
     displayName: "Fetch NPM Cache"
     condition: eq(variables['NPMInstall'], true)
     inputs:
-      key: 'npm | "$(Agent.OS)" | node24 | $(App.Home)/src/ClientApp/package-lock.json'
+      key: 'npm | "$(Agent.OS)" | node24 | $(App.Home)/src/ClientApp/patches/*.patch | $(App.Home)/src/ClientApp/package-lock.json'
       path: "$(App.Home)/src/ClientApp/node_modules"
       cacheHitVar: "CACHE_RESTORED"
-      restoreKeys: 'npm | "$(Agent.OS)" | node24'
+      restoreKeys: 'npm | "$(Agent.OS)" | node24 | $(App.Home)/src/ClientApp/patches/*.patch'
 
   - task: Npm@1
     displayName: "Installing NPM Packages"

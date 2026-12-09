@@ -1,11 +1,10 @@
 import { useRouter } from "expo-router";
 import { useNavigation } from "expo-router/react-navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorAlert } from "@/components/site/ErrorAlert";
-import { getEntryTypeDetails } from "@/constants/entryType";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { toHref } from "@/navigation/href";
 import { useTimelineStore } from "@/stores/timeline.store";
@@ -14,10 +13,10 @@ import { TimelineEntryView } from "./entries";
 import { EntryDetailsLayout } from "./EntryDetailsLayout";
 
 /**
- * iOS and Android: a timeline entry on a page of its own, pushed on the tab's stack over the timeline that opened it
- * (`FullscreenTimelineEntry`), titled with the record type. Leaving it (Back, the back swipe, Android's back) closes the
- * entry. Widening the window (a Duo unfolding) goes back to the timeline at once, where the entry's card carries on
- * expanded. With no entry to show (a link opened straight to it, or the app restarted there) it goes to `timelinePath`.
+ * Native: shows a timeline entry on its own page, which `FullscreenTimelineEntry` pushes over the timeline on narrow
+ * windows. Leaving the page closes the entry. If the window widens, the page goes back to the timeline, where the
+ * entry's card stays expanded. With no entry to show (a link opened straight to it, or the app restarted there), it
+ * goes to `timelinePath`.
  *
  * The Health Records and Dependents tabs can each have one open at once, so each page keeps the entry it opened with
  * rather than following the shared selection, which the other tab's page may have taken over.
@@ -36,7 +35,6 @@ export function TimelineEntryPage({ timelinePath }: { timelinePath: string }) {
     const instant = useTimelineStore((s) => s.entryPageInstant);
     const updated = useTimelineStore((s) => s.updatedEntry);
     const updatedOnArrival = useRef(updated);
-    const title = getEntryTypeDetails(opened?.entry.type)?.recordName ?? "";
 
     const leave = () => {
         if (navigation.canGoBack()) {
@@ -45,13 +43,6 @@ export function TimelineEntryPage({ timelinePath }: { timelinePath: string }) {
             router.replace(toHref(timelinePath));
         }
     };
-
-    useLayoutEffect(() => {
-        navigation.setOptions({
-            title,
-            headerBackButtonDisplayMode: "minimal",
-        });
-    }, [navigation, title]);
 
     // leaving the page, however it is left, closes its entry: only its own, not one the other tab has open since
     useEffect(

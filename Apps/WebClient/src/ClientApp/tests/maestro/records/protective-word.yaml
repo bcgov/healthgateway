@@ -53,20 +53,18 @@ tags:
           - tapOn:
                 id: "protectiveWordContinueBtn"
 # iOS: Maestro can't see into a React Native dialog, or past it to the page (AGENTS.md). The page vanishing from its
-# view is the dialog opening. The word's field takes the cursor as the dialog opens (native), so nothing is tapped by
-# guesswork and the word goes to that field; the return key submits.
+# view (the navigation bar's gear with it) is the dialog opening. The word's field takes the cursor as the dialog opens
+# (native), so nothing is tapped by guesswork and the word goes to that field; the return key submits.
 - runFlow:
       when:
           platform: iOS
       commands:
           - extendedWaitUntil:
-                visible:
-                    id: "timeline-page-title"
+                visible: "Settings"
                 timeout: 20000
                 optional: true
           - extendedWaitUntil:
-                notVisible:
-                    id: "timeline-page-title"
+                notVisible: "Settings"
                 timeout: 120000
           - inputText: ${MAESTRO_HG_PROTECTIVE_WORD}
           - pressKey: Enter
@@ -83,10 +81,10 @@ tags:
       id: "protectiveWordModal"
 - assertVisible:
       id: "medicationTitle"
-# back to the top of the page
+# back to the top of the page (the filter is there: this account has records)
 - scrollUntilVisible:
       element:
-          id: "timeline-page-title"
+          id: "filterDropdown"
       direction: UP
       speed: 80
       timeout: 20000

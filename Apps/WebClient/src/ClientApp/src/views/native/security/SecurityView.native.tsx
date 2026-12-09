@@ -13,6 +13,7 @@ import {
 } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { type Environment, environmentsOf } from "@/config/environments";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { useLocalAuthMethod } from "@/hooks/useAppLock";
 import { useThemeColors } from "@/hooks/useTheme";
@@ -339,14 +340,14 @@ export function SecurityView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Security",
+                        text: PageTitles.Security,
                         to: Path.Security,
                         active: true,
                         testId: "breadcrumb-security",
                     },
                 ]}
             />
-            <PageTitle title="Security" inNavigationBar />
+            <PageTitle title={PageTitles.Security} alwaysInBarOnIOS />
             <View className="flex-row items-start">
                 <View className="flex-1 mr-3">
                     <AppText variant="h3" className="mb-2">

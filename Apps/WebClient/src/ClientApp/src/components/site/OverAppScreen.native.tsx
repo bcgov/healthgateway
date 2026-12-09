@@ -18,12 +18,11 @@ import { useNativeStackOptions } from "./useNativeStackOptions";
 const ROUTE = { key: "overApp", name: "overApp" } as const;
 
 /**
- * Native: a screen shown over the app (the intro, the lock screen, Update required), which is outside every stack, as
- * the app's pages are: the environment banner (none on Production), then a native stack of its one page, so the
- * platform draws the same navigation bar the app's pages have (`useNativeStackOptions`), where the platform puts it on
- * each device: the logo, and the signed-out settings menu without the app's pages, which are behind this screen
- * (`overApp`). The bar runs to the screen's sides, as the app's do; the content keeps inside the side insets. Covers the
- * status bar's inset itself. Web: `OverAppScreen.web.tsx`.
+ * Renders a screen over the app (the intro, the lock screen, Update required), outside every stack: the environment
+ * banner, then a stack of its one page, so it gets the same navigation bar as the app's pages (`useNativeStackOptions`).
+ * The bar's logo isn't a link and its settings menu leaves out the app's pages, as they're behind this screen
+ * (`overApp`). The bar runs to the screen's sides and the content keeps inside the side insets. The screen covers the
+ * status bar's inset itself.
  */
 export function OverAppScreen({ children }: { children: React.ReactNode }) {
     const colors = useThemeColors();

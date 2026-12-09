@@ -5,9 +5,10 @@ tags:
 ---
 - tapOn:
       id: "menu-btn-health-records-link"
+# the page's title is in the navigation bar, named as its tab is: leaving Home is the page opening
 - extendedWaitUntil:
-      visible:
-          id: "timeline-page-title"
+      notVisible:
+          id: "add-quick-link-button"
       timeout: 8000
 - tapOn:
       id: "menu-btn-home-link"

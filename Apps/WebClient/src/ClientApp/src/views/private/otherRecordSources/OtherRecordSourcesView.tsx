@@ -11,6 +11,7 @@ import {
     type RecordSourceTile,
 } from "@/constants/accessLinks";
 import { ExternalUrl } from "@/constants/externalUrls";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import {
     Action,
@@ -206,14 +207,14 @@ export function OtherRecordSourcesView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Other record sources",
+                        text: PageTitles.OtherRecordSources,
                         to: Path.OtherRecordSources,
                         active: true,
                         testId: "breadcrumb-other-record-sources",
                     },
                 ]}
             />
-            <PageTitle title="Other record sources" />
+            <PageTitle title={PageTitles.OtherRecordSources} />
             <ExternalLinkConfirmationDialog
                 visible={pending !== undefined}
                 trackingOrigin={Origin.OtherRecordSources}

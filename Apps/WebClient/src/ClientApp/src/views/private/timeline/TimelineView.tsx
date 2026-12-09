@@ -3,9 +3,9 @@ import { View } from "react-native";
 import { HgButton, PageTitle } from "@/components/common";
 import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { EntryType, entryTypes as allEntryTypes } from "@/constants/entryType";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { Action, Text, Type } from "@/constants/tracking";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { services } from "@/services/container";
 import { selectWebConfig, useConfigStore } from "@/stores/config.store";
 import {
@@ -31,7 +31,6 @@ export function TimelineView() {
     );
     // re-evaluated when the configuration changes
     useConfigStore((s) => s.config);
-    const { xs } = useBreakpoint();
     const notesAreLoading = useNoteStore(selectNotesAreLoading);
     const openNoteDialog = useNoteDialogStore((s) => s.openDialog);
     const notesAreEnabled = ConfigUtil.isDatasetEnabled(EntryType.Note);
@@ -44,7 +43,7 @@ export function TimelineView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Health Records",
+                        text: PageTitles.HealthRecords,
                         to: Path.Timeline,
                         active: true,
                         testId: "breadcrumb-timeline",
@@ -53,16 +52,20 @@ export function TimelineView() {
             />
             <PageTitle
                 testID="timeline-page-title"
-                title="Health Records"
-                append={
+                title={PageTitles.HealthRecords}
+            />
+            <Timeline
+                hdid={hdid}
+                entryTypes={entryTypes}
+                commentsAreEnabled={commentsAreEnabled}
+                refreshable
+                filterBarAction={
                     notesAreEnabled && !notesAreLoading ? (
                         <HgButton
                             testID="addNoteBtn"
                             variant="secondary"
                             icon="pen-to-square"
-                            // the label shows from sm up (d-none d-sm-inline)
-                            text={xs ? "" : "Add a Note"}
-                            accessibilityLabel="Add a Note"
+                            text="Add a Note"
                             onPress={() => {
                                 services.tracking.trackEvent({
                                     action: Action.ButtonClick,
@@ -74,12 +77,6 @@ export function TimelineView() {
                         />
                     ) : undefined
                 }
-            />
-            <Timeline
-                hdid={hdid}
-                entryTypes={entryTypes}
-                commentsAreEnabled={commentsAreEnabled}
-                refreshable
             />
         </View>
     );

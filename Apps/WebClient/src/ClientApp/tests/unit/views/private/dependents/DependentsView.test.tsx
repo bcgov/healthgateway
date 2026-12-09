@@ -462,25 +462,24 @@ describe("Dependents", () => {
             jest.spyOn(services.dependent, "getAll").mockResolvedValue([
                 dependent("KID"),
             ]);
+            // the file's 1366-wide window: native shows the title on the page too, but its back button is in the bar
             await render(<DependentTimelineView id="KID" />);
             expect(textOf(screen.getByTestId("page-title"))).toContain(
                 "Health Records for Sam T"
             );
-            // breadcrumbs are web only
             if (Platform.OS === "web") {
                 expect(
                     textOf(screen.getByTestId("breadcrumb-dependent-name"))
                 ).toContain("Sam T");
+                await press(screen.getByTestId("backBtn"));
+                expect(router.push).toHaveBeenCalledWith("/dependents");
             } else {
                 expect(
                     screen.queryByTestId("breadcrumb-dependent-name")
                 ).toBeNull();
+                expect(screen.queryByTestId("backBtn")).toBeNull();
             }
             expect(screen.queryByTestId("add-comment-text-area")).toBeNull();
-            await press(screen.getByTestId("backBtn"));
-            expect(
-                Platform.OS === "web" ? router.push : router.dismissTo
-            ).toHaveBeenCalledWith("/dependents");
         });
     });
 });

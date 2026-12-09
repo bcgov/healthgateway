@@ -20,6 +20,9 @@ import { useHeaderMenu, useSettingsMenu } from "./useHeaderMenu";
 
 const arrowBack = require("@/assets/icons/android/arrow_back.xml") as number;
 
+// puts the arrow and title where the platform's own back arrow puts them (16dp and 72dp in)
+const outerBackPosition = { marginStart: -12, marginEnd: 20 };
+
 /**
  * The back arrow the bar draws for `outerBack` (the platform draws none: the page is first in its own stack), in the
  * navigation slot, as the top app bar shows its own: an arrow, no label (the page's name is its description).
@@ -28,7 +31,7 @@ function OuterBackButton({ label, goBack }: OuterBack) {
     const colors = useThemeColors();
     const scheme = useColorScheme();
     return (
-        <Host matchContents colorScheme={scheme}>
+        <Host matchContents colorScheme={scheme} style={outerBackPosition}>
             <IconButton onClick={goBack} modifiers={[testID("headerBackBtn")]}>
                 <Icon
                     source={arrowBack}
@@ -140,10 +143,11 @@ function outerBackOptions(target: OuterBack): NativeStackNavigationOptions {
 }
 
 /**
- * Android: the logo in the top app bar's navigation slot, the drawn back arrow, and the actions above (Compose, from
- * `@expo/ui`). `overApp`: the bar of a screen that covers the app (`OverAppScreen`): the logo is not a link, and the
- * settings menu leaves out the app's own pages, which are behind the screen; no bell or Refresh. iOS:
- * `nativeHeaderItems.ios.tsx`.
+ * Returns the top app bar's own items, in Compose (`@expo/ui`): the logo in the navigation slot, the drawn back arrow,
+ * and the actions (`NativeHeaderMenu`).
+ * @param options.overApp Whether the bar is on a screen that covers the app (`OverAppScreen`), where the logo isn't a
+ * link, the settings menu leaves out the app's pages behind it, and there's no bell or Refresh.
+ * @returns The bar options for the logo and the actions, and a builder for a drawn back arrow.
  */
 export function useNativeHeaderItems({
     overApp = false,

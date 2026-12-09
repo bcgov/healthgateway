@@ -8,24 +8,16 @@ import { hrefProps } from "@/utils/hrefProps";
 
 import { useLogoLink } from "./useLogoLink";
 
-/**
- * The artwork's own bounds inside both logo files (their viewBox is 0 0 2423 759, with a wide empty margin): drawn
- * cropped to it, the logo fills the bar's height, which makes "Health Gateway" about the size of the breadcrumbs' text
- * (16px) instead of seven tenths of it.
- */
+// The artwork's own bounds in both logo files (whose viewBox has a wide empty margin): cropped to them, the logo fills
+// the bar's height, so "Health Gateway" is about the size of the breadcrumbs' text (16px) rather than 70% of it.
 const ARTWORK = { x: 140, y: 145, width: 2150, height: 530 };
-/** Fits iOS's 44pt navigation bar (Android's top app bar is taller); the same on both, so the text matches. */
-const LOGO_HEIGHT = 38;
+const LOGO_HEIGHT = 38; // fits iOS's 44pt navigation bar; the same on Android's taller bar, so the text matches
 const LOGO_WIDTH = Math.round((LOGO_HEIGHT * ARTWORK.width) / ARTWORK.height);
 const VIEW_BOX = `${ARTWORK.x} ${ARTWORK.y} ${ARTWORK.width} ${ARTWORK.height}`;
 
-/** The bar's item height: iOS's navigation bar; the logo is centred in it. */
-const ITEM_HEIGHT = 44;
+const ITEM_HEIGHT = 44; // iOS's navigation bar, for the logo to centre in
 
-/**
- * The logo as the navigation bar draws it, at the bar's size. Decorative: `HeaderLogo`'s link names it, and on the
- * screens over the app (`StaticHeaderLogo`) their own text names the app.
- */
+// decorative: `HeaderLogo`'s link names it, and the screens over the app name the app in their own text
 function HeaderLogoImage() {
     // Dark variant: the navy wordmark, crest text and mountains become pale blue (docs/theming.md).
     const Logo = useColorScheme() === "dark" ? HgLogoDark : HgLogo;
@@ -42,8 +34,8 @@ function HeaderLogoImage() {
 }
 
 /**
- * Native: the Health Gateway logo on the left of a navigation bar, on each tab's first page and every page outside the
- * tabs; the link home, as in the web header.
+ * Renders the Health Gateway logo as the link home, as in the web header, for a navigation bar with no title or back
+ * button (`useNativeStackOptions`).
  */
 export function HeaderLogo() {
     const logo = useLogoLink();
@@ -52,7 +44,6 @@ export function HeaderLogo() {
             testID="headerLogo"
             accessibilityRole="link"
             accessibilityLabel="Go to Health Gateway home page"
-            // native only today; a real link should this ever render on web
             {...hrefProps(logo.destination)}
             onPress={(event) => {
                 event.preventDefault();
@@ -67,8 +58,8 @@ export function HeaderLogo() {
 }
 
 /**
- * Native: the logo on the navigation bar of a screen that covers the app (`OverAppScreen`: the intro, the lock screen,
- * Update required). Not a link: the app's pages are behind the screen.
+ * Renders the logo, not as a link, for the bar of a screen that covers the app (`OverAppScreen`: the intro, the lock
+ * screen, Update required), as the app's pages are behind it.
  */
 export function StaticHeaderLogo() {
     return (

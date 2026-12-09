@@ -55,7 +55,7 @@ describe("LockScreen", () => {
         jest.useRealTimers();
     });
 
-    it("has the environment banner and the app's navigation bar: the logo and the gear", async () => {
+    it("has the environment banner and the app's navigation bar with the gear", async () => {
         await render(<LockScreen />);
         expect(
             navigationBarRightItems().map((i) => [i.type, i.accessibilityLabel])

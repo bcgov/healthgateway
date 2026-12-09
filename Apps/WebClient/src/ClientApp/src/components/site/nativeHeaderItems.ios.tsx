@@ -5,7 +5,7 @@ import type {
     NativeStackNavigationOptions,
 } from "expo-router/native-stack";
 import { SymbolView } from "expo-symbols";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
 
 import { useThemeColors } from "@/hooks/useTheme";
 import {
@@ -17,7 +17,6 @@ import {
 import { DEFAULT_BACK_TITLE, type OuterBack } from "@/navigation/stackBack";
 import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
-import { fonts } from "@/theme";
 
 import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
 import { sfSymbols } from "./headerMenuSymbols";
@@ -55,14 +54,14 @@ function toMenuItem(
     };
 }
 
-/** The system back button's text size (17pt) and its chevron's. */
-const BACK_TEXT_SIZE = 17;
+/** The system back button's chevron size. */
 const BACK_CHEVRON_SIZE = 20;
 
 /**
- * The back button the bar draws for `outerBack` (UIKit draws none: the page is first in its own stack): the chevron and
- * the name of the page it returns to, as the system back button shows them, in the bar's shared glass on iOS 26. A bar
- * button item cannot show both an image and a title, so it is a custom item.
+ * The back button the bar draws for `outerBack` (UIKit draws none: the page is first in its own stack): only the
+ * chevron, as the system back button shows it with `headerBackButtonDisplayMode: "minimal"` (an entry page), in the
+ * bar's shared glass on iOS 26. A label naming the page it returns to crowded the centred title (owner, 2026-12-08),
+ * so the name is its accessibility label instead.
  */
 function OuterBackButton({ label, goBack }: OuterBack) {
     const colors = useThemeColors();
@@ -76,11 +75,10 @@ function OuterBackButton({ label, goBack }: OuterBack) {
             onPress={goBack}
             hitSlop={8}
             style={{
+                width: 44,
                 height: 44,
-                flexDirection: "row",
                 alignItems: "center",
-                gap: 4,
-                paddingHorizontal: 4,
+                justifyContent: "center",
             }}
         >
             <SymbolView
@@ -89,16 +87,6 @@ function OuterBackButton({ label, goBack }: OuterBack) {
                 weight="semibold"
                 tintColor={colors.primary}
             />
-            <Text
-                numberOfLines={1}
-                style={{
-                    fontFamily: fonts.regular,
-                    fontSize: BACK_TEXT_SIZE,
-                    color: colors.primary,
-                }}
-            >
-                {label}
-            </Text>
         </Pressable>
     );
 }
@@ -116,13 +104,13 @@ function outerBackOptions(target: OuterBack): NativeStackNavigationOptions {
 }
 
 /**
- * iOS: the navigation bar's own items. The logo sits on the bar without the shared Liquid Glass background (iOS 26);
- * the bell, the page's Refresh (when it has pull to refresh) and the account or settings button (a gear either way,
- * as the app's own settings; web shows the initials) share one glass capsule, the account or settings menu
- * being a UIMenu: sections become inline groups, Dark Mode and Support submenus. Android: `nativeHeaderItems.android.tsx`.
- * `overApp`: the bar of a screen that covers the app (`OverAppScreen`: the intro, the lock screen, Update required): the
- * logo is not a link and the settings menu leaves out the app's own pages, as those are behind the screen
- * (`useSettingsMenu`); no bell or Refresh.
+ * Returns the navigation bar's own items. The logo sits on the bar without the shared Liquid Glass background (iOS 26).
+ * The bell, the page's Refresh (when it has pull to refresh) and the account or settings menu share one glass capsule,
+ * the menu being a UIMenu with its sections as inline groups and Dark Mode and Support as submenus. The menu's button is
+ * a gear whether signed in or out; only web shows the user's initials.
+ * @param options.overApp Whether the bar is on a screen that covers the app (`OverAppScreen`), where the logo isn't a
+ * link, the settings menu leaves out the app's pages behind it (`useSettingsMenu`), and there's no bell or Refresh.
+ * @returns The bar options for the logo, the menu and its neighbours, and a builder for a drawn back button.
  */
 export function useNativeHeaderItems({
     overApp = false,

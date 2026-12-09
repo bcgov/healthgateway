@@ -1,0 +1,22 @@
+# Signed out, the logo on the Log In page leads to the landing page.
+appId: hg.local
+tags:
+    - signedOut
+---
+- runFlow: ../subflows/start-signed-out.yaml
+# with more than one identity provider, the page lists them instead of starting one
+- runFlow:
+      file: ../subflows/open-link.yaml
+      env:
+          LINK: healthgateway://login
+- extendedWaitUntil:
+      visible:
+          id: "loginPicker"
+      timeout: 8000
+- tapOn: "Go to Health Gateway home page"
+- extendedWaitUntil:
+      visible:
+          id: "btnLogin"
+      timeout: 8000
+# end where the next flow starts, and check it
+- runFlow: ../subflows/end-signed-out.yaml

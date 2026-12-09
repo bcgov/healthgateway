@@ -14,6 +14,7 @@ const breakpoint = {
     lgAndUp: true,
     isMobile: false,
     inlineEntryDetails: true,
+    titleInHeader: false,
 };
 let overridden = false;
 
@@ -40,6 +41,7 @@ export function setBreakpoint(width: number, height = Math.max(width, 900)) {
     breakpoint.inlineEntryDetails =
         width >= 960 ||
         (Platform.OS !== "web" && Math.min(width, height) >= 600);
+    breakpoint.titleInHeader = Platform.OS !== "web" && width < 960;
     version += 1;
     listeners.forEach((listener) => listener());
 }

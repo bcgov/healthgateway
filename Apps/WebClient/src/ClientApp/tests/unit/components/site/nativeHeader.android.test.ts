@@ -23,6 +23,7 @@ import { useHeaderMenuStore } from "@/stores/headerMenu.store";
 import { useNotificationStore } from "@/stores/notification.store";
 import { usePageRefreshStore } from "@/stores/pageRefresh.store";
 import { useThemeStore } from "@/stores/theme.store";
+import { setBreakpoint } from "@/test/breakpointMock";
 import { resetRouter } from "@/test/expoRouterMock";
 import {
     configFixture,
@@ -111,6 +112,7 @@ describe("native navigation bar (Android)", () => {
     beforeEach(() => {
         resetRouter(Path.Home);
         useConfigStore.setState({ config: configFixture, status: "loaded" });
+        setBreakpoint(402);
     });
     afterEach(() => {
         updateStores(() => {
@@ -294,17 +296,7 @@ describe("native navigation bar (Android)", () => {
                 expect(buttonIds()).toEqual(["settingsMenuBtn"]);
             });
 
-            it("the logo is not a link: the app's pages are behind the screen", async () => {
-                const { result } = await renderHook(() =>
-                    useNativeHeaderItems({ overApp: true })
-                );
-                await renderSlot(result.current.logo.headerLeft);
-                expect(
-                    screen.getByTestId("headerLogo").props
-                ).not.toHaveProperty("accessibilityRole", "link");
-            });
-
-            it("stack options: the logo, no title, no back, the menu", async () => {
+            it("shows the logo, not a link, and only the settings menu on the bar, with no title or back button", async () => {
                 const { result } = await renderHook(() =>
                     useNativeStackOptions({ overApp: true })
                 );
@@ -313,7 +305,9 @@ describe("native navigation bar (Android)", () => {
                 expect(o.headerBackVisible).toBe(false);
                 expect(o.title).toBe("");
                 await renderSlot(o.headerLeft);
-                expect(screen.getByTestId("headerLogo")).toBeTruthy();
+                expect(
+                    screen.getByTestId("headerLogo").props
+                ).not.toHaveProperty("accessibilityRole", "link");
                 await renderSlot(o.headerRight);
                 expect(buttonIds()).toEqual(["settingsMenuBtn"]);
             });
@@ -322,9 +316,11 @@ describe("native navigation bar (Android)", () => {
         it("the logo links home on the app's own bars", async () => {
             const { result } = await renderHook(() => useNativeHeaderItems());
             await renderSlot(result.current.logo.headerLeft);
-            expect(screen.getByTestId("headerLogo").props).toHaveProperty(
-                "accessibilityRole",
-                "link"
+            const logo = screen.getByTestId("headerLogo");
+            expect(logo.props).toHaveProperty("accessibilityRole", "link");
+            expect(logo.props).toHaveProperty(
+                "accessibilityLabel",
+                "Go to Health Gateway home page"
             );
         });
 
@@ -377,23 +373,38 @@ describe("native navigation bar (Android)", () => {
             return result.current({ route: { name } });
         };
 
-        it("a stack's first page: the logo, no title, no back, the menu", async () => {
-            const o = await options("home", { roots: ["home"] });
+        it("shows a stack's first page with its title and the menu but no back button", async () => {
+            const o = await options("home", {
+                roots: ["home"],
+                titles: { home: "Home" },
+            });
             expect(o.headerShown).toBe(true);
             expect(o.headerBackVisible).toBe(false);
-            expect(o.title).toBe("");
-            await renderSlot(o.headerLeft);
-            expect(screen.getByTestId("headerLogo")).toBeTruthy();
+            expect(o.headerLeft).toBeUndefined();
+            expect(o.title).toBe("Home");
             await renderSlot(o.headerRight);
             expect(buttonIds()).toEqual(["settingsMenuBtn"]);
         });
 
-        it("a page above it: back to the first page, its own title, the menu", async () => {
-            const o = await options("profile", {
-                roots: ["home"],
-                titles: { profile: "Profile" },
-                backTitle: "Home",
-            });
+        it("shows a pushed page with its title, the menu and a back button named for the page beneath", async () => {
+            const home = { key: "h", name: "home" };
+            const profile = { key: "p", name: "profile" };
+            const navigation: StackNavigation = {
+                getState: () => ({
+                    type: "stack",
+                    index: 1,
+                    routes: [home, profile],
+                }),
+                getParent: () => undefined,
+                goBack: () => undefined,
+            };
+            const { result } = await renderHook(() =>
+                useNativeStackOptions({
+                    roots: ["home"],
+                    titles: { home: "Home", profile: "Profile" },
+                })
+            );
+            const o = result.current({ route: profile, navigation });
             expect(o.headerLeft).toBeUndefined();
             expect(o.title).toBe("Profile");
             expect(o.headerBackTitle).toBe("Home");
@@ -462,6 +473,67 @@ describe("native navigation bar (Android)", () => {
                 withoutMenu: ["profile"],
             });
             expect(o.headerRight).toBeUndefined();
+        });
+
+        it("shows the logo on a stack's first page without a title", async () => {
+            const o = await options("index", {});
+            expect(o.title).toBe("");
+            expect(o.headerBackVisible).toBe(false);
+            await renderSlot(o.headerLeft);
+            expect(screen.getByTestId("headerLogo")).toBeTruthy();
+        });
+
+        it("shows no logo on a pushed page without a title: only the back arrow", async () => {
+            const o = await options("entry", { roots: ["index"] });
+            expect(o.title).toBe("");
+            expect(o.headerLeft).toBeUndefined();
+        });
+
+        describe("on a window 960pt wide or more, where the page shows its title", () => {
+            beforeEach(() => {
+                setBreakpoint(1024);
+            });
+
+            it("leaves a title the iOS bar always shows (titleAlwaysInBar) on the page", async () => {
+                const o = await options("security", {
+                    roots: [],
+                    titles: { security: "Security" },
+                    titleAlwaysInBar: ["security"],
+                });
+                expect(o.title).toBe("");
+            });
+
+            it("shows the logo instead of a stack's first page's title", async () => {
+                const o = await options("home", {
+                    roots: ["home"],
+                    titles: { home: "Home" },
+                });
+                expect(o.title).toBe("");
+                await renderSlot(o.headerLeft);
+                expect(screen.getByTestId("headerLogo")).toBeTruthy();
+            });
+
+            it("shows only the back arrow on a pushed page, still named for the page beneath", async () => {
+                const routes = [
+                    { key: "h", name: "home" },
+                    { key: "p", name: "profile" },
+                ];
+                const navigation: StackNavigation = {
+                    getState: () => ({ type: "stack", index: 1, routes }),
+                    getParent: () => undefined,
+                    goBack: () => undefined,
+                };
+                const { result } = await renderHook(() =>
+                    useNativeStackOptions({
+                        roots: ["home"],
+                        titles: { home: "Home", profile: "Profile" },
+                    })
+                );
+                const o = result.current({ route: routes[1], navigation });
+                expect(o.title).toBe("");
+                expect(o.headerBackTitle).toBe("Home");
+                expect(o.headerLeft).toBeUndefined();
+            });
         });
 
         it("the bar sits below the shell's banners without the status bar's height again", async () => {
