@@ -59,7 +59,7 @@ const BACK_CHEVRON_SIZE = 20;
 
 /**
  * The back button the bar draws for `outerBack` (UIKit draws none: the page is first in its own stack): only the
- * chevron, as the system back button shows it with `headerBackButtonDisplayMode: "minimal"` (an entry page), in the
+ * chevron, as the system back button shows it with `headerBackButtonDisplayMode: "minimal"` (every pushed page), in the
  * bar's shared glass on iOS 26. A label naming the page it returns to crowded the centred title (owner, 2026-12-08),
  * so the name is its accessibility label instead.
  */
