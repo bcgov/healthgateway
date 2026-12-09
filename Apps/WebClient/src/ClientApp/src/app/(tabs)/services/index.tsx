@@ -4,7 +4,7 @@ import { ServicesView } from "@/views/private/services/ServicesView";
 
 export default function Services() {
     return (
-        <PageScroll>
+        <PageScroll refreshable>
             <LazyTab>
                 <ServicesView />
             </LazyTab>

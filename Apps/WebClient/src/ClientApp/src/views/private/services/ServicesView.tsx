@@ -7,6 +7,7 @@ import { Loading } from "@/components/site/Loading";
 import { OfflineNotice } from "@/components/site/OfflineNotice";
 import { DataSource } from "@/constants/dataSource";
 import { ServiceName } from "@/constants/entryType";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { columnWidth, useColumns } from "@/hooks/useGrid";
 import { usePagePull } from "@/hooks/usePagePull";
@@ -95,7 +96,7 @@ export function ServicesView() {
             <Breadcrumb
                 items={[
                     {
-                        text: "Services",
+                        text: PageTitles.Services,
                         to: Path.Services,
                         active: true,
                         testId: "breadcrumb-services",
@@ -103,7 +104,7 @@ export function ServicesView() {
                 ]}
             />
             <Loading isLoading={patientDataAreLoading && !syncing} />
-            <PageTitle title="Services" />
+            <PageTitle title={PageTitles.Services} />
             <AppText className="mb-4 tracking-normal">
                 You can check and update your Organ Donor Registry information
                 here. More health services will be added in future.

@@ -45,6 +45,24 @@ function browserOn(userAgent: string, maxTouchPoints = 0) {
     });
 }
 
+describe("HomeView title", () => {
+    beforeEach(() => {
+        setBreakpoint(1366);
+        resetRouter("/home");
+        services.initialize(configFixture, fakeAuth());
+    });
+    afterEach(() => {
+        resetStores();
+        jest.restoreAllMocks();
+    });
+
+    it("shows 'Home' as the `subject` title", async () => {
+        signInRegistered();
+        await render(<HomeView />);
+        expect(textOf(screen.getByTestId("subject"))).toBe("Home");
+    });
+});
+
 describe("HomeView Get the App card (on a phone or tablet)", () => {
     beforeEach(() => {
         setBreakpoint(1366);

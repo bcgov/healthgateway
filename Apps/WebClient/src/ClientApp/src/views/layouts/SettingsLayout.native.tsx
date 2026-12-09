@@ -8,14 +8,15 @@ import { useMemo } from "react";
 
 import { SettingsPage, WayBackContext } from "@/components/site/SettingsPage";
 import { useNativeStackOptions } from "@/components/site/useNativeStackOptions";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { type OuterBack, shownTitle } from "@/navigation/stackBack";
 import { useAuthStore } from "@/stores/auth.store";
 
 /** The pages this stack holds, by route name. */
 const settingsTitles: Readonly<Record<string, string>> = {
-    security: "Security",
-    termsOfService: "Terms of Service",
+    security: PageTitles.Security,
+    termsOfService: PageTitles.TermsOfService,
 };
 
 /** Neither page shows the account menu: Back is the way out of each, so the menu is left off. */
@@ -46,7 +47,7 @@ export default function SettingsStackLayout() {
             beneathTitle !== undefined
                 ? { label: beneathTitle, goBack: () => rootNavigation.goBack() }
                 : {
-                      label: signedOut ? "Log In" : "Home",
+                      label: signedOut ? PageTitles.LogIn : PageTitles.Home,
                       goBack: () =>
                           router.replace(signedOut ? Path.Root : Path.Home),
                   },
@@ -56,12 +57,21 @@ export default function SettingsStackLayout() {
         roots: [],
         titles: settingsTitles,
         withoutMenu: MENU_PAGES,
+        // iOS: beside the back chevron at every width, iPad included (owner, 2026-12-08)
+        titleAlwaysInBar: MENU_PAGES,
     });
 
     return (
         <WayBackContext.Provider value={wayBack}>
             <Stack
-                screenOptions={screenOptions}
+                // iOS: Back is only the chevron, as the drawn one (`OuterBackButton`) is, still named for the page
+                // beneath to VoiceOver (Android's arrow has no label). Android: the title is centred, as on iOS (owner,
+                // 2026-12-08), where it is the platform's own place for a page with a back button.
+                screenOptions={(props) => ({
+                    ...screenOptions(props),
+                    headerBackButtonDisplayMode: "minimal",
+                    headerTitleAlign: "center",
+                })}
                 screenLayout={({ children }) => (
                     <SettingsPage titles={settingsTitles}>
                         {children}

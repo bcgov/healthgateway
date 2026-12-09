@@ -7,7 +7,7 @@ import { renderHook } from "@/test/ui";
 // the hook itself, not the setBreakpoint mock every other test gets (jest.setup.js)
 jest.unmock("@/hooks/useBreakpoint");
 
-const inlineAt = async (width: number, height: number) => {
+const breakpointAt = async (width: number, height: number) => {
     jest.spyOn(Dimensions, "get").mockReturnValue({
         width,
         height,
@@ -15,8 +15,11 @@ const inlineAt = async (width: number, height: number) => {
         fontScale: 1,
     });
     const { result } = await renderHook(() => useBreakpoint());
-    return result.current.inlineEntryDetails;
+    return result.current;
 };
+
+const inlineAt = async (width: number, height: number) =>
+    (await breakpointAt(width, height)).inlineEntryDetails;
 
 describe("useBreakpoint inlineEntryDetails", () => {
     afterEach(() => {
@@ -50,5 +53,23 @@ describe("useBreakpoint inlineEntryDetails", () => {
 
     it("stays full screen in an iPad's narrow split view", async () => {
         expect(await inlineAt(507, 1024)).toBe(false);
+    });
+});
+
+describe("useBreakpoint titleInHeader", () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    const native = Platform.OS !== "web";
+
+    it(`is ${native} under 960 wide`, async () => {
+        expect((await breakpointAt(402, 874)).titleInHeader).toBe(native);
+        expect((await breakpointAt(959, 440)).titleInHeader).toBe(native);
+    });
+
+    it("is false from 960 wide", async () => {
+        expect((await breakpointAt(960, 600)).titleInHeader).toBe(false);
+        expect((await breakpointAt(1366, 1024)).titleInHeader).toBe(false);
     });
 });

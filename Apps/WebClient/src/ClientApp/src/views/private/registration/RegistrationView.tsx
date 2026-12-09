@@ -12,6 +12,7 @@ import {
 } from "@/components/common";
 import { Loading } from "@/components/site/Loading";
 import { ErrorSourceType, ErrorType } from "@/constants/errorType";
+import { PageTitles } from "@/constants/pageTitles";
 import { Path } from "@/constants/path";
 import { useThemeColors } from "@/hooks/useTheme";
 import { isSessionEnded, ResultError } from "@/models/errors";
@@ -293,7 +294,7 @@ export function RegistrationView() {
 
     return (
         <View>
-            <PageTitle title="Registration" />
+            <PageTitle title={PageTitles.Registration} />
             <AppText variant="title-large" className="text-bc-grey mb-3">
                 Communication Preferences (Optional)
             </AppText>

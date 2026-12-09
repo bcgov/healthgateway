@@ -89,7 +89,17 @@ function StatusPill({ testID, label }: { testID: string; label: string }) {
  * Native: while the page is on screen, its pull to refresh is also the navigation bar's Refresh button
  * (`usePageRefreshStore`).
  */
-export function PageScroll({ children }: { children: React.ReactNode }) {
+export function PageScroll({
+    children,
+    refreshable = false,
+}: {
+    children: React.ReactNode;
+    /**
+     * Whether the route offers pull to refresh (defaults to false). The page registers what a pull does with
+     * `usePageRefresh`; until it does, or while it can't fetch, the pull does nothing.
+     */
+    refreshable?: boolean;
+}) {
     const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
     const scrollToTop = useCallback(
         () => scroll.current?.scrollTo({ y: 0, animated: false }),
@@ -123,7 +133,8 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
     // set at once, so a second pull or Refresh press in the same moment cannot start another before state catches up
     const inFlight = useRef(false);
     const onRefresh = async () => {
-        if (inFlight.current) {
+        // iOS: a pull with nothing to run springs back, as `refreshing` never turned on
+        if (inFlight.current || !refresh) {
             return;
         }
         inFlight.current = true;
@@ -135,7 +146,7 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
             setTimeout(resolve, REFRESH_INDICATOR_MIN_MS)
         );
         try {
-            await refresh?.(recordPulls);
+            await refresh(recordPulls);
             await shownLongEnough;
         } finally {
             inFlight.current = false;
@@ -151,9 +162,9 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         latestRefresh.current = onRefresh;
     });
-    const refreshable = refresh !== undefined;
+    const canRefresh = refreshable && refresh !== undefined;
     useEffect(() => {
-        if (!focused || !refreshable) {
+        if (!focused || !canRefresh) {
             return;
         }
         const run = () => void latestRefresh.current();
@@ -163,7 +174,7 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
                 usePageRefreshStore.setState({ refresh: undefined });
             }
         };
-    }, [focused, refreshable]);
+    }, [focused, canRefresh]);
     useEffect(() => {
         if (!focused || !refreshing) {
             return;
@@ -176,11 +187,16 @@ export function PageScroll({ children }: { children: React.ReactNode }) {
             <ScrollView
                 ref={scroll}
                 testID="pageScroll"
+                // There from the first render: adding a RefreshControl later rebuilds the ScrollView's native tree
+                // (iOS: a new first child; Android: a wrapping layout), which remounts the page, and its effects run
+                // again (Health Records lost the filter a quick link had just set).
                 refreshControl={
-                    refresh ? (
+                    refreshable ? (
                         <RefreshControl
                             refreshing={refreshing}
                             onRefresh={onRefresh}
+                            // Android: no pull until the page can refresh; iOS has no such switch (see onRefresh)
+                            enabled={canRefresh}
                             tintColor={colors.primary}
                             colors={[colors.primary]}
                         />

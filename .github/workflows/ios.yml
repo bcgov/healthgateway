@@ -1,8 +1,10 @@
 # Builds the iOS app (Apps/WebClient/src/ClientApp) and, when asked, uploads it to BrowserStack and TestFlight. Run it by
-# hand (Actions > iOS > Run workflow) with a WebClient run's version; the Azure DevOps iOS pipeline will later start it
-# with the version and commit of the WebClient run it was queued from. One archive is exported as an App Store IPA (built
-# on every run, uploaded to TestFlight when ticked) and, for BrowserStack, an Ad Hoc IPA: BrowserStack re-signs the app
-# for its devices and doesn't take App Store exports.
+# hand (Actions > iOS > Run workflow) with a WebClient run's version, or from the Azure DevOps iOS pipeline
+# (Apps/WebClient/azure/ios.yaml), which passes the version and commit of the WebClient run it was queued from. One
+# archive is exported as an App Store IPA (built on every build, uploaded to TestFlight when ticked) and, for
+# BrowserStack, an Ad Hoc IPA: BrowserStack re-signs the app for its devices and doesn't take App Store exports. A check
+# job runs first and uploads only to destinations that don't have this version yet; when all the ticked ones have it,
+# nothing is built and the run ends green.
 #
 # The repository is public, so the IPAs are not kept as workflow artifacts (anyone signed in to GitHub could download
 # them): the uploads run in the same job, and the dSYMs go to App Store Connect with the TestFlight upload.
@@ -26,7 +28,8 @@
 #   BROWSERSTACK_USERNAME                     (BrowserStack upload only)
 #   BROWSERSTACK_ACCESS_KEY                   (BrowserStack upload only)
 # Repository variable (optional):
-#   XCODE_VERSION                             an installed Xcode to use instead of the image's default, e.g. 27.2
+#   XCODE_VERSION                             an installed Xcode to use instead of 27.2 (when the runner has it) or the
+#                                             image's default, e.g. 27.3
 name: iOS
 
 # "(ADO <id>)" when Apps/WebClient/azure/ios.yaml started it: that pipeline finds its run by this name.
@@ -61,10 +64,12 @@ on:
 permissions:
   contents: read
 
-# One at a time: App Store Connect takes each build number once.
+# One at a time: App Store Connect takes each build number once. queue: max keeps every waiting run in line (up to 100);
+# without it, a second waiting run would cancel the first, and the Azure DevOps run following that one would fail.
 concurrency:
   group: ios
   cancel-in-progress: false
+  queue: max
 
 env:
   # The store identity (app.config.ts): any APP_ENV but "local" gives ca.bc.gov.myhealth and the app name with no suffix.
@@ -74,13 +79,26 @@ env:
   APP_DIR: Apps/WebClient/src/ClientApp
 
 jobs:
-  build:
-    name: Build and upload
-    # Expo SDK 58 / React Native 0.88 must be built against the iOS 27 SDK; the macos-26 image has no Xcode 27.
-    runs-on: xcode-27
-    timeout-minutes: 90
+  # Before the build, on a small Linux runner: fails in seconds on a missing secret, a bad version or an API key App
+  # Store Connect refuses, and asks each ticked destination (TestFlight, BrowserStack App Automate and App Live) whether
+  # it already has this version. The build job uploads only where it's missing, and is skipped, ending the run green,
+  # when every ticked destination has it. With nothing ticked it always builds, to check that the app builds and signs.
+  check:
+    name: Check what to upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      major: ${{ steps.version.outputs.major }}
+      minor: ${{ steps.version.outputs.minor }}
+      fix: ${{ steps.version.outputs.fix }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      upload_testflight: ${{ steps.plan.outputs.upload_testflight }}
+      upload_browserstack: ${{ steps.plan.outputs.upload_browserstack }}
+      upload_app_automate: ${{ steps.plan.outputs.upload_app_automate }}
+      upload_app_live: ${{ steps.plan.outputs.upload_app_live }}
     steps:
-      # A missing secret would otherwise show up only at signing or upload, after a long build.
       - name: Check the secrets
         env:
           APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64: ${{ secrets.APPLE_APP_STORE_BUILD_CERTIFICATE_BASE64 }}
@@ -111,6 +129,203 @@ jobs:
           done
           exit $missing
 
+      # A WebClient run is named major.minor.fix.build, the build zero-padded to 4 digits, or ...-custom when it wasn't
+      # built from dev; only dev builds go to the stores. The app gets major.minor.fix as its store version and the
+      # build as its build number (CFBundleVersion). The version written here is the one scripts/bump-version.js gives
+      # (build padded to 4 digits); the build job checks that they match.
+      - name: Check the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Version '$VERSION' is not major.minor.fix.build (the name of a dev WebClient run, e.g. 3.0.0.0268)"
+            exit 1
+          fi
+          major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) fix=$((10#${BASH_REMATCH[3]}))
+          build=$((10#${BASH_REMATCH[4]}))
+          if [ "$build" -lt 1 ]; then
+            echo "::error::Build number ${BASH_REMATCH[4]} is not valid: App Store Connect needs 1 or more"
+            exit 1
+          fi
+          version=$(printf '%d.%d.%d.%04d' "$major" "$minor" "$fix" "$build")
+          {
+            echo "major=$major"
+            echo "minor=$minor"
+            echo "fix=$fix"
+            echo "build_number=$build"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=$major.$minor.$fix" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+          printf '### iOS %s\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+
+      # App Store Connect rejects a build number it has seen for this version, for good. When this one is already there
+      # (a rerun, or a version an earlier run uploaded), the TestFlight upload is skipped instead of failing. A wrong or
+      # revoked API key fails here, in seconds. The API token is a JWT signed with the key (ES256, five minutes); it
+      # reaches curl on stdin, not its command line.
+      - name: Check TestFlight for this build
+        id: testflight
+        if: inputs.upload_testflight
+        env:
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER_95 }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY_95 }}
+        run: |
+          set -euo pipefail
+          token=$(ruby -ropenssl -rjson -rbase64 -e '
+            key = OpenSSL::PKey.read(ENV.fetch("ASC_PRIVATE_KEY"))
+            now = Time.now.to_i
+            encode = ->(data) { Base64.urlsafe_encode64(data, padding: false) }
+            header = { alg: "ES256", kid: ENV.fetch("ASC_KEY_ID"), typ: "JWT" }
+            claims = { iss: ENV.fetch("ASC_ISSUER_ID"), iat: now, exp: now + 300, aud: "appstoreconnect-v1" }
+            input = [header, claims].map { |part| encode.(part.to_json) }.join(".")
+            # OpenSSL gives a DER sequence of r and s; a JWT takes them as two 32-byte big-endian numbers
+            der = key.sign(OpenSSL::Digest::SHA256.new, input)
+            signature = OpenSSL::ASN1.decode(der).value.map { |number| number.value.to_s(2).rjust(32, "\0") }.join
+            puts "#{input}.#{encode.(signature)}"
+          ')
+          echo "::add-mask::$token"
+          asc() {
+            printf 'header = "Authorization: Bearer %s"\n' "$token" |
+              curl -sS --fail-with-body --max-time 60 -K - -G "$@"
+          }
+          if ! apps=$(asc --data-urlencode "filter[bundleId]=$BUNDLE_ID" --data-urlencode "fields[apps]=bundleId" \
+            https://api.appstoreconnect.apple.com/v1/apps); then
+            echo "::error::App Store Connect refused the API key (APP_STORE_CONNECT_*_95 secrets): $apps"
+            exit 1
+          fi
+          app=$(echo "$apps" | python3 -c '
+          import json, os, sys
+          ids = [a["id"] for a in json.load(sys.stdin)["data"] if a["attributes"]["bundleId"] == os.environ["BUNDLE_ID"]]
+          print(ids[0] if ids else "")
+          ')
+          if [ -z "$app" ]; then
+            echo "::error::The App Store Connect API key can't see an app with bundle ID $BUNDLE_ID"
+            exit 1
+          fi
+          if ! builds=$(asc --data-urlencode "filter[app]=$app" --data-urlencode "filter[version]=$BUILD_NUMBER" \
+            --data-urlencode "filter[preReleaseVersion.version]=$MARKETING_VERSION" --data-urlencode "limit=1" \
+            https://api.appstoreconnect.apple.com/v1/builds); then
+            echo "::error::Couldn't list the app's builds in App Store Connect: $builds"
+            exit 1
+          fi
+          uploaded=$(echo "$builds" | python3 -c 'import json, sys; print("true" if json.load(sys.stdin)["data"] else "false")')
+          echo "uploaded=$uploaded" >> "$GITHUB_OUTPUT"
+          if [ "$uploaded" = true ]; then
+            echo "::notice::App Store Connect already has $MARKETING_VERSION ($BUILD_NUMBER): not uploaded again"
+          else
+            echo "App Store Connect doesn't have $MARKETING_VERSION ($BUILD_NUMBER) yet"
+          fi
+
+      # Uploads carry the custom ID HG-iOS (build job), and each is listed under its file's name, HG-<version>.ipa;
+      # BrowserStack keeps them for 30 days. A reply this step can't read (BrowserStack doesn't document every list
+      # response) counts as "not there", with a warning: at worst a duplicate upload, never a missing one. Credentials
+      # BrowserStack refuses fail the run here, before the build.
+      - name: Check BrowserStack for this build
+        id: browserstack
+        if: inputs.upload_browserstack
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          CUSTOM_ID: HG-iOS
+          FILE_NAME: HG-${{ steps.version.outputs.version }}.ipa
+        run: |
+          set -euo pipefail
+          for product in app-automate app-live; do
+            body="$RUNNER_TEMP/browserstack-$product.json"
+            status=$(printf 'user = "%s:%s"\n' "$BROWSERSTACK_USERNAME" "$BROWSERSTACK_ACCESS_KEY" |
+              curl -sS --max-time 60 -K - -o "$body" -w '%{http_code}' \
+                "https://api-cloud.browserstack.com/$product/recent_apps/$CUSTOM_ID?limit=100") || status=000
+            if [ "$status" = 401 ] || [ "$status" = 403 ]; then
+              echo "::error::BrowserStack refused the credentials (HTTP $status): $(head -c 300 "$body")"
+              exit 1
+            fi
+            found=$(python3 - "$body" <<'EOF'
+          import json, os, sys
+          try:
+              with open(sys.argv[1]) as file:
+                  data = json.load(file)
+          except (OSError, ValueError):
+              data = None
+          if isinstance(data, list):
+              print("true" if any(isinstance(app, dict) and app.get("app_name") == os.environ["FILE_NAME"] for app in data) else "false")
+          elif isinstance(data, dict) and "no results" in str(data.get("message", "")).lower():
+              print("false")
+          else:
+              print("unknown")
+          EOF
+            )
+            case "$found" in
+              true) echo "::notice::BrowserStack $product already has $FILE_NAME: not uploaded again" ;;
+              false) echo "BrowserStack $product doesn't have $FILE_NAME yet" ;;
+              *)
+                echo "::warning::Couldn't read BrowserStack's $product upload list (HTTP $status): $(head -c 300 "$body" 2> /dev/null || true); uploading anyway"
+                found=false
+                ;;
+            esac
+            echo "${product//-/_}=$found" >> "$GITHUB_OUTPUT"
+            rm -f "$body"
+          done
+
+      # Uploads only where the version is missing; skips the build when nothing is.
+      - name: Decide what to build and upload
+        id: plan
+        env:
+          UPLOAD_TESTFLIGHT: ${{ inputs.upload_testflight }}
+          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+          TESTFLIGHT_HAS: ${{ steps.testflight.outputs.uploaded }}
+          APP_AUTOMATE_HAS: ${{ steps.browserstack.outputs.app_automate }}
+          APP_LIVE_HAS: ${{ steps.browserstack.outputs.app_live }}
+        run: |
+          set -euo pipefail
+          needed() { # ticked and not already there
+            if [ "$1" = true ] && [ "$2" != true ]; then echo true; else echo false; fi
+          }
+          testflight=$(needed "$UPLOAD_TESTFLIGHT" "$TESTFLIGHT_HAS")
+          app_automate=$(needed "$UPLOAD_BROWSERSTACK" "$APP_AUTOMATE_HAS")
+          app_live=$(needed "$UPLOAD_BROWSERSTACK" "$APP_LIVE_HAS")
+          browserstack=false
+          if [ "$app_automate" = true ] || [ "$app_live" = true ]; then browserstack=true; fi
+          build=true
+          if { [ "$UPLOAD_TESTFLIGHT" = true ] || [ "$UPLOAD_BROWSERSTACK" = true ]; } &&
+            [ "$testflight" = false ] && [ "$browserstack" = false ]; then
+            build=false
+          fi
+          {
+            echo "build=$build"
+            echo "upload_testflight=$testflight"
+            echo "upload_browserstack=$browserstack"
+            echo "upload_app_automate=$app_automate"
+            echo "upload_app_live=$app_live"
+          } >> "$GITHUB_OUTPUT"
+          {
+            if [ "$UPLOAD_TESTFLIGHT" = true ] && [ "$testflight" = false ]; then
+              echo "- TestFlight: $MARKETING_VERSION ($BUILD_NUMBER) was already uploaded; skipped"
+            fi
+            for product in app_automate app_live; do
+              if [ "$UPLOAD_BROWSERSTACK" = true ] && [ "${!product}" = false ]; then
+                echo "- BrowserStack ${product//_/-}: HG-$APP_VERSION.ipa was already uploaded; skipped"
+              fi
+            done
+            if [ "$build" = false ]; then
+              echo "- Not built: every ticked destination already has $APP_VERSION"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$build" = false ]; then
+            echo "::notice::Every ticked destination already has $APP_VERSION: nothing to build"
+          fi
+
+  build:
+    name: Build and upload
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    # Expo SDK 58 / React Native 0.88 must be built against the iOS 27 SDK; the macos-26 image has no Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,26 +340,24 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
 
-      # A WebClient run is named major.minor.fix.build, the build zero-padded to 4 digits, or ...-custom when it wasn't
-      # built from dev; only dev builds go to the stores. The app gets major.minor.fix as its store version and the
-      # build as its build number (CFBundleVersion).
+      # The version the check job read from the input (see "Check the version").
       - name: Set the app version
         working-directory: ${{ env.APP_DIR }}
         env:
-          VERSION: ${{ inputs.version }}
+          MAJOR: ${{ needs.check.outputs.major }}
+          MINOR: ${{ needs.check.outputs.minor }}
+          FIX: ${{ needs.check.outputs.fix }}
+          BUILD_NUMBER: ${{ needs.check.outputs.build_number }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
-          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Version '$VERSION' is not major.minor.fix.build (the name of a dev WebClient run, e.g. 3.0.0.0268)"
+          name=$(node scripts/bump-version.js set "$MAJOR" "$MINOR" "$FIX" "$BUILD_NUMBER")
+          if [ "$name" != "$VERSION" ]; then
+            echo "::error::scripts/bump-version.js names this version $name, but the check job used $VERSION"
             exit 1
           fi
-          if [ "$((10#${BASH_REMATCH[4]}))" -lt 1 ]; then
-            echo "::error::Build number ${BASH_REMATCH[4]} is not valid: App Store Connect needs 1 or more"
-            exit 1
-          fi
-          name=$(node scripts/bump-version.js set "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}")
           echo "Version $name, commit $(git rev-parse HEAD)"
-          printf '### iOS %s\n- Commit: `%s`\n' "$name" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Commit: `%s`\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "APP_VERSION=$name" >> "$GITHUB_ENV"
           echo "IPA_NAME=HG-$name.ipa" >> "$GITHUB_ENV"
 
@@ -167,8 +380,12 @@ jobs:
           echo "Bundle ID: $id"
 
       # expo-modules-jsi is always compiled from source, so the Swift toolchain matters: older Xcode fails SwiftPM
-      # resolution or that compile.
+      # resolution or that compile. Xcode 27.2 when the runner has it: the patched react-native-screens (patches/)
+      # leading-aligns the tabs' page titles with iOS 27.2's UINavigationItem.titleAlignment, compiled only against the
+      # iOS 27.2 SDK; an older Xcode builds its fallback (the browser navigation item style). Its build version and the
+      # runner image's go into the ccache key (below).
       - name: Select Xcode
+        id: xcode
         env:
           XCODE_VERSION: ${{ vars.XCODE_VERSION }}
         run: |
@@ -181,13 +398,23 @@ jobs:
               exit 1
             fi
             sudo xcode-select -s "$app"
+          elif [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
           fi
           xcodebuild -version
           version=$(xcodebuild -version | awk 'NR==1 { print $2 }')
-          if [ "${version%%.*}" -lt 27 ]; then
+          major=${version%%.*}
+          minor=$(echo "$version" | awk -F. '{ print ($2 == "" ? 0 : $2) }')
+          if [ "$major" -lt 27 ]; then
             echo "::error::Xcode $version is too old: Expo SDK 58 needs Xcode 27 or later (iOS 27 SDK)"
             exit 1
           fi
+          if [ "$major" -eq 27 ] && [ "$minor" -lt 2 ]; then
+            echo "::warning::Xcode $version has no iOS 27.2 SDK: page titles use the react-native-screens patch's fallback. Installed:"
+            ls -d /Applications/Xcode*.app
+          fi
+          echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
 
       # The certificate goes in a keychain of this run's own, with a random password. The identity is named by its
       # SHA-1, whether it is "Apple Distribution" or "iPhone Distribution"; the profile check compares it.
@@ -226,7 +453,7 @@ jobs:
         env:
           APPSTORE_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
           ADHOC_PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISION_PROFILE_BASE64 }}
-          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+          UPLOAD_BROWSERSTACK: ${{ needs.check.outputs.upload_browserstack == 'true' }}
         run: |
           set -euo pipefail
           kinds=(appstore)
@@ -278,11 +505,47 @@ jobs:
           sys.exit(1 if failed else 0)
           EOF
 
+      # ccache keeps the C, C++ and Objective-C compiles (most of the archive's compile steps, nearly all in the Pods)
+      # between runs; Swift isn't cached. The image doesn't have it. It must be on the PATH before pod install, which
+      # sets the Pods' compilers to React Native's ccache wrappers (USE_CCACHE, next step); they read
+      # react-native/scripts/xcode/ccache.conf, and CCACHE_DIR and CCACHE_MAXSIZE from here.
+      - name: Install ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          set -euo pipefail
+          command -v ccache > /dev/null || brew install ccache
+          ccache --version | head -n1
+          echo "CCACHE_DIR=$HOME/Library/Caches/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+
+      # ccache checks the compiler by its modification time, so the key has the Xcode build and the runner image: a new
+      # image saves a new entry, starting from the last one (restore-keys). The package lock stands for the Pods' sources.
+      # Saved after a successful archive only (Save the ccache, below), never a partial one.
+      - name: Restore the ccache
+        id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ios-ccache-${{ steps.xcode.outputs.build }}-${{ steps.xcode.outputs.image }}-${{ hashFiles(format('{0}/package-lock.json', env.APP_DIR)) }}
+          restore-keys: ios-ccache-${{ steps.xcode.outputs.build }}-
+
+      # CocoaPods' download cache, which holds the React Native Dependencies and Core tarballs (most of pod install's
+      # time) and the pods' sources. ios/Pods itself is regenerated by prebuild --clean. Saved when the job succeeds.
+      - name: Cache the CocoaPods downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ios-cocoapods-${{ hashFiles(format('{0}/package-lock.json', env.APP_DIR)) }}
+          restore-keys: ios-cocoapods-
+
       # ios/ is generated (and ignored by git). APPLE_TEAM_ID becomes the project's DEVELOPMENT_TEAM. Runs pod install.
       - name: Generate the iOS project
         working-directory: ${{ env.APP_DIR }}
         env:
           CI: 1
+          USE_CCACHE: 1
         run: npx expo prebuild --platform ios --clean
 
       # Manual signing on the app target's Release configuration only. Passed to xcodebuild instead, these settings would
@@ -319,9 +582,11 @@ jobs:
           EOF
 
       - name: Archive
+        id: archive
         working-directory: ${{ env.APP_DIR }}
         run: |
           set -euo pipefail
+          ccache --zero-stats > /dev/null
           project=$(basename ios/*.xcodeproj .xcodeproj)
           echo "ARCHIVE_PATH=$RUNNER_TEMP/$project.xcarchive" >> "$GITHUB_ENV"
           xcodebuild archive \
@@ -331,11 +596,25 @@ jobs:
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/$project.xcarchive"
 
+      # Hits and misses for this archive: with no hits on a second run, ccache isn't being used.
+      - name: Show the ccache statistics
+        if: ${{ !cancelled() && steps.archive.outcome != 'skipped' }}
+        run: ccache --show-stats || true
+
+      # A new key only: an entry is never overwritten, so an exact hit has nothing to save.
+      - name: Save the ccache
+        if: ${{ !cancelled() && steps.archive.outcome == 'success' && steps.ccache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+
       # One archive, so both IPAs hold the same binary and version. Export compliance clears itself: app.config.ts sets
       # ITSAppUsesNonExemptEncryption to false.
       - name: Export the IPAs
+        id: export
         env:
-          UPLOAD_BROWSERSTACK: ${{ inputs.upload_browserstack }}
+          UPLOAD_BROWSERSTACK: ${{ needs.check.outputs.upload_browserstack == 'true' }}
         run: |
           set -euo pipefail
           exports=("appstore app-store-connect $APPSTORE_PROFILE_UUID")
@@ -367,19 +646,32 @@ jobs:
           done
 
       # App Automate (what the Appium suite runs, Testing/functional/Appium) and App Live (manual testing) keep separate
-      # uploads. Each is listed under the file's name, HG-<version>.ipa, and deleted 30 days after it was last used. The
-      # credentials reach curl on stdin, not its command line.
+      # uploads; this uploads to those the check job found without this version. Each is listed under the file's name,
+      # HG-<version>.ipa, with the custom ID HG-iOS (the check job lists uploads by it), and kept for 30 days. App
+      # Automate takes the custom ID as a field, App Live inside "data". The credentials reach curl on stdin, not its
+      # command line.
       - name: Upload to BrowserStack
-        if: inputs.upload_browserstack
+        if: needs.check.outputs.upload_browserstack == 'true'
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          UPLOAD_APP_AUTOMATE: ${{ needs.check.outputs.upload_app_automate }}
+          UPLOAD_APP_LIVE: ${{ needs.check.outputs.upload_app_live }}
+          CUSTOM_ID: HG-iOS
         run: |
           set -euo pipefail
           echo "Uploading $(basename "$ADHOC_IPA")"
           for product in app-automate app-live; do
+            case "$product" in
+              app-automate) wanted=$UPLOAD_APP_AUTOMATE id_field="custom_id=$CUSTOM_ID" ;;
+              app-live) wanted=$UPLOAD_APP_LIVE id_field="data={\"custom_id\": \"$CUSTOM_ID\"}" ;;
+            esac
+            if [ "$wanted" != true ]; then
+              continue
+            fi
             if ! response=$(printf 'user = "%s:%s"\n' "$BROWSERSTACK_USERNAME" "$BROWSERSTACK_ACCESS_KEY" |
-              curl -sS --fail-with-body --max-time 900 -K - -F "file=@$ADHOC_IPA" "https://api-cloud.browserstack.com/$product/upload"); then
+              curl -sS --fail-with-body --max-time 900 -K - -F "file=@$ADHOC_IPA" --form-string "$id_field" \
+                "https://api-cloud.browserstack.com/$product/upload"); then
               echo "::error::BrowserStack $product upload failed: $response"
               exit 1
             fi
@@ -389,11 +681,14 @@ jobs:
           done
 
       # Internal TestFlight groups with Automatic Distribution get the build once App Store Connect has processed it;
-      # releasing it to the store is done by hand in App Store Connect. A build number App Store Connect has already seen
-      # is rejected here: run a new WebClient build for a new one. altool has exited successfully on a rejected upload,
-      # so its JSON result is checked too.
+      # releasing it to the store is done by hand in App Store Connect. Skipped when the check job found this build number
+      # in App Store Connect already. The upload runs the same checks as altool --validate-app, so there is no separate
+      # validation. altool has exited successfully on a rejected upload, so its JSON result is checked too. It depends
+      # only on the export, not on the BrowserStack upload: a BrowserStack failure still fails the run, but doesn't hold
+      # up TestFlight. Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload
+      # (a version the check job found already uploaded isn't recorded there).
       - name: Upload to TestFlight
-        if: inputs.upload_testflight
+        if: ${{ !cancelled() && needs.check.outputs.upload_testflight == 'true' && steps.export.outcome == 'success' }}
         env:
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER_95 }}
@@ -419,7 +714,6 @@ jobs:
           }
 
           echo "Uploading $(basename "$APPSTORE_IPA")"
-          run_altool validate --validate-app
           run_altool upload --upload-app
           echo "- TestFlight: uploaded; it appears once App Store Connect has processed it" >> "$GITHUB_STEP_SUMMARY"
 

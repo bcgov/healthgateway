@@ -110,6 +110,7 @@ export function testValidateEmailError(statusCode = serverErrorStatusCode) {
 
     setupStandardFixtures();
 
+    // The route is /ValidateEmail; the wrong case is on purpose (see ui/user/emailValidation.js).
     fakeLogin("/validateEmail/dummyinvitekey");
 
     if (statusCode === tooManyRequestsStatusCode) {

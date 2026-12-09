@@ -227,7 +227,7 @@ maestro --device <device> test tests/maestro --include-tags=signedOut --exclude-
 maestro --device <device> test tests/maestro/settings/environment.yaml                        # resets the app
 maestro --device <device> test tests/maestro/onboarding/onboarding.yaml                       # resets the app
 maestro --device <device> test tests/maestro/records                                          # one group
-maestro --device <device> test tests/maestro/navigation/logo-home.yaml                        # one flow
+maestro --device <device> test tests/maestro/navigation/tabs-check.yaml                       # one flow
 pkill -f maestro                                                                              # after every run
 ```
 
@@ -306,3 +306,5 @@ Run each one from this folder (`Apps/WebClient/src/ClientApp`) as `npm run <scri
 | `version:bump`  | `node scripts/bump-version.js`                                  | `npm run version:bump -- minor` (or `major`, `fix`, `build`; `build` without one): raises `version.json`. Every bump also raises the build number. |
 
 `npm run build` is the deployed web build, the contract the Health Gateway WebClient publish relies on (its csproj runs `npm ci` then `npm run build` and ships `dist/`, as for the Vue ClientApp). It typechecks, lints the app with zero warnings, then exports `dist/` with `/configuration` from the hosting server and Snowplow on (its own environment can override either; `.env` cannot), and drops source maps and the native-only `.ttf` fonts.
+
+`postinstall` runs `patch-package` after every `npm install` or `npm ci`, applying `patches/` to `node_modules`. `react-native-screens` is patched so Android tab labels of more than one word, such as "Health Records", wrap onto two lines instead of being cut off; single words keep the ellipsis, as Android would break them mid-word. Material's bar supports `labelMaxLines`, but neither react-native-screens nor expo-router exposes it, and the bar's fixed theme ignores ours. It is also patched so on iOS the title of a stack's first page with no back button (Home, Health Records, Services, Dependents, and the pages outside the tabs) is leading-aligned, as Android's top app bar shows it, instead of centred; pages with a back button (pushed pages, Security, Terms of Service) keep the centred title. iOS 27.2 and later use `UINavigationItem.titleAlignment`; earlier versions use the browser `UINavigationItem.style`, which also leading-aligns the title. Native-stack's `headerTitleAlign` is Android-only, and react-native-screens exposes neither property. The 27.2 path is only compiled with the iOS 27.2 SDK (Xcode 27.2); an older Xcode builds the fallback. After upgrading Expo or react-native-screens, check the patch still applies; if it doesn't, make the change again in `node_modules` and run `npx patch-package react-native-screens --exclude '^package\.json$|/\.cxx/|/build/'` (the exclusions keep native build output out of the patch).

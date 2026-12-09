@@ -23,7 +23,6 @@ import { render, screen, unmount } from "@/test/ui";
 import { TimelineEntryPage } from "@/views/private/timeline/TimelineEntryPage";
 
 const mockNavigation = {
-    setOptions: jest.fn(),
     goBack: jest.fn(),
     canGoBack: jest.fn(() => true),
 };
@@ -56,7 +55,6 @@ describe("TimelineEntryPage", () => {
         setBreakpoint(390);
         services.initialize(configFixture, fakeAuth());
         signInRegistered();
-        mockNavigation.setOptions.mockClear();
         mockNavigation.goBack.mockClear();
         mockNavigation.canGoBack.mockReturnValue(true);
     });
@@ -66,14 +64,10 @@ describe("TimelineEntryPage", () => {
         resetStores();
     });
 
-    it("shows the entry, titled with its record type, with an unlabelled back button", async () => {
+    it("shows the entry and stays on the page", async () => {
         opened();
         await render(<TimelineEntryPage timelinePath="/timeline" />);
         expect(screen.getByTestId("entryDetailsCard")).toBeTruthy();
-        expect(mockNavigation.setOptions).toHaveBeenCalledWith({
-            title: "Note",
-            headerBackButtonDisplayMode: "minimal",
-        });
         expect(mockNavigation.goBack).not.toHaveBeenCalled();
     });
 

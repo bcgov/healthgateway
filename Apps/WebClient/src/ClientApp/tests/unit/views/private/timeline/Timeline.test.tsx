@@ -6,7 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 import { PageScroll } from "@/components/site/PageScroll";
 import { EntryType } from "@/constants/entryType";
@@ -350,21 +350,79 @@ describe("Timeline (TimelineComponent.vue port)", () => {
         expect(await labelFor("", "2021-12-31")).toBe("To 2021-Dec-31");
     });
 
-    it("has hidden Filters and Records h2s under the page title, so the outline never skips a level", async () => {
+    it("has a hidden Records h2, and an Active Filters h2 only while filters are active, so the outline never skips a level", async () => {
         jest.spyOn(
             services.immunization,
             "getPatientImmunizations"
         ).mockResolvedValue(immunizationResultFixture);
+        const expectOutline = (expected: number[]) => {
+            const levels = headingLevels();
+            expect(levels).toEqual(expected);
+            levels.forEach((level, i) => {
+                if (i > 0) {
+                    expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
+                }
+            });
+        };
         await render(
             <Timeline hdid="HDID1" entryTypes={[EntryType.Immunization]} />
         );
-        // the entry cards' titles are buttons, not headings: the component's own outline is its two h2s
-        const levels = headingLevels();
-        expect(levels).toEqual([2, 2]);
-        levels.forEach((level, i) => {
-            if (i > 0) {
-                expect(level).toBeLessThanOrEqual(levels[i - 1] + 1);
-            }
-        });
+        // the entry cards' titles are buttons, not headings: the component's own outline is its h2s
+        expectOutline([2]);
+        expect(screen.queryByText("Active Filters")).toBeNull();
+        await unmount();
+
+        useTimelineStore
+            .getState()
+            .setFilter(
+                TimelineFilterBuilder.create().withStartDate("2021-01-01")
+            );
+        await render(
+            <Timeline hdid="HDID1" entryTypes={[EntryType.Immunization]} />
+        );
+        await waitFor(() =>
+            expect(screen.getByTestId("filter-label")).toBeTruthy()
+        );
+        expectOutline([2, 2]);
+        expect(screen.getByText("Active Filters")).toBeTruthy();
+    });
+
+    it("shows the filter bar's action beside the Filter button, and alone when there are no records", async () => {
+        jest.spyOn(
+            services.immunization,
+            "getPatientImmunizations"
+        ).mockResolvedValue(immunizationResultFixture);
+        const action = <View testID="bar-action" />;
+        await render(
+            <Timeline
+                hdid="HDID1"
+                entryTypes={[EntryType.Immunization]}
+                filterBarAction={action}
+            />
+        );
+        await waitFor(() =>
+            expect(screen.getByTestId("filterDropdown")).toBeTruthy()
+        );
+        expect(screen.getByTestId("bar-action")).toBeTruthy();
+        await unmount();
+
+        jest.spyOn(
+            services.immunization,
+            "getPatientImmunizations"
+        ).mockResolvedValue({ immunizations: [], recommendations: [] });
+        resetStores();
+        startSignedIn();
+        await render(
+            <Timeline
+                hdid="HDID1"
+                entryTypes={[EntryType.Immunization]}
+                filterBarAction={action}
+            />
+        );
+        await waitFor(() =>
+            expect(screen.getByTestId("noTimelineEntriesText")).toBeTruthy()
+        );
+        expect(screen.getByTestId("bar-action")).toBeTruthy();
+        expect(screen.queryByTestId("filterDropdown")).toBeNull();
     });
 });

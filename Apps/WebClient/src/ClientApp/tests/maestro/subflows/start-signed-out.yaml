@@ -11,12 +11,12 @@ appId: hg.local
 # Maestro on iOS. Recognising it is a quick "yes"; only a stuck screen pays for the wait and the relaunch.
 - evalScript: ${output.screenKnown = false}
 - extendedWaitUntil:
-      visible: "Log In|.*(Log in( with .+)?|Health Records|Go to Health Gateway home page).*"
+      visible: "Log In|.*(Log in( with .+)?|Health Records|Settings).*"
       timeout: 10000
       optional: true
 - runFlow:
       when:
-          visible: "Log In|.*(Log in( with .+)?|Health Records|Go to Health Gateway home page).*"
+          visible: "Log In|.*(Log in( with .+)?|Health Records|Settings).*"
       commands:
           - evalScript: ${output.screenKnown = true}
 - runFlow:
@@ -26,7 +26,7 @@ appId: hg.local
           - launchApp:
                 stopApp: true
           - extendedWaitUntil:
-                visible: "Log In|.*(Log in( with .+)?|Health Records|Go to Health Gateway home page).*"
+                visible: "Log In|.*(Log in( with .+)?|Health Records|Settings).*"
                 timeout: 60000
 - runFlow:
       when:

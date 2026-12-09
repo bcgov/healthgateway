@@ -16,6 +16,11 @@ export function useBreakpoint() {
             width >= breakpoints.md ||
             (Platform.OS !== "web" &&
                 Math.min(width, height) >= breakpoints.sm),
+        /**
+         * Is true when the navigation bar shows the page's title: native windows under 960pt wide. Wider windows and web
+         * show it on the page (`PageTitle`).
+         */
+        titleInHeader: Platform.OS !== "web" && width < breakpoints.md,
         width,
         xs: width < breakpoints.sm,
         smAndDown: width < breakpoints.md,

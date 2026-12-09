@@ -252,6 +252,26 @@ describe("Filters", () => {
             "timeline-cancer-screening-alert"
         );
     });
+
+    it("Verify filter labels wrap before Clear All on a narrow screen", () => {
+        cy.viewport(400, 800);
+        openTimelineFilters();
+        cy.get("[data-testid=filterTextInput]").type(
+            "a keyword much too long to fit on one line beside Clear All"
+        );
+        cy.get("[data-testid=BcCancerScreening-filter]").click();
+        applyTimelineFilters();
+
+        cy.get("[data-testid=filter-label]").should("have.length", 2);
+        cy.get("[data-testid=clear-filters-button]").then(($clear) => {
+            const clearLeft = $clear[0].getBoundingClientRect().left;
+            cy.get("[data-testid=filter-label]").each(($label) => {
+                expect($label[0].getBoundingClientRect().right).to.be.lessThan(
+                    clearLeft
+                );
+            });
+        });
+    });
 });
 
 describe("Describe Filters when all datasets blocked", () => {

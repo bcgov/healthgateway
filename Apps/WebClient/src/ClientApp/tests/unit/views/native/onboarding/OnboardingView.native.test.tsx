@@ -83,18 +83,14 @@ describe("OnboardingView", () => {
         it.each([
             ["tutorial", onboardingScreens],
             ["security step", []],
-        ])(
-            "has the app's navigation bar on the %s: the logo and the gear",
-            async (_name, screens) => {
-                useOnboardingStore.setState({
-                    screens,
-                    securityOffered: false,
-                });
-                await render(<OnboardingView />);
-                expect(screen.getByTestId("overAppScreen")).toBeTruthy();
-                expect(screen.getByTestId("headerLogo")).toBeTruthy();
-            }
-        );
+        ])("has the app's navigation bar on the %s", async (_name, screens) => {
+            useOnboardingStore.setState({
+                screens,
+                securityOffered: false,
+            });
+            await render(<OnboardingView />);
+            expect(screen.getByTestId("overAppScreen")).toBeTruthy();
+        });
 
         it("shows none on Production", async () => {
             useOnboardingStore.setState({

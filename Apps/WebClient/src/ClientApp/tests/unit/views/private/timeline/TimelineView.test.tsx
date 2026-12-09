@@ -18,7 +18,7 @@ import {
     startSignedIn,
     updateStores,
 } from "@/test/fixtures";
-import { press, render, screen, unmount } from "@/test/ui";
+import { isWithin, press, render, screen, textOf, unmount } from "@/test/ui";
 import { TimelineView } from "@/views/private/timeline/TimelineView";
 
 describe("TimelineView (UserTimelineView.vue port)", () => {
@@ -51,10 +51,20 @@ describe("TimelineView (UserTimelineView.vue port)", () => {
         jest.restoreAllMocks();
     });
 
-    it("Health Records title with Add a Note, which opens the note dialog", async () => {
+    it("puts Add a Note beside the Filter button, not in the page title, and it opens the note dialog", async () => {
         await render(<TimelineView />);
-        expect(screen.getByTestId("addNoteBtn")).toBeTruthy();
-        await press(screen.getByTestId("addNoteBtn"));
+        const button = screen.getByTestId("addNoteBtn");
+        expect(
+            screen.queryByTestId("timeline-page-title") === null ||
+                !isWithin(button, screen.getByTestId("timeline-page-title"))
+        ).toBe(true);
+        await press(button);
         expect(useNoteDialogStore.getState().open).toBe(true);
+    });
+
+    it("shows Add a Note's label on a narrow window", async () => {
+        setBreakpoint(400);
+        await render(<TimelineView />);
+        expect(textOf(screen.getByTestId("addNoteBtn"))).toBe("Add a Note");
     });
 });

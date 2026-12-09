@@ -6,15 +6,16 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { AppText } from "./AppText";
 
 /**
- * Port of PageTitleComponent.vue: the title row with the `h1` title (headline-small on mobile,
- * headline-large otherwise) and an optional appended control on the right.
+ * Renders the page's title row (PageTitleComponent.vue): the `h1#subject` title, with optional controls before and after
+ * it. Native windows under 960pt wide (`titleInHeader`) show the title in the navigation bar instead, so the row holds
+ * only the controls, and renders nothing without them. iOS: `alwaysInBarOnIOS` pages show it in the bar at every width.
  */
 export function PageTitle({
     title,
     append,
     prepend,
     testID,
-    inNavigationBar = false,
+    alwaysInBarOnIOS = false,
 }: {
     title: string;
     append?: React.ReactNode;
@@ -22,28 +23,36 @@ export function PageTitle({
     prepend?: React.ReactNode;
     testID?: string;
     /**
-     * Native: the navigation bar already shows this title (a page pushed on a stack with its title), so the page leaves
-     * it out rather than say it twice. Web keeps it.
+     * iOS: the navigation bar shows the title at every window width, not only under 960pt, so the page leaves it off
+     * (Security and Terms of Service: the Settings stack's `titleAlwaysInBar`).
      */
-    inNavigationBar?: boolean;
+    alwaysInBarOnIOS?: boolean;
 }) {
-    const { isMobile } = useBreakpoint();
+    const breakpoint = useBreakpoint();
+    const { isMobile } = breakpoint;
+    const titleInHeader =
+        breakpoint.titleInHeader || (alwaysInBarOnIOS && Platform.OS === "ios");
     usePageTitle(title);
-    if (inNavigationBar && Platform.OS !== "web") {
+    if (titleInHeader && !prepend && !append) {
         return null;
     }
     return (
         <View testID={testID} className="mb-4 flex-row items-center">
             {prepend ? <View className="mr-2">{prepend}</View> : null}
-            <AppText
-                testID="subject"
-                variant="h1"
-                accessibilityRole="header"
-                aria-level={1}
-                className={`flex-1 ${isMobile ? "text-headline-small" : "text-headline-large"}`}
-            >
-                {title}
-            </AppText>
+            {titleInHeader ? (
+                // keeps the append control on the right, where the title pushed it
+                <View className="flex-1" />
+            ) : (
+                <AppText
+                    testID="subject"
+                    variant="h1"
+                    accessibilityRole="header"
+                    aria-level={1}
+                    className={`flex-1 ${isMobile ? "text-headline-small" : "text-headline-large"}`}
+                >
+                    {title}
+                </AppText>
+            )}
             {append ? <View className="ml-2">{append}</View> : null}
         </View>
     );

@@ -36,7 +36,7 @@ describe("Timeline pull to refresh", () => {
         jest.spyOn(services.immunization, "getPatientImmunizations");
 
     const page = (refreshable: boolean) => (
-        <PageScroll>
+        <PageScroll refreshable>
             <Timeline
                 hdid="HDID1"
                 entryTypes={[EntryType.Immunization]}
@@ -50,7 +50,10 @@ describe("Timeline pull to refresh", () => {
             screen.queryByTestId("pageScroll")?.props as
                 | {
                       refreshControl?: {
-                          props: { onRefresh: () => Promise<void> };
+                          props: {
+                              enabled?: boolean;
+                              onRefresh: () => Promise<void>;
+                          };
                       };
                   }
                 | undefined
@@ -84,7 +87,7 @@ describe("Timeline pull to refresh", () => {
     it("is only offered where the page asks for it", async () => {
         fetch().mockResolvedValue(immunizationResultFixture);
         await render(page(false));
-        expect(control()).toBeUndefined();
+        expect(control()?.props.enabled).toBe(false);
     });
 
     it("fetches again and shows the new records", async () => {
@@ -240,7 +243,7 @@ describe("Timeline pull to refresh", () => {
         await act(async () => {
             useConnectivityStore.setState({ isOnline: false });
         });
-        expect(control()).toBeUndefined();
+        expect(control()?.props.enabled).toBe(false);
         await act(async () => {
             useConnectivityStore.setState({ isOnline: true });
         });

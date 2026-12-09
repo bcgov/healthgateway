@@ -28,6 +28,13 @@ trigger:
   paths:
     include:
       - Apps/WebClient
+    # The mobile pipelines (android.yaml, ios.yaml and their templates) build from a WebClient run, not the other way
+    # round: changing them needs no new WebClient build.
+    exclude:
+      - Apps/WebClient/azure/android.yaml
+      - Apps/WebClient/azure/ios.yaml
+      - Apps/WebClient/azure/github-workflow-steps.yaml
+      - Apps/WebClient/azure/webclient-check-stage.yaml
 
 extends:
   template: /Build/hg.yaml

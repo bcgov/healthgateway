@@ -1,5 +1,7 @@
 import type { NativeStackNavigationOptions } from "expo-router/native-stack";
+import { Platform } from "react-native";
 
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useThemeColors } from "@/hooks/useTheme";
 import {
     outerBack,
@@ -12,14 +14,12 @@ import { useNativeHeaderItems } from "./nativeHeaderItems";
 
 interface Options {
     /**
-     * The routes a stack starts on: the logo in place of a back button, and no title. Omitted: every route is one (the
-     * pages outside the tabs, which replace one another).
+     * The routes a stack starts on, which have no back button. Omitted: every route is one (the pages outside the tabs,
+     * which replace one another).
      */
     roots?: readonly string[];
-    /** The titles of the pages pushed on the stack, by route name. */
+    /** The titles of the stack's pages by route name, for each page's own bar and the back button's label to it. */
     titles?: Readonly<Record<string, string>>;
-    /** The back button's label to a page the stack starts on (they have no title): the stack's name. */
-    backTitle?: string;
     /** Routes shown with no navigation bar at all. */
     hidden?: readonly string[];
     /**
@@ -28,30 +28,38 @@ interface Options {
      */
     withoutMenu?: readonly string[];
     /**
-     * The bar of a screen that covers the app (`OverAppScreen`: the intro, the lock screen, Update required): its logo
-     * and settings menu leave out the app's pages, which are behind it (`useNativeHeaderItems`).
+     * iOS: routes whose title is in the bar at every window width, not only under 960pt (Security, Terms of Service);
+     * their page leaves it off (`PageTitle`'s `alwaysInBarOnIOS`).
+     */
+    titleAlwaysInBar?: readonly string[];
+    /**
+     * Whether the bar is on a screen that covers the app (`OverAppScreen`: the intro, the lock screen, Update
+     * required), where the logo isn't a link and the settings menu leaves out the app's pages behind it.
      */
     overApp?: boolean;
 }
 
 /**
- * Native: the navigation bar every stack shows (stated deviation: the web client's app bar is one header over every
- * page). Under the shell's environment and session banners: the logo on a stack's first page, otherwise the back button
- * and the page's title; on the right, the page's Refresh (when it has pull to refresh) and the account menu (signed in)
- * or the settings menu (signed out), except on the pages that menu itself opens. It stays put while the page scrolls.
- * The back button is named for the page it returns to; a pushed page first in its own stack (signed out, Security or
- * Terms of Service over the page that opened them) gets one drawn by the bar (`outerBack`). Returns `screenOptions`
- * for the stack.
+ * Returns the screen options for the navigation bar every stack shows, under the shell's banners (stated deviation: the
+ * web client's app bar is one header over every page). A pushed page gets a back button named for the page beneath; a
+ * stack's first page has none. On windows under 960pt wide (`titleInHeader`) the bar shows the page's title, and wider
+ * windows show it on the page. A bar with no title or back button shows the logo. On the right are the page's Refresh
+ * (when it has pull to refresh) and the account or settings menu, except on the pages that menu opens. A pushed page
+ * first in its own stack (signed out, Security or Terms of Service over the page that opened them) gets a back button
+ * drawn by the bar (`outerBack`).
+ * @param options The stack's routes and titles, and the kind of screen it's on.
+ * @returns A `screenOptions` function for the stack.
  */
 export function useNativeStackOptions({
     roots,
     titles = {},
-    backTitle,
     hidden = [],
     withoutMenu = [],
+    titleAlwaysInBar = [],
     overApp = false,
 }: Options = {}) {
     const colors = useThemeColors();
+    const { titleInHeader } = useBreakpoint();
     const { logo, menu, back } = useNativeHeaderItems({ overApp });
     const base: NativeStackNavigationOptions = {
         headerShown: true,
@@ -78,12 +86,16 @@ export function useNativeStackOptions({
             return { headerShown: false };
         }
         const right = withoutMenu.includes(route.name) ? {} : menu;
+        const inBar =
+            titleInHeader ||
+            (Platform.OS === "ios" && titleAlwaysInBar.includes(route.name));
+        const title = inBar ? (titles[route.name] ?? "") : "";
         if (roots === undefined || roots.includes(route.name)) {
             return {
                 ...base,
                 ...right,
-                ...logo,
-                title: "",
+                ...(title ? {} : logo),
+                title,
                 headerBackVisible: false,
             };
         }
@@ -93,10 +105,9 @@ export function useNativeStackOptions({
             ...base,
             ...right,
             ...(outer ? back(outer) : {}),
-            title: titles[route.name] ?? "",
+            title,
             headerBackTitle:
-                (beneath === undefined ? undefined : titles[beneath]) ??
-                backTitle,
+                beneath === undefined ? undefined : titles[beneath],
         };
     };
 }

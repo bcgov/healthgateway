@@ -8,6 +8,8 @@ import { setupStandardFixtures } from "../../../support/functions/intercept";
 // Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
 useFakeEnvironment();
 
+// The route is /ValidateEmail, the spelling the verification email sends. These tests visit /validateEmail on purpose:
+// the wrong case checks that routes match in any letter case. The address bar keeps the spelling entered.
 describe("User Email Verification", () => {
     beforeEach(() => {
         const baseUrl =
