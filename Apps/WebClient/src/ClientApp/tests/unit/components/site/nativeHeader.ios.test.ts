@@ -297,6 +297,9 @@ describe("native navigation bar (iOS)", () => {
             expect(o.headerBackVisible).toBe(false);
             expect(o.title).toBe("Home");
             expect(rightItems(o)).not.toHaveLength(0);
+            // no back button: the title keeps its leading place
+            expect(o.headerBackButtonDisplayMode).toBeUndefined();
+            expect(o.headerTitleAlign).toBeUndefined();
         });
 
         it("shows no back button on a stack's first page, even when an outer stack has a page beneath it", async () => {
@@ -399,6 +402,9 @@ describe("native navigation bar (iOS)", () => {
             expect(o.unstable_headerLeftItems).toBeUndefined();
             expect(o.title).toBe("Profile");
             expect(rightItems(o)).not.toHaveLength(0);
+            // only the chevron, still named for the page beneath to VoiceOver; the title centred
+            expect(o.headerBackButtonDisplayMode).toBe("minimal");
+            expect(o.headerTitleAlign).toBe("center");
         });
 
         it("names the back button for the page beneath", async () => {
@@ -422,9 +428,13 @@ describe("native navigation bar (iOS)", () => {
                 getParent: () => undefined,
                 goBack: () => undefined,
             };
-            expect(
-                result.current({ route: routes[2], navigation }).headerBackTitle
-            ).toBe("Terms of Service");
+            expect(result.current({ route: routes[2], navigation })).toEqual(
+                expect.objectContaining({
+                    headerBackTitle: "Terms of Service",
+                    headerBackButtonDisplayMode: "minimal",
+                    headerTitleAlign: "center",
+                })
+            );
             expect(
                 result.current({ route: routes[1], navigation }).headerBackTitle
             ).toBe("Home");
@@ -463,6 +473,8 @@ describe("native navigation bar (iOS)", () => {
             );
             const o = result.current({ route, navigation });
             expect(o.title).toBe("Security");
+            expect(o.headerBackButtonDisplayMode).toBe("minimal");
+            expect(o.headerTitleAlign).toBe("center");
             const left = o.unstable_headerLeftItems?.({}) ?? [];
             expect(left).toHaveLength(1);
             await render((left[0] as NativeStackHeaderItemCustom).element);
