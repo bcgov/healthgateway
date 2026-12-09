@@ -4,8 +4,10 @@
 # run name). The pipeline must define the "webclient" pipeline resource and GITHUB_DISPATCH_TOKEN (variable group
 # "Mobile-GitHub").
 #
-# A store upload tags this run <StoreTag>-<version>; with the store upload on, a version already tagged in an earlier run
-# of the same pipeline fails before the build starts.
+# A store upload tags this run <StoreTag>-<version>, as a record. Whether a version is already in the store, or in
+# BrowserStack, is the workflow's to find out: its check job asks each ticked destination before building, uploads only
+# where the version is missing, and skips the build (the run still succeeds) when none is. So a run of a version that
+# was uploaded before, by this pipeline or any other way, doesn't fail here.
 parameters:
   # iOS or Android: the workflow's name, and the start of its run name ("<Platform> <version> (ADO <id>)")
   - name: Platform
@@ -35,23 +37,6 @@ parameters:
 
 steps:
   - checkout: none
-
-  # The store rejects a build number it has seen, but only at the end of a full build. This catches a second upload of
-  # the same WebClient run from this pipeline; a run started by hand in GitHub isn't recorded here.
-  - ${{ if parameters.StoreUpload }}:
-      - bash: |
-          set -euo pipefail
-          tag="${{ parameters.StoreTag }}-$(resources.pipeline.webclient.runName)"
-          url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds?definitions=$(System.DefinitionId)&tagFilters=$tag&api-version=7.1"
-          count=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq '.count')
-          if [ "$count" != "0" ]; then
-            echo "##vso[task.logissue type=error]Build $(resources.pipeline.webclient.runName) was already uploaded to ${{ parameters.StoreName }} ($tag). Queue a new WebClient build first, or run without the upload."
-            exit 1
-          fi
-          echo "Build $(resources.pipeline.webclient.runName) has not been uploaded from this pipeline yet"
-        displayName: Check the build number is new to ${{ parameters.StoreName }}
-        env:
-          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
   # return_run_details makes GitHub answer with the new run's ID. If it ever answers 204 without one, the run is found by
   # its name (the workflow's run-name), "<Platform> <version> (ADO <this run's ID>)", among this branch's runs started
@@ -157,18 +142,14 @@ steps:
 
       conclusion=$(echo "$run" | jq -r '.conclusion')
       echo "GitHub run $(echo "$run" | jq -r '.html_url') finished: $conclusion"
-      jobs=""
-      if [ "$conclusion" != success ]; then
-        jobs=$(curl -fsS "${headers[@]}" "$api/jobs" || true)
-      fi
+      jobs=$(curl -fsS "${headers[@]}" "$api/jobs" || true)
 
-      # The store upload doesn't wait for the BrowserStack upload, so a run that failed may still have uploaded to the
-      # store. Read by "Check the build number is new to <store>" in later runs.
+      # Tags the run only when the workflow's store upload step succeeded: a version the check job found already in the
+      # store skips that step, and isn't tagged. The store upload doesn't wait for the BrowserStack upload, so a run that
+      # failed may still have uploaded to the store.
       if [ "$STORE_UPLOAD" = true ]; then
         uploaded=false
-        if [ "$conclusion" = success ]; then
-          uploaded=true
-        elif [ -z "$jobs" ]; then
+        if [ -z "$jobs" ]; then
           echo "##vso[task.logissue type=warning]Couldn't read the GitHub run's steps, so a $STORE_NAME upload isn't recorded. Check the GitHub run."
         elif echo "$jobs" | jq -e --arg name "$STORE_STEP" 'any(.jobs[].steps[]?; .name == $name and .conclusion == "success")' > /dev/null; then
           uploaded=true
