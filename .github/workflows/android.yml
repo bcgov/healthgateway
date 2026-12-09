@@ -518,7 +518,7 @@ jobs:
           packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: ${{ env.AAB }}
           mappingFile: ${{ env.MAPPING }}
-          track: internal
+          tracks: internal
           status: completed
           changesNotSentForReview: false
 

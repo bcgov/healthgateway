@@ -1,5 +1,6 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+import withNativeDebugSymbols from "./plugins/withNativeDebugSymbols";
 import withUserScriptSandboxingOff from "./plugins/withUserScriptSandboxingOff";
 import appVersion from "./version.json";
 
@@ -23,7 +24,7 @@ const build = Number(process.env.BUILD_NUMBER) || appVersion.build;
 const fix = (appVersion as { fix?: number }).fix ?? 0;
 
 export default ({ config }: ConfigContext): ExpoConfig =>
-    withUserScriptSandboxingOff(expoConfig(config));
+    withNativeDebugSymbols(withUserScriptSandboxingOff(expoConfig(config)));
 
 const expoConfig = (config: ConfigContext["config"]): ExpoConfig => ({
     ...config,

@@ -110,6 +110,7 @@
     "private": true,
     "main": "expo-router/entry",
     "allowScripts": {
+        "@parcel/watcher": false,
         "fsevents@2.3.3": true,
         "unrs-resolver@1.12.2": true
     }
