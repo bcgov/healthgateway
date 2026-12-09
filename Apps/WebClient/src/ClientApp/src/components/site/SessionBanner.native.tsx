@@ -29,7 +29,7 @@ export function SessionBanner() {
             >
                 <Icon name="wifi" size={14} color={colors["bc-grey"]} />
                 <AppText variant="body-medium" className="flex-1 ml-3">
-                    {`You are offline.${saved} Changes can't be saved until you reconnect.`}
+                    {`You are offline.${saved} New records will not appear and changes can't be saved until you reconnect.`}
                 </AppText>
             </LiveRegion>
         );
