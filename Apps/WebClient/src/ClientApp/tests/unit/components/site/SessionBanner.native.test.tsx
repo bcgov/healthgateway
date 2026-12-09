@@ -47,7 +47,7 @@ describe("SessionBanner", () => {
         useConnectivityStore.setState({ isOnline: false });
         await render(<SessionBanner />);
         expect(textOf(screen.getByTestId("offlineBanner"))).toContain(
-            "You are offline. Changes can't be saved until you reconnect."
+            "You are offline. New records will not appear and changes can't be saved until you reconnect."
         );
     });
 
