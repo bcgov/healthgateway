@@ -1,0 +1,21 @@
+# Signed in, the logo leads home from a page without a title. On a phone the tabs' first pages show their titles instead
+# of the logo, so this starts from Page Not Found, outside the tabs.
+appId: hg.local
+tags:
+    - signedIn
+---
+- runFlow: ../subflows/start-signed-in.yaml
+- runFlow:
+      file: ../subflows/open-link.yaml
+      env:
+          LINK: healthgateway://not-found
+- extendedWaitUntil:
+      visible: "Page Not Found"
+      timeout: 8000
+- tapOn: "Go to Health Gateway home page"
+- extendedWaitUntil:
+      visible:
+          id: "add-quick-link-button"
+      timeout: 8000
+# end where the next flow starts, and check it
+- runFlow: ../subflows/end-signed-in.yaml

@@ -462,19 +462,18 @@ describe("Dependents", () => {
             jest.spyOn(services.dependent, "getAll").mockResolvedValue([
                 dependent("KID"),
             ]);
+            // the file's 1366-wide window: native shows the title on the page too, but its back button is in the bar
             await render(<DependentTimelineView id="KID" />);
-            // iOS and Android show the dependent's name and the back button in the navigation bar instead
+            expect(textOf(screen.getByTestId("page-title"))).toContain(
+                "Health Records for Sam T"
+            );
             if (Platform.OS === "web") {
-                expect(textOf(screen.getByTestId("page-title"))).toContain(
-                    "Health Records for Sam T"
-                );
                 expect(
                     textOf(screen.getByTestId("breadcrumb-dependent-name"))
                 ).toContain("Sam T");
                 await press(screen.getByTestId("backBtn"));
                 expect(router.push).toHaveBeenCalledWith("/dependents");
             } else {
-                expect(screen.queryByText(/Health Records for/)).toBeNull();
                 expect(
                     screen.queryByTestId("breadcrumb-dependent-name")
                 ).toBeNull();

@@ -1,10 +1,15 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 import { Text } from "react-native";
 
 import { PageTitle } from "@/components/common/PageTitle";
+import { setBreakpoint } from "@/test/breakpointMock";
 import { render, screen } from "@/test/ui";
 
 describe("PageTitle", () => {
+    beforeEach(() => {
+        setBreakpoint(402);
+    });
+
     it("leaves the title to the navigation bar, keeping the prepend and append slots", async () => {
         await render(
             <PageTitle
@@ -21,5 +26,13 @@ describe("PageTitle", () => {
     it("renders nothing without a prepend or append", async () => {
         await render(<PageTitle title="Security" testID="page-title" />);
         expect(screen.queryByTestId("page-title")).toBeNull();
+    });
+
+    it("shows the title as the page's heading on a window 960pt wide or more", async () => {
+        setBreakpoint(1024);
+        await render(<PageTitle title="Security" testID="page-title" />);
+        const heading = screen.getByText("Security");
+        expect(heading.props.accessibilityRole).toBe("header");
+        expect(heading.props["aria-level"]).toBe(1);
     });
 });

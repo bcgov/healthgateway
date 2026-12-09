@@ -5,10 +5,7 @@ import { PageTitles } from "@/constants/pageTitles";
 
 const titles = { index: PageTitles.Services };
 
-/**
- * Native: the Services tab is a one-page stack, so it gets the navigation bar every tab has: its title, and the account
- * menu (`useNativeStackOptions`). Web: `ServicesLayout.web.tsx`.
- */
+/** Renders the Services tab as a one-page stack, so it gets the navigation bar every tab has. */
 export default function ServicesStackLayout() {
     const screenOptions = useNativeStackOptions({ roots: ["index"], titles });
     return <Stack screenOptions={screenOptions} />;

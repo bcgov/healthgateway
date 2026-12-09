@@ -35,10 +35,9 @@ function keepTopOnly(navigation: NavigationProp<ParamListBase>) {
 }
 
 /**
- * Native: routes outside the tab bar (landing, registration, Terms of Service acceptance, the error pages), each in the
- * page scroll view and under the navigation bar every page has: the page's title, and the settings menu (signed out) or
- * the account menu (`useNativeStackOptions`). A stack only for that bar: the change between pages stays instant, with no
- * back. Web: `PagesLayout.web.tsx`.
+ * Renders the routes outside the tab bar (landing, registration, Terms of Service acceptance, the error pages) in the
+ * page scroll view, as a stack only so each gets the navigation bar. The pages replace one another instantly, with no
+ * back.
  */
 export default function PagesLayout() {
     const colors = useThemeColors();

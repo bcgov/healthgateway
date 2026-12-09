@@ -41,8 +41,8 @@ export const homeStackTitles: Readonly<Record<string, string>> = {
 };
 
 /**
- * Maps the pages on the Dependents tab's stack to their titles, by route name. A dependent's timeline shows the
- * dependent's name instead (`DependentsLayout`), so its title here only labels the back button to it.
+ * Maps the pages on the Dependents tab's stack to their titles, by route name. A dependent's timeline's title here only
+ * labels the back button to it, as its own bar never shows it (`DependentsLayout`).
  */
 export const dependentsStackTitles: Readonly<Record<string, string>> = {
     index: PageTitles.Dependents,

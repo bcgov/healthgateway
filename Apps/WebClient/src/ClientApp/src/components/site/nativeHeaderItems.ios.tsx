@@ -19,6 +19,7 @@ import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
 import { fonts } from "@/theme";
 
+import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
 import { sfSymbols } from "./headerMenuSymbols";
 import { useHeaderMenu, useSettingsMenu } from "./useHeaderMenu";
 
@@ -115,16 +116,18 @@ function outerBackOptions(target: OuterBack): NativeStackNavigationOptions {
 }
 
 /**
- * iOS: the navigation bar's own items. The bell, the page's Refresh (when it has pull to refresh) and the account or
- * settings button (a gear either way, as the app's own settings; web shows the initials) share one glass capsule (iOS
- * 26), the account or settings menu being a UIMenu: sections become inline groups, Dark Mode and Support submenus.
- * Android: `nativeHeaderItems.android.tsx`. `overApp`: the bar of a screen that covers the app (`OverAppScreen`: the
- * intro, the lock screen, Update required): the settings menu leaves out the app's own pages, as those are behind the
- * screen (`useSettingsMenu`); no bell or Refresh.
+ * Returns the navigation bar's own items. The logo sits on the bar without the shared Liquid Glass background (iOS 26).
+ * The bell, the page's Refresh (when it has pull to refresh) and the account or settings menu share one glass capsule,
+ * the menu being a UIMenu with its sections as inline groups and Dark Mode and Support as submenus. The menu's button is
+ * a gear whether signed in or out; only web shows the user's initials.
+ * @param options.overApp Whether the bar is on a screen that covers the app (`OverAppScreen`), where the logo isn't a
+ * link, the settings menu leaves out the app's pages behind it (`useSettingsMenu`), and there's no bell or Refresh.
+ * @returns The bar options for the logo, the menu and its neighbours, and a builder for a drawn back button.
  */
 export function useNativeHeaderItems({
     overApp = false,
 }: { overApp?: boolean } = {}): {
+    logo: NativeStackNavigationOptions;
     menu: NativeStackNavigationOptions;
     back: (target: OuterBack) => NativeStackNavigationOptions;
 } {
@@ -186,6 +189,15 @@ export function useNativeHeaderItems({
 
     return {
         back: outerBackOptions,
+        logo: {
+            unstable_headerLeftItems: () => [
+                {
+                    type: "custom",
+                    element: overApp ? <StaticHeaderLogo /> : <HeaderLogo />,
+                    hidesSharedBackground: true,
+                },
+            ],
+        },
         menu: { unstable_headerRightItems: () => (covered ? [] : items) },
     };
 }

@@ -18,6 +18,8 @@ interface Props {
     /** the close button's name (default "Close"): say what it removes, e.g. "Remove Keyword filter abc" */
     closeAccessibilityLabel?: string;
     size?: "small" | "default";
+    /** Keeps the label on one line, ending a label too long for the chip's row with an ellipsis. */
+    singleLine?: boolean;
     testID?: string;
     accessibilityLabel?: string;
 }
@@ -30,6 +32,7 @@ export function HgChip({
     onClose,
     closeAccessibilityLabel = "Close",
     size = "default",
+    singleLine = false,
     testID,
     accessibilityLabel,
 }: Props) {
@@ -52,6 +55,7 @@ export function HgChip({
             style={{ minHeight: height }}
             className={cn(
                 "group flex-row items-center rounded-full",
+                singleLine && "max-w-full",
                 size === "small" ? "px-2.5" : "px-3",
                 selectable
                     ? selected
@@ -76,7 +80,10 @@ export function HgChip({
             ) : null}
             <AppText
                 variant="body-medium"
+                numberOfLines={singleLine ? 1 : undefined}
                 className={cn(
+                    // Web: a flex item is never narrower than its text without min-w-0, so it wouldn't shrink
+                    singleLine && "shrink min-w-0",
                     selectable
                         ? selected
                             ? "text-on-primary"

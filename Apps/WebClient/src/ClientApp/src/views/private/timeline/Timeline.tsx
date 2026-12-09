@@ -139,6 +139,8 @@ interface Props {
     commentsAreEnabled?: boolean;
     /** Native: pull the page down to fetch the records again (stated deviation: the web client has no such gesture). */
     refreshable?: boolean;
+    /** Adds a control (Add a Note) on the right of the Filter button's row, shown even when there are no records. */
+    filterBarAction?: React.ReactNode;
 }
 
 /**
@@ -216,6 +218,7 @@ export function Timeline({
     entryTypes = [],
     commentsAreEnabled = false,
     refreshable = false,
+    filterBarAction,
 }: Props) {
     const { isMobile } = useBreakpoint();
     const scrollToTop = useScrollToTop();
@@ -778,57 +781,88 @@ export function Timeline({
                     </AppText>
                 </HgAlert>
             ) : null}
-            {unfilteredTimelineEntries.length > 0 ? (
-                <View>
-                    {/* an outline for the screen reader (stated deviation: the web client shows no such heading) */}
-                    <VisuallyHidden headingLevel={2}>Filters</VisuallyHidden>
-                    {/* v-banner sticky: the Filter button, the active filter labels and Clear All */}
-                    <View
-                        className="flex-row items-center px-4 py-2 -mt-2 mb-2 -mx-4 bg-background"
-                        style={
-                            Platform.OS === "web"
-                                ? ({
-                                      position: "sticky",
-                                      top: 0,
-                                      zIndex: 2,
-                                  } as object)
-                                : undefined
-                        }
-                    >
-                        <FilterDialog
-                            entryTypes={entryTypes}
-                            getCount={getCount}
+            {unfilteredTimelineEntries.length > 0 || filterBarAction ? (
+                // Web: pinned while the page scrolls, as the web client's sticky v-banner is
+                <View
+                    className="px-4 py-2 -mt-2 -mx-4 bg-background"
+                    style={
+                        Platform.OS === "web"
+                            ? ({
+                                  position: "sticky",
+                                  top: 0,
+                                  zIndex: 2,
+                              } as object)
+                            : undefined
+                    }
+                >
+                    <View className="flex-row items-center mb-4">
+                        {unfilteredTimelineEntries.length > 0 ? (
+                            <FilterDialog
+                                entryTypes={entryTypes}
+                                getCount={getCount}
+                            />
+                        ) : null}
+                        <View
+                            // keeps each button on its own side when the other is missing
+                            className="flex-1"
                         />
-                        <View className="flex-1 flex-row flex-wrap items-center ml-3">
-                            {filterLabels.map(([label, value]) => (
-                                <View
-                                    key={`${label}-${value}`}
-                                    className="mr-1 mb-1"
-                                >
-                                    <HgChip
-                                        testID="filter-label"
-                                        // the name holds the visible value (WCAG 2.5.3); the × stays "Close"
-                                        // (Timeline.test.tsx finds it by that name; a fuller name is the owner's call)
-                                        accessibilityLabel={`${label} filter: ${value}`}
-                                        size={isMobile ? "small" : "default"}
-                                        onClose={() =>
-                                            clearFilter(label, value)
-                                        }
+                        {filterBarAction ? (
+                            <View>{filterBarAction}</View>
+                        ) : null}
+                    </View>
+                    {filterLabels.length > 0 ? (
+                        <View className="flex-row items-start mt-2">
+                            <VisuallyHidden
+                                // an outline for the screen reader (stated deviation: the web client shows no such
+                                // heading)
+                                headingLevel={2}
+                            >
+                                Active Filters
+                            </VisuallyHidden>
+                            <View
+                                // stops at Clear All, so the chips wrap before reaching it, and fills the row's height
+                                // so they centre beside a taller Clear All
+                                className="flex-1 min-w-0 self-stretch -mb-0.5 flex-row flex-wrap items-center content-center"
+                            >
+                                {filterLabels.map(([label, value]) => (
+                                    <View
+                                        key={`${label}-${value}`}
+                                        // padding, not margin, so max-w-full keeps the gap before Clear All; an even
+                                        // vertical margin keeps the chip centred
+                                        className="pr-1 my-0.5 max-w-full"
                                     >
-                                        {value}
-                                    </HgChip>
-                                </View>
-                            ))}
-                        </View>
-                        {filterLabels.length > 0 ? (
+                                        <HgChip
+                                            testID="filter-label"
+                                            // the name holds the visible value (WCAG 2.5.3); the × stays "Close"
+                                            // (Timeline.test.tsx finds it by that name; a fuller name is the owner's
+                                            // call)
+                                            accessibilityLabel={`${label} filter: ${value}`}
+                                            size={
+                                                isMobile ? "small" : "default"
+                                            }
+                                            singleLine
+                                            onClose={() =>
+                                                clearFilter(label, value)
+                                            }
+                                        >
+                                            {value}
+                                        </HgChip>
+                                    </View>
+                                ))}
+                            </View>
                             <HgButton
                                 testID="clear-filters-button"
                                 variant="link"
                                 text="Clear All"
+                                className="shrink-0"
                                 onPress={clearFilters}
                             />
-                        ) : null}
-                    </View>
+                        </View>
+                    ) : null}
+                </View>
+            ) : null}
+            {unfilteredTimelineEntries.length > 0 ? (
+                <View>
                     {visibleTimelineEntries.length > 0 ? (
                         // a status region: a filter or page change announces the new count
                         <LiveRegion politeness="polite">
@@ -962,7 +996,7 @@ export function Timeline({
             {filteredTimelineEntries.length === 0 &&
             !selectedDatasetsAreLoading &&
             isFullyLoaded ? (
-                <View className="items-center">
+                <View className="items-center mt-8">
                     <Image
                         source={EmptyState}
                         style={{

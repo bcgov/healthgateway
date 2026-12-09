@@ -1,4 +1,4 @@
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -6,8 +6,9 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { AppText } from "./AppText";
 
 /**
- * Port of PageTitleComponent.vue: `#pageTitle` row with the `h1#subject` title (headline-small on mobile,
- * headline-large otherwise) and an optional appended control on the right.
+ * Renders the page's title row (PageTitleComponent.vue): the `h1#subject` title, with optional controls before and after
+ * it. Native windows under 960pt wide (`titleInHeader`) show the title in the navigation bar instead, so the row holds
+ * only the controls, and renders nothing without them.
  */
 export function PageTitle({
     title,
@@ -21,9 +22,9 @@ export function PageTitle({
     prepend?: React.ReactNode;
     testID?: string;
 }) {
-    const { isMobile } = useBreakpoint();
+    const { isMobile, titleInHeader } = useBreakpoint();
     usePageTitle(title);
-    if (Platform.OS !== "web" && !prepend && !append) {
+    if (titleInHeader && !prepend && !append) {
         return null;
     }
     return (
@@ -33,7 +34,7 @@ export function PageTitle({
             className="mb-4 flex-row items-center"
         >
             {prepend ? <View className="mr-2">{prepend}</View> : null}
-            {Platform.OS !== "web" ? (
+            {titleInHeader ? (
                 // keeps the append control on the right, where the title pushed it
                 <View className="flex-1" />
             ) : (

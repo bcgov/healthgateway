@@ -14,6 +14,7 @@ import { DEFAULT_BACK_TITLE, type OuterBack } from "@/navigation/stackBack";
 import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
 
+import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
 import { icons, NativeMenuItems } from "./NativeMenuItems";
 import { useHeaderMenu, useSettingsMenu } from "./useHeaderMenu";
 
@@ -142,18 +143,24 @@ function outerBackOptions(target: OuterBack): NativeStackNavigationOptions {
 }
 
 /**
- * Android: the drawn back arrow, and the actions above (Compose, from `@expo/ui`). `overApp`: the bar of a screen that
- * covers the app (`OverAppScreen`): the settings menu leaves out the app's own pages, which are behind the screen; no
- * bell or Refresh. iOS: `nativeHeaderItems.ios.tsx`.
+ * Returns the top app bar's own items, in Compose (`@expo/ui`): the logo in the navigation slot, the drawn back arrow,
+ * and the actions (`NativeHeaderMenu`).
+ * @param options.overApp Whether the bar is on a screen that covers the app (`OverAppScreen`), where the logo isn't a
+ * link, the settings menu leaves out the app's pages behind it, and there's no bell or Refresh.
+ * @returns The bar options for the logo and the actions, and a builder for a drawn back arrow.
  */
 export function useNativeHeaderItems({
     overApp = false,
 }: { overApp?: boolean } = {}): {
+    logo: NativeStackNavigationOptions;
     menu: NativeStackNavigationOptions;
     back: (target: OuterBack) => NativeStackNavigationOptions;
 } {
     return {
         back: outerBackOptions,
+        logo: {
+            headerLeft: () => (overApp ? <StaticHeaderLogo /> : <HeaderLogo />),
+        },
         menu: { headerRight: () => <NativeHeaderMenu overApp={overApp} /> },
     };
 }

@@ -1,9 +1,17 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    jest,
+} from "@jest/globals";
 import { render } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 
 import type { Dependent } from "@/models/dependent";
 import { useDependentStore } from "@/stores/dependent.store";
+import { setBreakpoint } from "@/test/breakpointMock";
 import { resetStores } from "@/test/fixtures";
 
 type ScreenOptions = (props: { route: { params?: object } }) => {
@@ -50,6 +58,9 @@ const dependent: Dependent = {
 };
 
 describe("Dependents tab stack", () => {
+    beforeEach(() => {
+        setBreakpoint(402);
+    });
     afterEach(() => {
         screens.length = 0;
         resetStores();
@@ -59,5 +70,12 @@ describe("Dependents tab stack", () => {
         useDependentStore.setState({ dependents: [dependent] });
         await render(createElement(DependentsStackLayout));
         expect(timelineTitle("KID")).toBe("Sam T");
+    });
+
+    it("leaves the dependent's name out of the bar on a window 960pt wide or more", async () => {
+        setBreakpoint(1024);
+        useDependentStore.setState({ dependents: [dependent] });
+        await render(createElement(DependentsStackLayout));
+        expect(timelineTitle("KID")).toBeUndefined();
     });
 });
