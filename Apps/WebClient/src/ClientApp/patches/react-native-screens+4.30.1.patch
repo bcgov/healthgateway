@@ -29,7 +29,7 @@ index 12f2272..520105b 100644
 +#if RNS_IPHONE_OS_VERSION_AVAILABLE(27_2)
 +  if (@available(iOS 27.2, *)) {
 +    navitem.titleAlignment =
-+        hgLeadingTitle ? UINavigationItemTitleAlignmentLeading : UINavigationItemTitleAlignmentAutomatic;
++        hgLeadingTitle ? UINavigationItemTitleAlignmentLeading : UINavigationItemTitleAlignmentCenter;
 +  } else
 +#endif
 +      if (@available(iOS 16.0, *)) {
