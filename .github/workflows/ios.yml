@@ -28,7 +28,8 @@
 #   BROWSERSTACK_USERNAME                     (BrowserStack upload only)
 #   BROWSERSTACK_ACCESS_KEY                   (BrowserStack upload only)
 # Repository variable (optional):
-#   XCODE_VERSION                             an installed Xcode to use instead of the image's default, e.g. 27.2
+#   XCODE_VERSION                             an installed Xcode to use instead of 27.2 (when the runner has it) or the
+#                                             image's default, e.g. 27.3
 name: iOS
 
 # "(ADO <id>)" when Apps/WebClient/azure/ios.yaml started it: that pipeline finds its run by this name.
@@ -379,7 +380,10 @@ jobs:
           echo "Bundle ID: $id"
 
       # expo-modules-jsi is always compiled from source, so the Swift toolchain matters: older Xcode fails SwiftPM
-      # resolution or that compile. Its build version and the runner image's go into the ccache key (below).
+      # resolution or that compile. Xcode 27.2 when the runner has it: the patched react-native-screens (patches/)
+      # leading-aligns the tabs' page titles with iOS 27.2's UINavigationItem.titleAlignment, compiled only against the
+      # iOS 27.2 SDK; an older Xcode builds its fallback (the browser navigation item style). Its build version and the
+      # runner image's go into the ccache key (below).
       - name: Select Xcode
         id: xcode
         env:
@@ -394,12 +398,20 @@ jobs:
               exit 1
             fi
             sudo xcode-select -s "$app"
+          elif [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
           fi
           xcodebuild -version
           version=$(xcodebuild -version | awk 'NR==1 { print $2 }')
-          if [ "${version%%.*}" -lt 27 ]; then
+          major=${version%%.*}
+          minor=$(echo "$version" | awk -F. '{ print ($2 == "" ? 0 : $2) }')
+          if [ "$major" -lt 27 ]; then
             echo "::error::Xcode $version is too old: Expo SDK 58 needs Xcode 27 or later (iOS 27 SDK)"
             exit 1
+          fi
+          if [ "$major" -eq 27 ] && [ "$minor" -lt 2 ]; then
+            echo "::warning::Xcode $version has no iOS 27.2 SDK: page titles use the react-native-screens patch's fallback. Installed:"
+            ls -d /Applications/Xcode*.app
           fi
           echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
           echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"

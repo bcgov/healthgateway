@@ -57,12 +57,21 @@ export default function SettingsStackLayout() {
         roots: [],
         titles: settingsTitles,
         withoutMenu: MENU_PAGES,
+        // iOS: beside the back chevron at every width, iPad included (owner, 2026-12-08)
+        titleAlwaysInBar: MENU_PAGES,
     });
 
     return (
         <WayBackContext.Provider value={wayBack}>
             <Stack
-                screenOptions={screenOptions}
+                // iOS: Back is only the chevron, as the drawn one (`OuterBackButton`) is, still named for the page
+                // beneath to VoiceOver (Android's arrow has no label). Android: the title is centred, as on iOS (owner,
+                // 2026-12-08), where it is the platform's own place for a page with a back button.
+                screenOptions={(props) => ({
+                    ...screenOptions(props),
+                    headerBackButtonDisplayMode: "minimal",
+                    headerTitleAlign: "center",
+                })}
                 screenLayout={({ children }) => (
                     <SettingsPage titles={settingsTitles}>
                         {children}

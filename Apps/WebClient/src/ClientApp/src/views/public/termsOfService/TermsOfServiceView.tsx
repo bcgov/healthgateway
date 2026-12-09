@@ -42,7 +42,7 @@ export function TermsOfServiceView() {
                     },
                 ]}
             />
-            <PageTitle title={PageTitles.TermsOfService} />
+            <PageTitle title={PageTitles.TermsOfService} alwaysInBarOnIOS />
             <Loading isLoading={html === undefined && !error} />
             {error ? (
                 <HgAlert

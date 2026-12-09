@@ -494,6 +494,15 @@ describe("native navigation bar (Android)", () => {
                 setBreakpoint(1024);
             });
 
+            it("leaves a title the iOS bar always shows (titleAlwaysInBar) on the page", async () => {
+                const o = await options("security", {
+                    roots: [],
+                    titles: { security: "Security" },
+                    titleAlwaysInBar: ["security"],
+                });
+                expect(o.title).toBe("");
+            });
+
             it("shows the logo instead of a stack's first page's title", async () => {
                 const o = await options("home", {
                     roots: ["home"],

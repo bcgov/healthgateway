@@ -1,4 +1,5 @@
 import type { NativeStackNavigationOptions } from "expo-router/native-stack";
+import { Platform } from "react-native";
 
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useThemeColors } from "@/hooks/useTheme";
@@ -27,6 +28,11 @@ interface Options {
      */
     withoutMenu?: readonly string[];
     /**
+     * iOS: routes whose title is in the bar at every window width, not only under 960pt (Security, Terms of Service);
+     * their page leaves it off (`PageTitle`'s `alwaysInBarOnIOS`).
+     */
+    titleAlwaysInBar?: readonly string[];
+    /**
      * Whether the bar is on a screen that covers the app (`OverAppScreen`: the intro, the lock screen, Update
      * required), where the logo isn't a link and the settings menu leaves out the app's pages behind it.
      */
@@ -49,6 +55,7 @@ export function useNativeStackOptions({
     titles = {},
     hidden = [],
     withoutMenu = [],
+    titleAlwaysInBar = [],
     overApp = false,
 }: Options = {}) {
     const colors = useThemeColors();
@@ -79,7 +86,10 @@ export function useNativeStackOptions({
             return { headerShown: false };
         }
         const right = withoutMenu.includes(route.name) ? {} : menu;
-        const title = titleInHeader ? (titles[route.name] ?? "") : "";
+        const inBar =
+            titleInHeader ||
+            (Platform.OS === "ios" && titleAlwaysInBar.includes(route.name));
+        const title = inBar ? (titles[route.name] ?? "") : "";
         if (roots === undefined || roots.includes(route.name)) {
             return {
                 ...base,

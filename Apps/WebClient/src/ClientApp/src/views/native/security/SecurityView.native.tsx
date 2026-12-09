@@ -347,7 +347,7 @@ export function SecurityView() {
                     },
                 ]}
             />
-            <PageTitle title={PageTitles.Security} />
+            <PageTitle title={PageTitles.Security} alwaysInBarOnIOS />
             <View className="flex-row items-start">
                 <View className="flex-1 mr-3">
                     <AppText variant="h3" className="mb-2">

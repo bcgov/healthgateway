@@ -5,7 +5,7 @@ import type {
     NativeStackNavigationOptions,
 } from "expo-router/native-stack";
 import { SymbolView } from "expo-symbols";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
 
 import { useThemeColors } from "@/hooks/useTheme";
 import {
@@ -17,7 +17,6 @@ import {
 import { DEFAULT_BACK_TITLE, type OuterBack } from "@/navigation/stackBack";
 import { useAppLockStore } from "@/stores/appLock.store";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
-import { fonts } from "@/theme";
 
 import { HeaderLogo, StaticHeaderLogo } from "./HeaderLogo";
 import { sfSymbols } from "./headerMenuSymbols";
@@ -55,14 +54,14 @@ function toMenuItem(
     };
 }
 
-/** The system back button's text size (17pt) and its chevron's. */
-const BACK_TEXT_SIZE = 17;
+/** The system back button's chevron size. */
 const BACK_CHEVRON_SIZE = 20;
 
 /**
- * The back button the bar draws for `outerBack` (UIKit draws none: the page is first in its own stack): the chevron and
- * the name of the page it returns to, as the system back button shows them, in the bar's shared glass on iOS 26. A bar
- * button item cannot show both an image and a title, so it is a custom item.
+ * The back button the bar draws for `outerBack` (UIKit draws none: the page is first in its own stack): only the
+ * chevron, as the system back button shows it with `headerBackButtonDisplayMode: "minimal"` (an entry page), in the
+ * bar's shared glass on iOS 26. A label naming the page it returns to crowded the centred title (owner, 2026-12-08),
+ * so the name is its accessibility label instead.
  */
 function OuterBackButton({ label, goBack }: OuterBack) {
     const colors = useThemeColors();
@@ -76,11 +75,10 @@ function OuterBackButton({ label, goBack }: OuterBack) {
             onPress={goBack}
             hitSlop={8}
             style={{
+                width: 44,
                 height: 44,
-                flexDirection: "row",
                 alignItems: "center",
-                gap: 4,
-                paddingHorizontal: 4,
+                justifyContent: "center",
             }}
         >
             <SymbolView
@@ -89,16 +87,6 @@ function OuterBackButton({ label, goBack }: OuterBack) {
                 weight="semibold"
                 tintColor={colors.primary}
             />
-            <Text
-                numberOfLines={1}
-                style={{
-                    fontFamily: fonts.regular,
-                    fontSize: BACK_TEXT_SIZE,
-                    color: colors.primary,
-                }}
-            >
-                {label}
-            </Text>
         </Pressable>
     );
 }

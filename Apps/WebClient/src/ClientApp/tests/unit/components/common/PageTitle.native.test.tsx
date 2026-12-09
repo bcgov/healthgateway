@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 
 import { PageTitle } from "@/components/common/PageTitle";
 import { setBreakpoint } from "@/test/breakpointMock";
@@ -34,5 +34,17 @@ describe("PageTitle", () => {
         const heading = screen.getByText("Security");
         expect(heading.props.accessibilityRole).toBe("header");
         expect(heading.props["aria-level"]).toBe(1);
+    });
+
+    it("alwaysInBarOnIOS: iOS leaves the title to the bar on a wide window too; Android keeps it on the page", async () => {
+        setBreakpoint(1024);
+        await render(
+            <PageTitle title="Security" testID="page-title" alwaysInBarOnIOS />
+        );
+        if (Platform.OS === "ios") {
+            expect(screen.queryByTestId("page-title")).toBeNull();
+        } else {
+            expect(screen.getByText("Security")).toBeTruthy();
+        }
     });
 });

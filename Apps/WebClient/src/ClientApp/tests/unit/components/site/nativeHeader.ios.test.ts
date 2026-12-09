@@ -347,6 +347,18 @@ describe("native navigation bar (iOS)", () => {
                 setBreakpoint(1024);
             });
 
+            it("keeps the title in the bar on a page that always shows it there (Security, Terms of Service)", async () => {
+                const args = {
+                    roots: [],
+                    titles: { security: "Security", profile: "Profile" },
+                    titleAlwaysInBar: ["security"],
+                };
+                expect((await options("security", args)).title).toBe(
+                    "Security"
+                );
+                expect((await options("profile", args)).title).toBe("");
+            });
+
             it("shows the logo instead of a stack's first page's title", async () => {
                 const o = await options("home", {
                     roots: ["home"],
@@ -456,7 +468,8 @@ describe("native navigation bar (iOS)", () => {
             await render((left[0] as NativeStackHeaderItemCustom).element);
             const back = screen.getByTestId("headerBackBtn");
             expect(back.props.accessibilityLabel).toBe("Back to Log In");
-            expect(screen.getByText("Log In")).toBeTruthy();
+            // only the chevron: the page's own title sits beside it
+            expect(screen.queryByText("Log In")).toBeNull();
             await press(back);
             expect(goBack).toHaveBeenCalledTimes(1);
         });
