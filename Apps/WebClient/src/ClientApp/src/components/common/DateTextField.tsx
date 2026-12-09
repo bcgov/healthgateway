@@ -21,7 +21,6 @@ export function DateTextField({
     onBlur,
     onValidityChange,
     testID,
-    nativeID,
     hideDetails = false,
     autoComplete,
     calendar,
@@ -59,7 +58,6 @@ export function DateTextField({
             <View className="flex-1">
                 <HgTextField
                     testID={testID}
-                    nativeID={nativeID}
                     label={label}
                     value={text}
                     onChangeText={handleChange}

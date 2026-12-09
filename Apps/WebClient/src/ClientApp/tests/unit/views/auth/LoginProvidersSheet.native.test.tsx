@@ -14,15 +14,7 @@ import { services } from "@/services/container";
 import { useConfigStore } from "@/stores/config.store";
 import { resetRouter, router } from "@/test/expoRouterMock";
 import { configFixture, fakeAuth, resetStores } from "@/test/fixtures";
-import {
-    idOf,
-    inAct,
-    isDisabled,
-    press,
-    render,
-    screen,
-    settle,
-} from "@/test/ui";
+import { inAct, isDisabled, press, render, screen, settle } from "@/test/ui";
 import { LoginProvidersSheet } from "@/views/auth/LoginProvidersSheet";
 import { LOGIN_FAILED_MESSAGE } from "@/views/auth/useProviderSignIn";
 
@@ -96,10 +88,10 @@ describe("LoginProvidersSheet", () => {
         jest.restoreAllMocks();
     });
 
-    it("lists the enabled mobile providers with the login page's button ids", async () => {
+    it("lists the enabled mobile providers", async () => {
         await render(<LoginProvidersSheet />);
-        expect(idOf(screen.getByTestId("bcscBtn"))).toBe("bcscBtn");
-        expect(idOf(screen.getByTestId("KeyCloakBtn"))).toBe("KeyCloakBtn");
+        expect(screen.getByTestId("bcscBtn")).toBeTruthy();
+        expect(screen.getByTestId("KeyCloakBtn")).toBeTruthy();
         expect(screen.queryByTestId("IDIRBtn")).toBeNull();
         expect(screen.getByText("or")).toBeTruthy();
         expect(auth.signIn).not.toHaveBeenCalled();

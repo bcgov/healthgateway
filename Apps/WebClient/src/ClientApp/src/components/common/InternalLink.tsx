@@ -9,7 +9,6 @@ interface Props {
     children: React.ReactNode;
     onPress?: () => void;
     testID?: string;
-    nativeID?: string;
     className?: string;
 }
 
@@ -22,14 +21,12 @@ export function InternalLink({
     children,
     onPress,
     testID,
-    nativeID,
     className,
 }: Props) {
     return (
         <Link href={href} onPress={onPress} asChild>
             <AppText
                 testID={testID}
-                nativeID={nativeID}
                 accessibilityRole="link"
                 className={cn("text-link underline", className)}
             >

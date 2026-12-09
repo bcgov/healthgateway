@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 
 /**
- * Web only: a callback ref that sets one HTML attribute on the DOM node (e.g. `data-url`, for Cypress), or removes it
+ * Web only: a callback ref that sets one HTML attribute on the DOM node (e.g. `inert`), or removes it
  * when `value` is false.
  */
 export function webAttributeRef(name: string, value: string | false) {

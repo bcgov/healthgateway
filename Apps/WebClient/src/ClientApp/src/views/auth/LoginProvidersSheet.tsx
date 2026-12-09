@@ -13,8 +13,7 @@ import { alertLoginFailed, useProviderSignIn } from "./useProviderSignIn";
 
 /**
  * Native: the login picker as a sheet over the page that opened it (presented as a form sheet by `RootNavigator`), for
- * when there is more than one identity provider; with one, "Log in" starts it directly (`loginHref`). The providers'
- * buttons keep the login page's ids (`#<id>Btn`), so the Maestro and Cypress flows find them either way. A failed login
+ * when there is more than one identity provider; with one, "Log in" starts it directly (`loginHref`). A failed login
  * is the platform alert; a cancelled one, or Cancel on the alert, leaves the sheet up to choose again.
  */
 export function LoginProvidersSheet() {
@@ -72,7 +71,6 @@ export function LoginProvidersSheet() {
                     <View key={p.id}>
                         <HgButton
                             testID={`${p.id}Btn`}
-                            nativeID={`${p.id}Btn`}
                             text={p.name}
                             icon={p.icon}
                             block

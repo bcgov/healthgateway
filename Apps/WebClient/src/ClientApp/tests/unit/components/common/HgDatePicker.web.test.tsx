@@ -11,21 +11,6 @@ const escapeKeyup = () =>
     );
 
 describe("HgDatePicker (HgDatePickerComponent port)", () => {
-    it("hide-details drops the messages; the id lands on the input", async () => {
-        await render(
-            <HgDatePicker
-                testID="filterStartDateInput"
-                nativeID="start-date"
-                hideDetails
-                errorMessages={["Required"]}
-                value=""
-                onChange={() => undefined}
-            />
-        );
-        const input = screen.getByTestId("filterStartDateInput");
-        expect(input.id).toBe("start-date");
-    });
-
     it("closes the calendar on Escape and returns focus to its button", async () => {
         await render(
             <HgDatePicker value="2026-10-30" onChange={() => undefined} />

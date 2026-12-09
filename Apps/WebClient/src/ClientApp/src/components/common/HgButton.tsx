@@ -52,8 +52,6 @@ export interface HgButtonProps extends Omit<PressableProps, "children"> {
     className?: string;
     /** extra classes on the label (VppLoginView's `text-body-large` buttons) */
     labelClassName?: string;
-    /** forwarded to the button; web uses it for attributes Cypress reads (`webAttributeRef`) */
-    ref?: (node: unknown) => void;
 }
 
 // Vuetify's elevated (primary, error) and text (link) variants have no border; only outlined ones do.

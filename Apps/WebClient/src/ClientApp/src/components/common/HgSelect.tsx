@@ -28,7 +28,6 @@ interface BaseProps {
     hint?: string;
     disabled?: boolean;
     testID?: string;
-    nativeID?: string;
     className?: string;
 }
 
@@ -50,7 +49,7 @@ interface MultipleProps extends BaseProps {
  * buttons under it.
  */
 export function HgSelect(props: SingleProps | MultipleProps) {
-    const { items, label, hint, disabled, testID, nativeID, className } = props;
+    const { items, label, hint, disabled, testID, className } = props;
     const colors = useThemeColors();
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [open, setOpen] = useState(false);
@@ -152,7 +151,6 @@ export function HgSelect(props: SingleProps | MultipleProps) {
             <View ref={setActivator} collapsable={false}>
                 <Pressable
                     testID={testID}
-                    nativeID={nativeID}
                     accessibilityRole="button"
                     accessibilityLabel={label ?? hint}
                     aria-disabled={!!disabled}

@@ -126,9 +126,6 @@ export const toggleSwitch = async (el: UiElement) => {
     fireEvent.click(el);
     await settle();
 };
-/** The HTML id a Cypress `#id` selector finds (react-native-web renders `nativeID` as `id`). */
-export const idOf = (el: UiElement): string | undefined =>
-    el.getAttribute("id") ?? undefined;
 /** An HTML attribute (web only; native has none, so undefined). */
 export const attrOf = (el: UiElement, name: string): string | undefined =>
     el.getAttribute(name) ?? undefined;
@@ -165,7 +162,7 @@ export const headingLevelOf = (el: UiElement): number | undefined => {
 export const isTextInput = (el: UiElement) => el.matches("input, textarea");
 export const isWithin = (el: UiElement, ancestor: UiElement): boolean =>
     ancestor.contains(el);
-/** The current text of a text field (its wrapper carries the test id on web). */
+/** The current text of a text field (the test id sits on the input itself). */
 export const inputValue = (el: UiElement): string => {
     const input = el.matches("input, textarea")
         ? el

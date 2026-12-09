@@ -38,11 +38,10 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         );
     });
 
-    it("hide-details drops the messages; the id lands on the input", async () => {
+    it("hide-details drops the messages", async () => {
         await render(
             <HgDatePicker
                 testID="filterStartDateInput"
-                nativeID="start-date"
                 hideDetails
                 errorMessages={["Required"]}
                 value=""

@@ -75,8 +75,6 @@ export interface HgDatePickerProps {
     onBlur?: () => void;
     onValidityChange?: (valid: boolean) => void;
     testID?: string;
-    /** the input's id, as the web client's `id` falls through to v-text-field's input */
-    nativeID?: string;
     /** v-text-field hide-details: no messages under the field */
     hideDetails?: boolean;
     /** what the date is (WCAG 1.3.5), e.g. a birth date; default off */
