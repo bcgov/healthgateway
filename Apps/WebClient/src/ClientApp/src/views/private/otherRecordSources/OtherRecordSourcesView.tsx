@@ -228,7 +228,7 @@ export function OtherRecordSourcesView() {
                         href: TrackedExternalUrl.AccessMyHealth,
                         suffix: " may contain more health records and information.",
                     },
-                    "You are currently signed in to Health Gateway. If you wish to continue, you will be signed in to AccessMyHealth in a new window. You must have at least one record in AccessMyHealth for this to work.",
+                    "You are currently signed in to Health Gateway. If you wish to continue, AccessMyHealth will open in a new window. You must have at least one record in AccessMyHealth for this to work.",
                 ]}
                 confirmLabel="Sign in"
                 cancelLabel="Cancel"
