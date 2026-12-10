@@ -11,6 +11,8 @@ import os
  *    new install: every Keychain item the app can reach is deleted, the old app's and a stored login or app lock from an
  *    earlier install of this one.
  * 2. The sweep of the old app's files and settings, by name, until one run removes them all.
+ *
+ * Reset App runs both again (`removeNow`).
  */
 // its state is only touched on `queue`, or on the main thread at launch
 final class LegacyCleanup: @unchecked Sendable {
@@ -94,10 +96,13 @@ final class LegacyCleanup: @unchecked Sendable {
     queue.async { completion(self.launchReport?.map(\.asDictionary)) }
   }
 
-  /** Reset App: the same deletes, whatever the flags say. */
+  /**
+   * Reset App: the same deletes, whatever the flags say, the guard's Keychain delete included, so a reset leaves the
+   * Keychain as a fresh install does. The app has signed out and removed its own items by now.
+   */
   func removeNow(_ completion: @escaping ([[String: Any]]) -> Void) {
     queue.async {
-      let groups = [self.removeLegacyKeychain()] + self.sweep()
+      let groups = [self.removeLegacyKeychain(), self.removeEveryKeychainItem()] + self.sweep()
       self.markSwept(groups)
       completion(groups.map(\.asDictionary))
     }

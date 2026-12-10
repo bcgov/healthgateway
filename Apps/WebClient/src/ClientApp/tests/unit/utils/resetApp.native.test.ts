@@ -13,6 +13,10 @@ import {
     useOnboardingStore,
 } from "@/stores/onboarding.store";
 import { useThemeStore } from "@/stores/theme.store";
+import {
+    selectHasActiveFilter,
+    useTimelineStore,
+} from "@/stores/timeline.store";
 import { configFixture, fakeAuth } from "@/test/fixtures";
 import { resetApp, runReset } from "@/utils/resetApp";
 import { clearSavedFiles } from "@/utils/saveFile";
@@ -97,6 +101,12 @@ describe("resetApp", () => {
         expect(useThemeStore.getState().preference).toBe("light");
         expect(await AsyncStorage.getItem("hg.theme.preference")).toBeNull();
         expect(await AsyncStorage.getItem("hg.onboarding.seen")).toBeNull();
+    });
+
+    it("forgets the timeline's search and filters, which sign-out keeps", async () => {
+        useTimelineStore.setState({ keyword: "flu" });
+        await resetApp(leavePage);
+        expect(selectHasActiveFilter(useTimelineStore.getState())).toBe(false);
     });
 
     it("leaves the signed-in page before the intro takes over", async () => {

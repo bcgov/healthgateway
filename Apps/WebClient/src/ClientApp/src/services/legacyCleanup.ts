@@ -47,7 +47,7 @@ export async function logLegacyCleanup(): Promise<void> {
 
 /**
  * Reset App: removes the old apps' data again, for an install where the launch's cleanup could not delete something.
- * A failure is logged, and the next launch tries again.
+ * iOS: every Keychain item goes too, as on a fresh install. A failure is logged, and the next launch tries again.
  */
 export async function removeLegacyData(): Promise<void> {
     if (!NativeCleanup) {
