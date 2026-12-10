@@ -1,11 +1,8 @@
 // expo-router's own conversion of a native stack's options into the native header's props, as its stacks use it; not
 // part of its public API (Expo upgrades: check it is still there, with the same arguments)
 import { useHeaderConfigProps } from "expo-router/build/react-navigation/native-stack/views/useHeaderConfigProps";
-import { StyleSheet } from "react-native";
-import {
-    SafeAreaView,
-    useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenStack, ScreenStackItem } from "react-native-screens";
 
 import { useThemeColors } from "@/hooks/useTheme";
@@ -22,7 +19,9 @@ const ROUTE = { key: "overApp", name: "overApp" } as const;
  * banner, then a stack of its one page, so it gets the same navigation bar as the app's pages (`useNativeStackOptions`).
  * The bar's logo isn't a link and its settings menu leaves out the app's pages, as they're behind this screen
  * (`overApp`). The bar runs to the screen's sides and the content keeps inside the side insets. The screen covers the
- * status bar's inset itself.
+ * status bar's inset itself, padded from `useSafeAreaInsets` rather than with `SafeAreaView`s: those pad a layout pass
+ * late, and the stack shrinking under an Android screen after its first layout sometimes leaves the screen at the old
+ * height, its bottom (the intro's Skip) under the navigation bar.
  */
 export function OverAppScreen({ children }: { children: React.ReactNode }) {
     const colors = useThemeColors();
@@ -38,15 +37,16 @@ export function OverAppScreen({ children }: { children: React.ReactNode }) {
         headerHeight: 0,
         headerBack: undefined,
     });
+    const sides = { paddingLeft: insets.left, paddingRight: insets.right };
     return (
-        <SafeAreaView
+        <View
             testID="overAppScreen"
             className="flex-1 bg-background"
-            edges={["top"]}
+            style={{ paddingTop: insets.top }}
         >
-            <SafeAreaView edges={["left", "right"]}>
+            <View style={sides}>
                 <DevBanner />
-            </SafeAreaView>
+            </View>
             <ScreenStack
                 style={{ flex: 1 }}
                 nativeContainerStyle={{ backgroundColor: colors.background }}
@@ -63,11 +63,9 @@ export function OverAppScreen({ children }: { children: React.ReactNode }) {
                     headerConfig={headerConfig}
                     contentStyle={{ backgroundColor: colors.background }}
                 >
-                    <SafeAreaView edges={["left", "right"]} style={{ flex: 1 }}>
-                        {children}
-                    </SafeAreaView>
+                    <View style={[{ flex: 1 }, sides]}>{children}</View>
                 </ScreenStackItem>
             </ScreenStack>
-        </SafeAreaView>
+        </View>
     );
 }

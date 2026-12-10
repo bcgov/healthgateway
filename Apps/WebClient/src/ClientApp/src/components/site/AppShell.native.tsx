@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCommunicationRetrieval } from "@/hooks/useCommunication";
 
@@ -22,24 +22,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // once for the whole app: every tab's page has its own banner, all reading what this fetched
     useCommunicationRetrieval();
 
+    const insets = useSafeAreaInsets();
+    const sides = { paddingLeft: insets.left, paddingRight: insets.right };
+
     return (
-        <SafeAreaView
+        // Padded from the insets rather than with `SafeAreaView`s, which pad a layout pass late: the stacks shrinking
+        // under an Android screen after its first layout sometimes leave the screen at the old height (`OverAppScreen`)
+        <View
             className="flex-1 bg-background"
-            edges={["top"]}
+            style={{ paddingTop: insets.top }}
             // every touch anywhere counts as activity for the idle timeout (document events on web)
             onTouchStart={notifyIdleActivity}
         >
-            <SafeAreaView edges={["left", "right"]}>
+            <View style={sides}>
                 <DevBanner />
-            </SafeAreaView>
+            </View>
             {!hideChrome ? (
-                <SafeAreaView edges={["left", "right"]}>
+                <View style={sides}>
                     <SessionBanner />
-                </SafeAreaView>
+                </View>
             ) : null}
             <View className="flex-1">{children}</View>
             <HeaderMenuDialogs />
             <IdleTimeout />
-        </SafeAreaView>
+        </View>
     );
 }
