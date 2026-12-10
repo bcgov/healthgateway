@@ -19,7 +19,7 @@ import { useAppLockStore } from "@/stores/appLock.store";
 import { useAuthStore } from "@/stores/auth.store";
 import { updateStores } from "@/test/fixtures";
 import { advanceTimers, renderHook } from "@/test/ui";
-import { getLocalAuthMethod } from "@/utils/localAuth";
+import { getLocalAuthMethod, hasScreenLock } from "@/utils/localAuth";
 
 jest.mock("expo-secure-store", () => ({
     getItemAsync: jest.fn(),
@@ -28,9 +28,11 @@ jest.mock("expo-secure-store", () => ({
 }));
 jest.mock("@/utils/localAuth", () => ({
     getLocalAuthMethod: jest.fn(),
+    hasScreenLock: jest.fn(),
 }));
 
 const method = jest.mocked(getLocalAuthMethod);
+const screenLock = jest.mocked(hasScreenLock);
 const DEFAULT_IDLE = 20 * 60 * 1000;
 const lockStore = () => useAppLockStore.getState();
 
@@ -45,6 +47,7 @@ describe("useAppLock", () => {
     beforeEach(() => {
         listeners = [];
         method.mockResolvedValue("faceId");
+        screenLock.mockResolvedValue(true);
         jest.spyOn(AppState, "addEventListener").mockImplementation(
             (_type, listener) => {
                 listeners.push(listener);
@@ -126,13 +129,22 @@ describe("useAppLock", () => {
 
         it("turns device security off on return to the app", async () => {
             await renderHook(() => useAppLockLifecycle());
-            method.mockResolvedValue("none");
+            screenLock.mockResolvedValue(false);
             await emit("active");
             await settleAll();
             expect(lockStore().enabled).toBe(false);
             expect(lockStore().turnedOffBySystem).toEqual({
                 loginLost: false,
             });
+        });
+
+        it("leaves it on when the device could not be asked", async () => {
+            await renderHook(() => useAppLockLifecycle());
+            screenLock.mockResolvedValue(undefined);
+            await emit("active");
+            await settleAll();
+            expect(lockStore().enabled).toBe(true);
+            expect(lockStore().turnedOffBySystem).toBeUndefined();
         });
 
         it("leaves it on while the device still has a screen lock", async () => {

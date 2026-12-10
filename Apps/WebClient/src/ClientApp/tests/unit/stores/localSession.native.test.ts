@@ -529,6 +529,19 @@ describe("local session", () => {
                 expect(unseal).toHaveBeenCalledTimes(1);
             });
 
+            it("turns device security off when the prompt passes but the key went with the old screen lock", async () => {
+                const { auth } = sealable("keyGone");
+                useAppLockStore.setState({ enabled: true });
+                await sealSession();
+                await expect(signOutFromLock()).resolves.toBe(true);
+                expect(auth.signOut).toHaveBeenCalledTimes(1);
+                expect(useAppLockStore.getState().enabled).toBe(false);
+                expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+                    loginLost: true,
+                });
+                useAppLockStore.setState({ turnedOffBySystem: undefined });
+            });
+
             it("does nothing when the key's own prompt is turned down", async () => {
                 const { auth } = sealable("cancelled");
                 await sealSession();

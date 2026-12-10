@@ -22,8 +22,8 @@ export interface AppLockState {
     /** A system prompt is open; a second one would cancel it. */
     authenticating: boolean;
     /**
-     * Where `enable` (true) or `disable` (false) is taking the setting, from the call until every step has finished. Android:
-     * turning on after turning off waits seconds after the prompt while StrongBox makes the new key.
+     * Where `enable` (true), `disable` or `turnOffBySystem` (false) is taking the setting, from the call until every step has
+     * finished. Android: turning on after turning off waits seconds after the prompt while StrongBox makes the new key.
      */
     switchingTo?: boolean;
     /**

@@ -1,5 +1,5 @@
 import { services } from "@/services/container";
-import { getLocalAuthMethod } from "@/utils/localAuth";
+import { hasScreenLock } from "@/utils/localAuth";
 
 import { useAppLockStore } from "./appLock.store";
 import { useAuthStore, whenSealed } from "./auth.store";
@@ -33,7 +33,8 @@ export async function deviceSecurityRemoved(
 export async function turnOffIfScreenLockRemoved(): Promise<boolean> {
     if (
         !useAppLockStore.getState().enabled ||
-        (await getLocalAuthMethod()) !== "none" ||
+        // only a device that answered "no screen lock": a failed question leaves everything as it is
+        (await hasScreenLock()) !== false ||
         // turned off another way while the device was asked
         !useAppLockStore.getState().enabled
     ) {

@@ -60,17 +60,26 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
     const prompt = async () => (await get().authenticate()) === "unlocked";
     // One change of the setting at a time, until its last step: otherwise turning off's key removal could run after turning
     // back on had already sealed the login with a new key.
-    const switching = async (to: boolean, work: () => Promise<boolean>) => {
-        if (get().switchingTo !== undefined) {
-            return false;
-        }
+    let running: Promise<unknown> | undefined;
+    let enables = 0; // each enable that succeeds: a system turn-off that waited for one no longer applies
+    const run = <T>(to: boolean, work: () => Promise<T>): Promise<T> => {
         set({ switchingTo: to });
-        try {
-            return await work();
-        } finally {
-            set({ switchingTo: undefined });
-        }
+        const current = (async () => {
+            try {
+                return await work();
+            } finally {
+                running = undefined;
+                set({ switchingTo: undefined });
+            }
+        })();
+        running = current;
+        return current;
     };
+    // a tap while a change runs is refused, as the switch shows busy
+    const switching = (to: boolean, work: () => Promise<boolean>) =>
+        get().switchingTo === undefined
+            ? run(to, work)
+            : Promise.resolve(false);
 
     return {
         enabled: false,
@@ -174,6 +183,7 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
                     return false;
                 }
                 set({ enabled: true });
+                enables += 1;
                 return true;
             }),
 
@@ -226,27 +236,38 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         },
 
         turnOffBySystem: async (loginLost) => {
-            revision += 1;
-            set({ enabled: false });
-            await attempt("remove the app lock setting", () =>
-                SecureStore.deleteItemAsync(ENABLED_KEY)
-            );
-            // a login still in memory: sealing it at the lock failed without the key, so it stays and is stored unsealed
-            await attempt("store the login unsealed", async () =>
-                sessionLock?.setSealed(false)
-            );
-            await attempt("remove the saved records", () =>
-                recordCache.remove()
-            );
-            await attempt("remove the vault key", () => vault.destroy());
-            if (!loginLost && get().locked) {
-                // as unlocking would: the tokens go back to work, with no prompt left to ask for
-                await attempt("reopen the login", async () =>
-                    sessionLock?.unseal()
-                );
-                set({ locked: false, beforeUnlock: undefined });
+            const enablesAtStart = enables;
+            // a change already under way finishes first, so its key removal or new seal can't land after this
+            while (running) {
+                await running.catch(() => undefined);
             }
-            set({ turnedOffBySystem: { loginLost } });
+            // turned off by the user meanwhile, or on again with a new key: their own choice stands
+            if (!get().enabled || enables !== enablesAtStart) {
+                return;
+            }
+            await run(false, async () => {
+                revision += 1;
+                set({ enabled: false });
+                await attempt("remove the app lock setting", () =>
+                    SecureStore.deleteItemAsync(ENABLED_KEY)
+                );
+                // a login still in memory: sealing it at the lock failed without the key, so it stays and is stored unsealed
+                await attempt("store the login unsealed", async () =>
+                    sessionLock?.setSealed(false)
+                );
+                await attempt("remove the saved records", () =>
+                    recordCache.remove()
+                );
+                await attempt("remove the vault key", () => vault.destroy());
+                if (!loginLost && get().locked) {
+                    // as unlocking would: the tokens go back to work, with no prompt left to ask for
+                    await attempt("reopen the login", async () =>
+                        sessionLock?.unseal()
+                    );
+                    set({ locked: false, beforeUnlock: undefined });
+                }
+                set({ turnedOffBySystem: { loginLost } });
+            });
         },
 
         clearTurnedOffNotice: () => {

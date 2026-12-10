@@ -35,3 +35,23 @@ export async function getLocalAuthMethod(): Promise<LocalAuthMethod> {
         return "none";
     }
 }
+
+/**
+ * Whether the device has a screen lock (passcode, PIN or pattern). Unlike `getLocalAuthMethod`, a query that fails is not
+ * taken as none: turning device security off on that answer deletes the login and the saved records.
+ * @returns True or false when the device answered; undefined when it could not be asked.
+ */
+export async function hasScreenLock(): Promise<boolean | undefined> {
+    try {
+        const localAuth = await import("expo-local-authentication");
+        return (
+            (await localAuth.getEnrolledLevelAsync()) !==
+            localAuth.SecurityLevel.NONE
+        );
+    } catch (error) {
+        logger.warn(
+            `Could not ask whether the device has a screen lock: ${describeError(error)}`
+        );
+        return undefined;
+    }
+}

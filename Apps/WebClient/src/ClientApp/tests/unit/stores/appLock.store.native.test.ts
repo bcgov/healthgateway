@@ -422,6 +422,65 @@ describe("app lock store", () => {
                 expect(vault.destroy).toHaveBeenCalled();
             });
 
+            it("shows busy while it runs, refusing a tap on the switch", async () => {
+                let finish: (value: undefined) => void = () => undefined;
+                secure.deleteItemAsync.mockImplementationOnce(
+                    () =>
+                        new Promise<undefined>((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                const turningOff = store().turnOffBySystem(true);
+                await settle();
+                expect(store().switchingTo).toBe(false);
+                await expect(store().enable()).resolves.toBe(false);
+                finish(undefined);
+                await turningOff;
+                expect(store().switchingTo).toBeUndefined();
+            });
+
+            it("waits for a change under way, and still turns off when it failed", async () => {
+                let answer: (value: VaultUnlock) => void = () => undefined;
+                // no screen lock left: the prompt can't pass
+                authenticate.mockImplementationOnce(
+                    () =>
+                        new Promise<VaultUnlock>((resolve) => {
+                            answer = resolve;
+                        })
+                );
+                const turningOffByHand = store().disable();
+                await settle();
+                const turningOff = store().turnOffBySystem(true);
+                await settle();
+                expect(vault.destroy).not.toHaveBeenCalled();
+                answer("keyGone");
+                await expect(turningOffByHand).resolves.toBe(false);
+                await turningOff;
+                expect(store().enabled).toBe(false);
+                expect(vault.destroy).toHaveBeenCalledTimes(1);
+                expect(store().turnedOffBySystem).toEqual({ loginLost: true });
+            });
+
+            it("leaves a turn-on that finished meanwhile, with its new key, alone", async () => {
+                useAppLockStore.setState({ enabled: false });
+                let finish: (value: undefined) => void = () => undefined;
+                hooks.setSealed.mockImplementationOnce(
+                    () =>
+                        new Promise<undefined>((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                const turningOn = store().enable();
+                await settle();
+                const turningOff = store().turnOffBySystem(true);
+                finish(undefined);
+                await expect(turningOn).resolves.toBe(true);
+                await turningOff;
+                expect(store().enabled).toBe(true);
+                expect(vault.destroy).not.toHaveBeenCalled();
+                expect(store().turnedOffBySystem).toBeUndefined();
+            });
+
             it("forgets the notice once shown", async () => {
                 await store().turnOffBySystem(true);
                 store().clearTurnedOffNotice();

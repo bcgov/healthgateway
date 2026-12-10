@@ -16,7 +16,7 @@ import { bootstrap } from "@/stores/bootstrap";
 import { MobileConfigurationError } from "@/stores/config.store";
 import { useUserStore } from "@/stores/user.store";
 import { configFixture, resetStores } from "@/test/fixtures";
-import { getLocalAuthMethod } from "@/utils/localAuth";
+import { hasScreenLock } from "@/utils/localAuth";
 
 jest.mock("@/services/vault", () => ({
     vault: {
@@ -27,9 +27,9 @@ jest.mock("@/services/vault", () => ({
 }));
 
 jest.mock("@/utils/localAuth", () => ({
-    getLocalAuthMethod: jest.fn(),
+    hasScreenLock: jest.fn(),
 }));
-const method = jest.mocked(getLocalAuthMethod);
+const screenLock = jest.mocked(hasScreenLock);
 
 const mockCreateAuth = jest.fn<(config: unknown) => unknown>();
 jest.mock("@/services/auth", () => ({
@@ -147,7 +147,7 @@ describe("device security, a sealed login", () => {
         );
         retrieveEssentialData.mockClear();
         useUserStore.setState({ retrieveEssentialData });
-        method.mockResolvedValue("faceId");
+        screenLock.mockResolvedValue(true);
     });
     afterEach(() => {
         clearSession();
@@ -217,7 +217,7 @@ describe("device security, a sealed login", () => {
     });
 
     it("turns device security off at launch when the screen lock was removed, ending the sealed login", async () => {
-        method.mockResolvedValue("none");
+        screenLock.mockResolvedValue(false);
         const service = sealedService("unsealed");
         await expect(bootstrap("/")).resolves.toBe(true);
         expect(useAppLockStore.getState().enabled).toBe(false);
