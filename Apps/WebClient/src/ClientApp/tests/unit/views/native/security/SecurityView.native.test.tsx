@@ -6,6 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
+import * as SecureStore from "expo-secure-store";
 import { Alert, type AlertButton } from "react-native";
 
 import { vault } from "@/services/vault";
@@ -25,7 +26,7 @@ import {
     signInRegistered,
     updateStores,
 } from "@/test/fixtures";
-import { isChecked, press, render, screen } from "@/test/ui";
+import { isChecked, isDisabled, press, render, screen } from "@/test/ui";
 import { getLocalAuthMethod } from "@/utils/localAuth";
 import { resetApp } from "@/utils/resetApp";
 import { SecurityView } from "@/views/native/security/SecurityView";
@@ -67,7 +68,11 @@ describe("SecurityView", () => {
         method.mockResolvedValue("faceId");
         reset.mockClear();
         switchTo.mockClear();
-        useAppLockStore.setState({ enabled: false, authenticating: false });
+        useAppLockStore.setState({
+            enabled: false,
+            authenticating: false,
+            switchingTo: undefined,
+        });
         useEnvironmentStore.setState({ selected: "dev", effective: "dev" });
     });
 
@@ -259,6 +264,32 @@ describe("SecurityView", () => {
         await toggle(true);
         expect(alert).not.toHaveBeenCalled();
         expect(authenticate).toHaveBeenCalledTimes(1);
+        expect(useAppLockStore.getState().enabled).toBe(true);
+    });
+
+    it("shows on, busy and disabled until turning on has finished", async () => {
+        let finish: () => void = () => undefined;
+        // Android: the steps after the prompt can take seconds while StrongBox makes the key
+        jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    finish = resolve;
+                })
+        );
+        await open();
+        await toggle(true);
+        const toggleSwitch = screen.getByTestId("deviceSecuritySwitch");
+        expect(toggleSwitch.props.value ?? toggleSwitch.props.on).toBe(true);
+        expect(isDisabled(toggleSwitch)).toBe(true);
+        expect(screen.getByTestId("deviceSecurityBusy")).toBeTruthy();
+        const { act } = await import("@testing-library/react-native");
+        await act(async () => {
+            finish();
+        });
+        expect(screen.queryByTestId("deviceSecurityBusy")).toBeNull();
+        expect(isDisabled(screen.getByTestId("deviceSecuritySwitch"))).toBe(
+            false
+        );
         expect(useAppLockStore.getState().enabled).toBe(true);
     });
 

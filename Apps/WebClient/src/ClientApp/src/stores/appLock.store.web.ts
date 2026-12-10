@@ -18,6 +18,7 @@ export const useAppLockStore = create<AppLockState>(() => ({
     enabled: false,
     locked: false,
     authenticating: false,
+    switchingTo: undefined,
     beforeUnlock: undefined,
     backgroundedAt: undefined,
     hydrate: () => Promise.resolve(),

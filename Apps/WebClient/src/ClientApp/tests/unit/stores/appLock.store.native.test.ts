@@ -30,6 +30,7 @@ const authenticate = jest.mocked(vault.unlock);
 const store = () => useAppLockStore.getState();
 const KEY = "hg.appLock.enabled";
 const APP_LOCK_TIMEOUT_MS = 20 * 60 * 1000;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("app lock store", () => {
     beforeEach(() => {
@@ -42,6 +43,7 @@ describe("app lock store", () => {
             enabled: false,
             locked: false,
             authenticating: false,
+            switchingTo: undefined,
             backgroundedAt: undefined,
         });
     });
@@ -341,6 +343,44 @@ describe("app lock store", () => {
             expect(hooks.setSealed.mock.calls).toEqual([[false]]);
             // without the key, what could not be removed can't be read
             expect(vault.destroy).toHaveBeenCalled();
+        });
+
+        it("counts as switching until the last step, after the prompt has closed", async () => {
+            let finish: (value: undefined) => void = () => undefined;
+            // Android: StrongBox can take seconds to make the key the login is sealed with
+            hooks.setSealed.mockImplementation(
+                () =>
+                    new Promise<undefined>((resolve) => {
+                        finish = resolve;
+                    })
+            );
+            const turningOn = store().enable();
+            await settle();
+            expect(store().authenticating).toBe(false);
+            expect(store().switchingTo).toBe(true);
+            finish(undefined);
+            await expect(turningOn).resolves.toBe(true);
+            expect(store().switchingTo).toBeUndefined();
+        });
+
+        it("turning back on waits for turning off to finish, so the key removal can't follow the new seal", async () => {
+            useAppLockStore.setState({ enabled: true });
+            let finish: () => void = () => undefined;
+            jest.mocked(vault.destroy).mockImplementation(
+                () =>
+                    new Promise<void>((resolve) => {
+                        finish = resolve;
+                    })
+            );
+            const turningOff = store().disable();
+            await settle();
+            expect(store().enabled).toBe(false);
+            expect(store().switchingTo).toBe(false);
+            await expect(store().enable()).resolves.toBe(false);
+            expect(hooks.setSealed).not.toHaveBeenCalledWith(true);
+            finish();
+            await expect(turningOff).resolves.toBe(true);
+            expect(store().switchingTo).toBeUndefined();
         });
 
         it("stays on, key and all, when the login can't be unsealed", async () => {

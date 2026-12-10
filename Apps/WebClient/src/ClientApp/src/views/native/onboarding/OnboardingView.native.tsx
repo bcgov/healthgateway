@@ -208,7 +208,10 @@ function Tutorial({ onDone }: { onDone: () => void }) {
 /** After the tutorial: opt in to the app lock. "Not now" is new here: the old apps forced the lock on everyone. */
 function SecurityOffer() {
     const enable = useAppLockStore((s) => s.enable);
-    const authenticating = useAppLockStore((s) => s.authenticating);
+    // Android: making the key after the prompt can take seconds
+    const busy = useAppLockStore(
+        (s) => s.authenticating || s.switchingTo !== undefined
+    );
     const complete = useOnboardingStore((s) => s.completeSecurityOffer);
     return (
         <LocalAuthPanel
@@ -219,7 +222,7 @@ function SecurityOffer() {
                     }
                 });
             }}
-            busy={authenticating}
+            busy={busy}
             secondary={
                 <HgButton
                     testID="localAuthNotNowBtn"

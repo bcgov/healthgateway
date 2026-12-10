@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { DateTime } from "luxon";
 import { useState, useSyncExternalStore } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, View } from "react-native";
 
 import {
     AppText,
@@ -294,6 +294,7 @@ export function SecurityView() {
     const method = useLocalAuthMethod();
     const enabled = useAppLockStore((s) => s.enabled);
     const authenticating = useAppLockStore((s) => s.authenticating);
+    const switchingTo = useAppLockStore((s) => s.switchingTo);
     const enable = useAppLockStore((s) => s.enable);
     const disable = useAppLockStore((s) => s.disable);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -361,11 +362,28 @@ export function SecurityView() {
                         </AppText>
                     ) : null}
                 </View>
+                {switchingTo === undefined ? null : (
+                    <ActivityIndicator
+                        testID="deviceSecurityBusy"
+                        accessibilityLabel={
+                            switchingTo
+                                ? "Turning on Device Security"
+                                : "Turning off Device Security"
+                        }
+                        color={colors.primary}
+                        className="mr-2"
+                    />
+                )}
                 <HgSwitch
                     testID="deviceSecuritySwitch"
                     accessibilityLabel="Device Security"
-                    value={enabled}
-                    disabled={authenticating || (method === "none" && !enabled)}
+                    // where it's going while it gets there: Android may take seconds after the prompt to make the key
+                    value={switchingTo ?? enabled}
+                    disabled={
+                        authenticating ||
+                        switchingTo !== undefined ||
+                        (method === "none" && !enabled)
+                    }
                     onValueChange={(value) => {
                         if (value) {
                             void enable();

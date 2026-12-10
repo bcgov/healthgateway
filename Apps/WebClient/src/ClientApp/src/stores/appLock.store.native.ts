@@ -58,11 +58,25 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         }
     };
     const prompt = async () => (await get().authenticate()) === "unlocked";
+    // One change of the setting at a time, until its last step: otherwise turning off's key removal could run after turning
+    // back on had already sealed the login with a new key.
+    const switching = async (to: boolean, work: () => Promise<boolean>) => {
+        if (get().switchingTo !== undefined) {
+            return false;
+        }
+        set({ switchingTo: to });
+        try {
+            return await work();
+        } finally {
+            set({ switchingTo: undefined });
+        }
+    };
 
     return {
         enabled: false,
         locked: false,
         authenticating: false,
+        switchingTo: undefined,
         beforeUnlock: undefined,
         backgroundedAt: undefined,
 
@@ -132,71 +146,73 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
                 return true;
             }),
 
-        enable: async () => {
-            revision += 1;
-            if (!(await prompt())) {
-                return false;
-            }
-            const saved = await attempt("save the app lock setting", () =>
-                SecureStore.setItemAsync(ENABLED_KEY, "true", {
-                    keychainAccessible:
-                        SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-                })
-            );
-            if (!saved) {
-                return false;
-            }
-            if (
-                !(await attempt("seal the login", async () =>
-                    sessionLock?.setSealed(true)
-                ))
-            ) {
-                // on without it would promise the login a protection it doesn't have
-                await attempt("remove the app lock setting", () =>
-                    SecureStore.deleteItemAsync(ENABLED_KEY)
+        enable: () =>
+            switching(true, async () => {
+                revision += 1;
+                if (!(await prompt())) {
+                    return false;
+                }
+                const saved = await attempt("save the app lock setting", () =>
+                    SecureStore.setItemAsync(ENABLED_KEY, "true", {
+                        keychainAccessible:
+                            SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+                    })
                 );
-                return false;
-            }
-            set({ enabled: true });
-            return true;
-        },
+                if (!saved) {
+                    return false;
+                }
+                if (
+                    !(await attempt("seal the login", async () =>
+                        sessionLock?.setSealed(true)
+                    ))
+                ) {
+                    // on without it would promise the login a protection it doesn't have
+                    await attempt("remove the app lock setting", () =>
+                        SecureStore.deleteItemAsync(ENABLED_KEY)
+                    );
+                    return false;
+                }
+                set({ enabled: true });
+                return true;
+            }),
 
         // Asks first: otherwise anyone holding an unlocked phone could switch the lock off.
-        disable: async () => {
-            revision += 1;
-            if (!(await prompt())) {
-                return false;
-            }
-            // before the key goes, or nothing could read the login after
-            if (
-                !(await attempt("unseal the login", async () =>
-                    sessionLock?.setSealed(false)
-                ))
-            ) {
-                return false;
-            }
-            if (
-                !(await attempt("save the app lock setting", () =>
-                    SecureStore.deleteItemAsync(ENABLED_KEY)
-                ))
-            ) {
-                // still on: the login goes back under the key, or the setting would promise a protection it doesn't have
-                await attempt(
-                    "seal the login again",
-                    async () => sessionLock?.setSealed(true),
-                    "error"
+        disable: () =>
+            switching(false, async () => {
+                revision += 1;
+                if (!(await prompt())) {
+                    return false;
+                }
+                // before the key goes, or nothing could read the login after
+                if (
+                    !(await attempt("unseal the login", async () =>
+                        sessionLock?.setSealed(false)
+                    ))
+                ) {
+                    return false;
+                }
+                if (
+                    !(await attempt("save the app lock setting", () =>
+                        SecureStore.deleteItemAsync(ENABLED_KEY)
+                    ))
+                ) {
+                    // still on: the login goes back under the key, or the setting would promise a protection it doesn't have
+                    await attempt(
+                        "seal the login again",
+                        async () => sessionLock?.setSealed(true),
+                        "error"
+                    );
+                    return false;
+                }
+                // off from here: the setting is gone and the login is unsealed, so what is left is only cleared away
+                set({ enabled: false });
+                await attempt("remove the saved records", () =>
+                    recordCache.remove()
                 );
-                return false;
-            }
-            // off from here: the setting is gone and the login is unsealed, so what is left is only cleared away
-            set({ enabled: false });
-            await attempt("remove the saved records", () =>
-                recordCache.remove()
-            );
-            // without the key, records that could not be removed can't be read either
-            await attempt("remove the vault key", () => vault.destroy());
-            return true;
-        },
+                // without the key, records that could not be removed can't be read either
+                await attempt("remove the vault key", () => vault.destroy());
+                return true;
+            }),
 
         lock: () => {
             vault.lock();
