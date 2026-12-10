@@ -10,6 +10,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useCommunicationStore } from "@/stores/communication.store";
 import { useOnboardingStore } from "@/stores/onboarding.store";
 import { useThemeStore } from "@/stores/theme.store";
+import { useTimelineStore } from "@/stores/timeline.store";
 import { clearSavedFiles } from "@/utils/saveFile";
 
 /**
@@ -26,6 +27,8 @@ export async function resetApp(leavePage: () => void): Promise<void> {
     useCommunicationStore.getState().reset();
     await clearStoredSession();
     leavePage();
+    // sign-out keeps the search and filters; the next login, maybe on another environment, starts without them
+    useTimelineStore.getState().reset();
     await useAppLockStore.getState().reset();
     // sign-out clears the exported files, but it is skipped when the app never started
     await clearSavedFiles();

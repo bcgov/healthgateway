@@ -29,6 +29,27 @@ describe("timeline store (stores/timeline.ts port)", () => {
         expect(selectHasActiveFilter(useTimelineStore.getState())).toBe(false);
     });
 
+    it("resets to a fresh start", () => {
+        useTimelineStore.setState({
+            keyword: "flu",
+            selectedDate: fromIsoDate("2024-01-30"),
+            entryPageInstant: true,
+        });
+        useTimelineStore
+            .getState()
+            .setFilter(
+                TimelineFilterBuilder.create().withEntryType(
+                    EntryType.Immunization
+                )
+            );
+        useTimelineStore.getState().reset();
+        const state = useTimelineStore.getState();
+        expect(selectHasActiveFilter(state)).toBe(false);
+        expect(state.selectedDate).toBeUndefined();
+        expect(state.entryPageInstant).toBe(false);
+        expect(state.inlineEntries).toEqual([]);
+    });
+
     it("keeps the linear date and the full-screen entry", () => {
         const date = fromIsoDate("2024-01-30");
         useTimelineStore.getState().setLinearDate(date);

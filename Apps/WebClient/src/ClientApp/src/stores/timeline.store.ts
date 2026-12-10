@@ -36,10 +36,11 @@ interface TimelineState {
     closeFullscreenEntry: () => void;
     addInlineEntry: (entry: TimelineEntry) => void;
     removeInlineEntry: (entry: TimelineEntry) => void;
+    /** Back to the state of a fresh start: Reset App and environment switches only, as logout keeps it. */
+    reset: () => void;
 }
 
-/** Port of stores/timeline.ts, plus the full-screen entry the web client passes through its event bus. */
-export const useTimelineStore = create<TimelineState>((set) => ({
+const initialState = () => ({
     keyword: "",
     filter: TimelineFilterBuilder.buildEmpty(),
     linearDate: now(),
@@ -48,6 +49,12 @@ export const useTimelineStore = create<TimelineState>((set) => ({
     inlineEntries: [],
     entryPageFor: undefined,
     entryPageInstant: false,
+    updatedEntry: undefined,
+});
+
+/** Port of stores/timeline.ts, plus the full-screen entry the web client passes through its event bus. */
+export const useTimelineStore = create<TimelineState>((set) => ({
+    ...initialState(),
     setFilter: (filterBuilder) => {
         logger.verbose("Setting filter in timeline store.");
         set({ filter: filterBuilder.build() });
@@ -81,6 +88,10 @@ export const useTimelineStore = create<TimelineState>((set) => ({
         set((s) => ({
             inlineEntries: s.inlineEntries.filter((e) => e !== entry),
         })),
+    reset: () => {
+        logger.verbose("Resetting timeline store.");
+        set(initialState());
+    },
 }));
 
 export const selectHasActiveFilter = (s: TimelineState) =>
