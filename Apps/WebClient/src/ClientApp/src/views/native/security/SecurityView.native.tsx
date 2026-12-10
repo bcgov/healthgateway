@@ -375,20 +375,7 @@ export function SecurityView() {
                     }}
                 />
             </View>
-            {showCache ? (
-                <CacheSection hdid={hdid} />
-            ) : (
-                <View testID="cacheUnavailable">
-                    <AppText variant="h3" className="mt-8 mb-2">
-                        Cache
-                    </AppText>
-                    <AppText>
-                        {enabled
-                            ? "Log in to see the records saved on this device."
-                            : "Turn on Device Security to save records on this device."}
-                    </AppText>
-                </View>
-            )}
+            {showCache ? <CacheSection hdid={hdid} /> : null}
             <EnvironmentSection />
             <AppText variant="h3" className="mt-8 mb-2">
                 Reset App

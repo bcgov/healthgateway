@@ -113,10 +113,10 @@ describe("SecurityView", () => {
         };
     };
 
-    it("has Device Security, Cache, Environment and Reset App", async () => {
+    it("has Device Security, Environment and Reset App", async () => {
         await open();
         expect(screen.getByTestId("deviceSecuritySwitch")).toBeTruthy();
-        expect(screen.getByTestId("cacheUnavailable")).toBeTruthy();
+        expect(screen.queryByTestId("cacheSection")).toBeNull();
         expect(screen.getByTestId("environmentSection")).toBeTruthy();
         expect(screen.getByTestId("resetAppBtn")).toBeTruthy();
     });
