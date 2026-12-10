@@ -347,9 +347,12 @@ export async function whenSealed(): Promise<void> {
 }
 
 /** Device security turned on or off: the stored login is sealed by the vault, or no longer. */
-export async function setSessionSealed(sealed: boolean): Promise<void> {
+export async function setSessionSealed(
+    sealed: boolean,
+    force?: boolean
+): Promise<void> {
     if (services.isInitialized) {
-        await services.auth.setSealed?.(sealed);
+        await services.auth.setSealed?.(sealed, force);
     }
 }
 

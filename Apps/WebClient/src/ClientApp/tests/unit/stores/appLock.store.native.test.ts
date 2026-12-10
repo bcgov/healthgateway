@@ -238,7 +238,9 @@ describe("app lock store", () => {
         const hooks = {
             seal: jest.fn(async () => undefined),
             unseal: jest.fn(async (): Promise<boolean> => true),
-            setSealed: jest.fn(async (_sealed: boolean) => undefined),
+            setSealed: jest.fn(
+                async (_sealed: boolean, _force?: boolean) => undefined
+            ),
         };
         let remove: () => void = () => undefined;
         beforeEach(() => {
@@ -394,7 +396,7 @@ describe("app lock store", () => {
                 expect(authenticate).not.toHaveBeenCalled();
                 expect(secure.deleteItemAsync).toHaveBeenCalledWith(KEY);
                 expect(store().enabled).toBe(false);
-                expect(hooks.setSealed).toHaveBeenCalledWith(false);
+                expect(hooks.setSealed).toHaveBeenCalledWith(false, true);
                 expect(remove).toHaveBeenCalled();
                 expect(vault.destroy).toHaveBeenCalled();
                 expect(store().turnedOffBySystem).toEqual({ loginLost: false });

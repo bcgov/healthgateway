@@ -61,8 +61,11 @@ export interface IAuthService {
      * a refresh on its way, whose tokens are saved first. Keeps them when the stored copy could not be sealed.
      */
     seal?(): Promise<void>;
-    /** Native: device security turned on or off; the stored session moves to match. Rejects when it could not. */
-    setSealed?(sealed: boolean): Promise<void>;
+    /**
+     * Native: device security turned on or off; the stored session moves to match. Rejects when it could not, keeping the
+     * old policy unless `force`: the system turn-off, where the setting is off whatever happens and later saves must match.
+     */
+    setSealed?(sealed: boolean, force?: boolean): Promise<void>;
 }
 
 export type AuthServiceFactory = (

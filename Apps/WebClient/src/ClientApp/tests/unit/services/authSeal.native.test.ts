@@ -526,6 +526,21 @@ describe("native session sealed by the vault", () => {
             expect(auth.isSealed()).toBe(true);
         });
 
+        it("forced off, a move that failed still stores the next save unsealed", async () => {
+            const auth = await unsealed(session("r1", 0));
+            jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(
+                new Error("keychain")
+            );
+
+            await expect(auth.setSealed(false, true)).rejects.toThrow(
+                "keychain"
+            );
+            mockRefreshAsync.mockResolvedValue(tokens);
+            await auth.refreshToken(true);
+            expect(plainCopy()?.refreshToken).toBe("r2");
+            expect(sealedCopy()).toBeUndefined();
+        });
+
         it("a move that could not be undone is cleared up by the next save", async () => {
             const auth = await unsealed(session("r1", 0));
             jest.mocked(SecureStore.deleteItemAsync)

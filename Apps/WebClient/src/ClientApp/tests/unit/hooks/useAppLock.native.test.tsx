@@ -147,6 +147,38 @@ describe("useAppLock", () => {
             expect(lockStore().turnedOffBySystem).toBeUndefined();
         });
 
+        it.each([
+            [
+                "turned off and on again",
+                () =>
+                    useAppLockStore.setState((s) => ({
+                        settingRevision: s.settingRevision + 2,
+                    })),
+            ],
+            [
+                "still being changed",
+                () => useAppLockStore.setState({ switchingTo: true }),
+            ],
+        ])(
+            "leaves it for the next check when the setting was %s while the device was asked",
+            async (_name, change) => {
+                let answer: (value: boolean) => void = () => undefined;
+                screenLock.mockReturnValue(
+                    new Promise<boolean>((resolve) => {
+                        answer = resolve;
+                    })
+                );
+                await renderHook(() => useAppLockLifecycle());
+                await emit("active");
+                change();
+                answer(false);
+                await settleAll();
+                expect(lockStore().enabled).toBe(true);
+                expect(lockStore().turnedOffBySystem).toBeUndefined();
+                useAppLockStore.setState({ switchingTo: undefined });
+            }
+        );
+
         it("leaves it on while the device still has a screen lock", async () => {
             await renderHook(() => useAppLockLifecycle());
             await emit("active");

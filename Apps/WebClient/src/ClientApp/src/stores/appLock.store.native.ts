@@ -61,7 +61,6 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
     // One change of the setting at a time, until its last step: otherwise turning off's key removal could run after turning
     // back on had already sealed the login with a new key.
     let running: Promise<unknown> | undefined;
-    let enables = 0; // each enable that succeeds: a system turn-off that waited for one no longer applies
     const run = <T>(to: boolean, work: () => Promise<T>): Promise<T> => {
         set({ switchingTo: to });
         const current = (async () => {
@@ -83,6 +82,7 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
 
     return {
         enabled: false,
+        settingRevision: 0,
         locked: false,
         authenticating: false,
         switchingTo: undefined,
@@ -182,8 +182,10 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
                     );
                     return false;
                 }
-                set({ enabled: true });
-                enables += 1;
+                set((s) => ({
+                    enabled: true,
+                    settingRevision: s.settingRevision + 1,
+                }));
                 return true;
             }),
 
@@ -216,7 +218,10 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
                     return false;
                 }
                 // off from here: the setting is gone and the login is unsealed, so what is left is only cleared away
-                set({ enabled: false });
+                set((s) => ({
+                    enabled: false,
+                    settingRevision: s.settingRevision + 1,
+                }));
                 await attempt("remove the saved records", () =>
                     recordCache.remove()
                 );
@@ -235,25 +240,30 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
             set({ locked: false });
         },
 
-        turnOffBySystem: async (loginLost) => {
-            const enablesAtStart = enables;
+        turnOffBySystem: async (
+            loginLost,
+            settingRevision = get().settingRevision
+        ) => {
             // a change already under way finishes first, so its key removal or new seal can't land after this
             while (running) {
                 await running.catch(() => undefined);
             }
             // turned off by the user meanwhile, or on again with a new key: their own choice stands
-            if (!get().enabled || enables !== enablesAtStart) {
+            if (!get().enabled || get().settingRevision !== settingRevision) {
                 return;
             }
             await run(false, async () => {
                 revision += 1;
-                set({ enabled: false });
+                set((s) => ({
+                    enabled: false,
+                    settingRevision: s.settingRevision + 1,
+                }));
                 await attempt("remove the app lock setting", () =>
                     SecureStore.deleteItemAsync(ENABLED_KEY)
                 );
                 // a login still in memory: sealing it at the lock failed without the key, so it stays and is stored unsealed
                 await attempt("store the login unsealed", async () =>
-                    sessionLock?.setSealed(false)
+                    sessionLock?.setSealed(false, true)
                 );
                 await attempt("remove the saved records", () =>
                     recordCache.remove()
@@ -276,12 +286,13 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
 
         reset: async () => {
             revision += 1;
-            set({
+            set((s) => ({
+                settingRevision: s.settingRevision + 1,
                 enabled: false,
                 locked: false,
                 backgroundedAt: undefined,
                 beforeUnlock: undefined,
-            });
+            }));
             await recordCache.remove();
             await vault.destroy();
             // signed out by now: only the next login is stored unsealed

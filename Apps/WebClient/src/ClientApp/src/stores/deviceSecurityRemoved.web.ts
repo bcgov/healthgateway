@@ -1,9 +1,12 @@
 /** Web: there is no device security to lose. */
-export function deviceSecurityRemoved(_loginLost?: boolean): Promise<void> {
+export function deviceSecurityRemoved(
+    _loginLost?: boolean,
+    _settingRevision?: number
+): Promise<void> {
     return Promise.resolve();
 }
 
 /** Web: there is no device security to lose. */
-export function turnOffIfScreenLockRemoved(): Promise<boolean> {
-    return Promise.resolve(false);
+export function turnOffIfScreenLockRemoved(): Promise<void> {
+    return Promise.resolve();
 }

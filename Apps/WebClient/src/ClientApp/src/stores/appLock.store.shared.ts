@@ -9,14 +9,19 @@ export interface SessionLock {
     seal: () => Promise<void>;
     /** The prompt passed: the tokens come back. False keeps the lock on. */
     unseal: () => Promise<boolean>;
-    /** Device security turned on or off: the stored login moves to match. Rejects when it could not. */
-    setSealed: (sealed: boolean) => Promise<void>;
+    /**
+     * Device security turned on or off: the stored login moves to match. Rejects when it could not, keeping the old policy
+     * unless `force`, when later saves match the new setting anyway.
+     */
+    setSealed: (sealed: boolean, force?: boolean) => Promise<void>;
 }
 
 /** The app lock's state and actions on every platform; on web nothing is ever enabled or locked. */
 export interface AppLockState {
     /** The user opted in (device preference, kept across sign-outs). */
     enabled: boolean;
+    /** Raised each time the setting changes: a decision taken before a change is out of date after it. */
+    settingRevision: number;
     /** The lock screen covers the app. Never true on web. */
     locked: boolean;
     /** A system prompt is open; a second one would cancel it. */
@@ -57,8 +62,13 @@ export interface AppLockState {
     /**
      * The device's screen lock was removed: turns device security off without a prompt, which can't be shown any more.
      * A login still in memory is stored unsealed and the lock lifts; one that was sealed is the caller's to end.
+     * `settingRevision`: the setting the decision was taken on (defaults to now). Changed by the time a change already
+     * under way has finished, the user's own choice stands.
      */
-    turnOffBySystem: (loginLost: boolean) => Promise<void>;
+    turnOffBySystem: (
+        loginLost: boolean,
+        settingRevision?: number
+    ) => Promise<void>;
     /** The notice for `turnedOffBySystem` was shown. */
     clearTurnedOffNotice: () => void;
 }

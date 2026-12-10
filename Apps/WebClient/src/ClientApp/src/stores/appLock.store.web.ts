@@ -16,6 +16,7 @@ export function setSessionLock(_hooks: SessionLock): () => void {
 /** Web: device security is native only, so the app is never locked and every prompt is unavailable. */
 export const useAppLockStore = create<AppLockState>(() => ({
     enabled: false,
+    settingRevision: 0,
     locked: false,
     authenticating: false,
     switchingTo: undefined,
