@@ -431,6 +431,10 @@ jobs:
             -Pandroid.injected.signing.key.password="$STORE_PASSWORD"
 
       # Fails if the APK still carries the debug key. The outputs are then named after the version, HG-<version>.
+      # The AAB carries the native libraries' symbol tables (BUNDLE-METADATA/com.android.tools.build.debugsymbols), but
+      # Play Console doesn't take them from there: it warns that the bundle has native code and no debug symbols until
+      # they're uploaded on their own. They're zipped as <ABI>/<library>.so.sym for the Google Play upload. Libraries
+      # that arrive from Maven already stripped (Hermes, Fresco) have no symbols to give.
       - name: Check the signature and name the outputs
         id: outputs
         working-directory: ${{ env.APP_DIR }}/android/app/build/outputs
@@ -455,6 +459,17 @@ jobs:
           else
             echo "::warning::No R8 mapping file: Play Console won't be able to read crash stack traces for this build"
           fi
+          symbols="$RUNNER_TEMP/symbols"
+          unzip -q "$out/HG-$APP_VERSION.aab" 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/*' -d "$symbols" ||
+            true
+          if [ -z "$(find "$symbols" -name '*.sym' 2> /dev/null)" ]; then
+            echo "::error::The AAB has no native debug symbols (BUNDLE-METADATA/com.android.tools.build.debugsymbols)"
+            exit 1
+          fi
+          (cd "$symbols/BUNDLE-METADATA/com.android.tools.build.debugsymbols" &&
+            zip -q -r "$out/HG-$APP_VERSION-native-debug-symbols.zip" .)
+          rm -rf "$symbols"
+          echo "SYMBOLS=$out/HG-$APP_VERSION-native-debug-symbols.zip" >> "$GITHUB_ENV"
           ls -l "$out"
 
       # App Automate (what the Appium suite runs, Testing/functional/Appium) and App Live (manual testing) keep separate
@@ -518,6 +533,7 @@ jobs:
           packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: ${{ env.AAB }}
           mappingFile: ${{ env.MAPPING }}
+          debugSymbols: ${{ env.SYMBOLS }}
           tracks: internal
           status: completed
           changesNotSentForReview: false
