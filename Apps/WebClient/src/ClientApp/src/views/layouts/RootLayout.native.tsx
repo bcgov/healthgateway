@@ -2,7 +2,10 @@ import { useFonts } from "expo-font";
 import { useEffect } from "react";
 import { Appearance, View } from "react-native";
 
-import { useAppLockLifecycle } from "@/hooks/useAppLock";
+import {
+    useAppLockLifecycle,
+    useDeviceSecurityNotice,
+} from "@/hooks/useAppLock";
 import { useThemePreference } from "@/hooks/useTheme";
 import { logLegacyCleanup } from "@/services/legacyCleanup";
 import { selectUpdateRequired, useConfigStore } from "@/stores/config.store";
@@ -27,6 +30,7 @@ export default function RootLayout() {
     const onboardingPending = useOnboardingStore(selectOnboardingPending);
     const updateRequired = useConfigStore(selectUpdateRequired);
     useAppLockLifecycle();
+    useDeviceSecurityNotice();
     // system chrome (tab bar, alerts, keyboard) follows the in-app appearance choice, not only the OS
     const preference = useThemePreference();
     useEffect(() => {

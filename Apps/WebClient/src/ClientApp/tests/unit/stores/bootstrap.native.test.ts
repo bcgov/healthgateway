@@ -16,6 +16,7 @@ import { bootstrap } from "@/stores/bootstrap";
 import { MobileConfigurationError } from "@/stores/config.store";
 import { useUserStore } from "@/stores/user.store";
 import { configFixture, resetStores } from "@/test/fixtures";
+import { getLocalAuthMethod } from "@/utils/localAuth";
 
 jest.mock("@/services/vault", () => ({
     vault: {
@@ -24,6 +25,11 @@ jest.mock("@/services/vault", () => ({
         destroy: jest.fn(async () => undefined),
     },
 }));
+
+jest.mock("@/utils/localAuth", () => ({
+    getLocalAuthMethod: jest.fn(),
+}));
+const method = jest.mocked(getLocalAuthMethod);
 
 const mockCreateAuth = jest.fn<(config: unknown) => unknown>();
 jest.mock("@/services/auth", () => ({
@@ -107,15 +113,22 @@ describe("device security, a sealed login", () => {
     const realRetrieve = useUserStore.getState().retrieveEssentialData;
     const sealedService = (result: UnsealResult) => {
         let sealed = true;
+        let cleared = false;
         const service = {
             ...fakeService(
                 Promise.resolve(),
                 Promise.resolve({ hdid: "OLD", idp: "BCSC" })
             ),
             init: jest.fn(async (_options?: unknown) => undefined),
+            // as the real service: ending the login drops the sealed copy too
+            clearState: jest.fn(() => {
+                sealed = false;
+                cleared = true;
+            }),
+            getOidcTokenDetails: jest.fn(() => (cleared ? null : details)),
             isSealed: () => sealed,
             unseal: jest.fn(async (_options?: unknown) => {
-                if (result === "unsealed" || result === "unreadable") {
+                if (result !== "cancelled" && result !== "unavailable") {
                     sealed = false;
                 }
                 return result;
@@ -134,6 +147,7 @@ describe("device security, a sealed login", () => {
         );
         retrieveEssentialData.mockClear();
         useUserStore.setState({ retrieveEssentialData });
+        method.mockResolvedValue("faceId");
     });
     afterEach(() => {
         clearSession();
@@ -144,6 +158,7 @@ describe("device security, a sealed login", () => {
             enabled: false,
             locked: false,
             beforeUnlock: undefined,
+            turnedOffBySystem: undefined,
         });
         resetStores();
     });
@@ -199,5 +214,33 @@ describe("device security, a sealed login", () => {
         expect(service.getOidcUserInfo).not.toHaveBeenCalled();
         expect(useAuthStore.getState().isAuthenticated).toBe(false);
         expect(useAppLockStore.getState().locked).toBe(false);
+    });
+
+    it("turns device security off at launch when the screen lock was removed, ending the sealed login", async () => {
+        method.mockResolvedValue("none");
+        const service = sealedService("unsealed");
+        await expect(bootstrap("/")).resolves.toBe(true);
+        expect(useAppLockStore.getState().enabled).toBe(false);
+        expect(useAppLockStore.getState().locked).toBe(false);
+        expect(useAppLockStore.getState().beforeUnlock).toBeUndefined();
+        expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+            loginLost: true,
+        });
+        expect(service.clearState).toHaveBeenCalled();
+        expect(service.unseal).not.toHaveBeenCalled();
+        expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
+    it("turns device security off when the screen lock was removed and set up again, lifting the lock onto the login", async () => {
+        const service = sealedService("keyGone");
+        await bootstrap("/");
+        await expect(useAppLockStore.getState().unlock()).resolves.toBe(true);
+        expect(service.getOidcUserInfo).not.toHaveBeenCalled();
+        expect(useAuthStore.getState().isAuthenticated).toBe(false);
+        expect(useAppLockStore.getState().locked).toBe(false);
+        expect(useAppLockStore.getState().enabled).toBe(false);
+        expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+            loginLost: true,
+        });
     });
 });

@@ -27,6 +27,11 @@ export interface AppLockState {
      */
     switchingTo?: boolean;
     /**
+     * Device security was turned off without asking, as the device's screen lock was removed and the key went with it: the
+     * notice is still to show. `loginLost`: the login was sealed with that key, so the user has to log in again.
+     */
+    turnedOffBySystem?: { loginLost: boolean };
+    /**
      * Runs after the prompt passes and before the lock lifts: opening the sealed login, or the saved copy on a launch with
      * no working login. Resolving false keeps the lock on, and it runs again at the next unlock.
      */
@@ -49,6 +54,13 @@ export interface AppLockState {
     clearLock: () => void;
     /** Reset App: forgets the opt-in without asking, as the user has confirmed and is signed out by now. */
     reset: () => Promise<void>;
+    /**
+     * The device's screen lock was removed: turns device security off without a prompt, which can't be shown any more.
+     * A login still in memory is stored unsealed and the lock lifts; one that was sealed is the caller's to end.
+     */
+    turnOffBySystem: (loginLost: boolean) => Promise<void>;
+    /** The notice for `turnedOffBySystem` was shown. */
+    clearTurnedOffNotice: () => void;
 }
 
 /** A launch's login, or its saved copy, opens after the lock's prompt: until then nobody is signed in. */

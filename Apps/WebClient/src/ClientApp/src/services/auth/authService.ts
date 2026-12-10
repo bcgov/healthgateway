@@ -20,11 +20,11 @@ export type RestoreFailure = "rejected" | "network";
 /**
  * "unsealed": the session is in memory. "cancelled": the prompt was turned down, and the session stays sealed.
  * "unavailable": it could not be read this time, for a reason that may pass; it stays sealed too.
- * "unreadable": the key or the stored copy is no good (device security removed and set up again); the session is gone.
- * Also the answer when there was no session, sealed or in memory, to begin with.
+ * "keyGone": the key went with the device's screen lock (removed, or removed and set up again); the session is gone.
+ * "unreadable": the stored copy is no good, or there was no session, sealed or in memory, to begin with; the session is gone.
  */
 export type UnsealResult =
-    "unsealed" | "cancelled" | "unavailable" | "unreadable";
+    "unsealed" | "cancelled" | "unavailable" | "keyGone" | "unreadable";
 
 /** Turned down, or not readable this time: the login stays sealed, and the lock stays on. */
 export const keepsSealed = (result: UnsealResult) =>

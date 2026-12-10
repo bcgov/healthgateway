@@ -77,6 +77,7 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
         locked: false,
         authenticating: false,
         switchingTo: undefined,
+        turnedOffBySystem: undefined,
         beforeUnlock: undefined,
         backgroundedAt: undefined,
 
@@ -222,6 +223,34 @@ export const useAppLockStore = create<AppLockState>((set, get) => {
 
         clearLock: () => {
             set({ locked: false });
+        },
+
+        turnOffBySystem: async (loginLost) => {
+            revision += 1;
+            set({ enabled: false });
+            await attempt("remove the app lock setting", () =>
+                SecureStore.deleteItemAsync(ENABLED_KEY)
+            );
+            // a login still in memory: sealing it at the lock failed without the key, so it stays and is stored unsealed
+            await attempt("store the login unsealed", async () =>
+                sessionLock?.setSealed(false)
+            );
+            await attempt("remove the saved records", () =>
+                recordCache.remove()
+            );
+            await attempt("remove the vault key", () => vault.destroy());
+            if (!loginLost && get().locked) {
+                // as unlocking would: the tokens go back to work, with no prompt left to ask for
+                await attempt("reopen the login", async () =>
+                    sessionLock?.unseal()
+                );
+                set({ locked: false, beforeUnlock: undefined });
+            }
+            set({ turnedOffBySystem: { loginLost } });
+        },
+
+        clearTurnedOffNotice: () => {
+            set({ turnedOffBySystem: undefined });
         },
 
         reset: async () => {

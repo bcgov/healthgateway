@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { Alert, AppState } from "react-native";
 
 import {
     selectOpensOnUnlock,
@@ -14,6 +14,7 @@ import {
 } from "@/stores/auth.store";
 import { selectIdleTimeout, useConfigStore } from "@/stores/config.store";
 import { useConnectivityStore } from "@/stores/connectivity.store";
+import { turnOffIfScreenLockRemoved } from "@/stores/deviceSecurityRemoved";
 import { startFirstRecordSync } from "@/stores/firstRecordSync";
 import { startRecordCacheSync, unsealSession } from "@/stores/localSession";
 import { probeService } from "@/stores/sessionRecovery";
@@ -78,6 +79,8 @@ export function useAppLockLifecycle() {
                 if (useConnectivityStore.getState().serviceUnavailable) {
                     void probeService();
                 }
+                // the screen lock may have been removed in Settings meanwhile
+                void turnOffIfScreenLockRemoved();
                 // a running app must hear about a required update too: an hour after the last read, start-up's included
                 const config = useConfigStore.getState();
                 if (Date.now() - config.checkedAt >= CONFIG_CHECK_INTERVAL_MS) {
@@ -98,6 +101,23 @@ export function useAppLockLifecycle() {
         );
         return () => clearTimeout(timer);
     }, [locked, isAuthenticated, opening]);
+}
+
+/** Root layout: once the lock is off, says why device security was turned off without asking (`turnOffBySystem`). */
+export function useDeviceSecurityNotice() {
+    const notice = useAppLockStore((s) => s.turnedOffBySystem);
+    const locked = useAppLockStore((s) => s.locked);
+
+    useEffect(() => {
+        if (!notice || locked) {
+            return;
+        }
+        useAppLockStore.getState().clearTurnedOffNotice();
+        Alert.alert(
+            "Device Security turned off",
+            `Device Security was turned off because your device's passcode or biometrics changed.${notice.loginLost ? " Please log in again." : ""}`
+        );
+    }, [notice, locked]);
 }
 
 /** The device's unlock method, re-read on return from Settings, where the user may just have set one up. */

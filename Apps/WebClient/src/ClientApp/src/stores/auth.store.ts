@@ -383,5 +383,9 @@ export async function signOutFromLock(): Promise<boolean> {
     // the lock lifts once the session is gone (useAppLockLifecycle); the guard goes to login
     useAuthStore.setState({ loginRequest: {} });
     await useAuthStore.getState().signOut();
+    if (result === "keyGone") {
+        // no screen lock on the device: the setting can't stay on
+        await useAppLockStore.getState().turnOffBySystem(true);
+    }
     return true;
 }

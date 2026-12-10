@@ -8,9 +8,13 @@ import {
 } from "@jest/globals";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import { Alert, AppState, type AppStateStatus } from "react-native";
 
-import { useAppLockLifecycle, useLocalAuthMethod } from "@/hooks/useAppLock";
+import {
+    useAppLockLifecycle,
+    useDeviceSecurityNotice,
+    useLocalAuthMethod,
+} from "@/hooks/useAppLock";
 import { useAppLockStore } from "@/stores/appLock.store";
 import { useAuthStore } from "@/stores/auth.store";
 import { updateStores } from "@/test/fixtures";
@@ -59,7 +63,11 @@ describe("useAppLock", () => {
         jest.useRealTimers();
         jest.restoreAllMocks();
         updateStores(() => {
-            useAppLockStore.setState({ enabled: false, locked: false });
+            useAppLockStore.setState({
+                enabled: false,
+                locked: false,
+                turnedOffBySystem: undefined,
+            });
             useAuthStore.setState({ isAuthenticated: false });
         });
     });
@@ -106,6 +114,63 @@ describe("useAppLock", () => {
             expect(lockStore().locked).toBe(true);
             await advanceTimers(100);
             expect(lockStore().locked).toBe(false);
+        });
+    });
+
+    describe("the screen lock removed in device settings", () => {
+        // turning off runs through several stores and native calls after the event
+        const settleAll = () =>
+            act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+
+        it("turns device security off on return to the app", async () => {
+            await renderHook(() => useAppLockLifecycle());
+            method.mockResolvedValue("none");
+            await emit("active");
+            await settleAll();
+            expect(lockStore().enabled).toBe(false);
+            expect(lockStore().turnedOffBySystem).toEqual({
+                loginLost: false,
+            });
+        });
+
+        it("leaves it on while the device still has a screen lock", async () => {
+            await renderHook(() => useAppLockLifecycle());
+            await emit("active");
+            await settleAll();
+            expect(lockStore().enabled).toBe(true);
+            expect(lockStore().turnedOffBySystem).toBeUndefined();
+        });
+
+        it("says so once the lock is off, asking for a new login when it went", async () => {
+            const alert = jest.spyOn(Alert, "alert").mockReturnValue();
+            useAppLockStore.setState({
+                locked: true,
+                turnedOffBySystem: { loginLost: true },
+            });
+            await renderHook(() => useDeviceSecurityNotice());
+            expect(alert).not.toHaveBeenCalled();
+
+            updateStores(() => useAppLockStore.setState({ locked: false }));
+            await settleAll();
+            expect(alert).toHaveBeenCalledTimes(1);
+            expect(alert.mock.calls[0].slice(0, 2)).toEqual([
+                "Device Security turned off",
+                "Device Security was turned off because your device's passcode or biometrics changed. Please log in again.",
+            ]);
+            expect(lockStore().turnedOffBySystem).toBeUndefined();
+        });
+
+        it("leaves out the new login when the login stayed", async () => {
+            const alert = jest.spyOn(Alert, "alert").mockReturnValue();
+            useAppLockStore.setState({
+                turnedOffBySystem: { loginLost: false },
+            });
+            await renderHook(() => useDeviceSecurityNotice());
+            expect(alert.mock.calls[0][1]).toBe(
+                "Device Security was turned off because your device's passcode or biometrics changed."
+            );
         });
     });
 

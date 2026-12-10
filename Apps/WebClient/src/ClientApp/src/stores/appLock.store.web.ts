@@ -19,6 +19,7 @@ export const useAppLockStore = create<AppLockState>(() => ({
     locked: false,
     authenticating: false,
     switchingTo: undefined,
+    turnedOffBySystem: undefined,
     beforeUnlock: undefined,
     backgroundedAt: undefined,
     hydrate: () => Promise.resolve(),
@@ -32,4 +33,6 @@ export const useAppLockStore = create<AppLockState>(() => ({
     lock: () => undefined,
     clearLock: () => undefined,
     reset: () => Promise.resolve(),
+    turnOffBySystem: () => Promise.resolve(),
+    clearTurnedOffNotice: () => undefined,
 }));

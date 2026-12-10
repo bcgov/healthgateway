@@ -140,6 +140,7 @@ export class NativeAuthService implements IAuthService {
         }
         const login = this.login;
         let session: StoredSession | undefined;
+        let keyGone = false;
         try {
             session = await this.copies.unseal();
         } catch (error) {
@@ -155,7 +156,8 @@ export class NativeAuthService implements IAuthService {
             }
             // only a key gone for good, or a damaged copy, ends the login: anything else may pass at the next try, and
             // it stays sealed
-            if (!isVaultKeyGone(error) && !isVaultCorrupt(error)) {
+            keyGone = isVaultKeyGone(error);
+            if (!keyGone && !isVaultCorrupt(error)) {
                 return "unavailable";
             }
         }
@@ -165,7 +167,7 @@ export class NativeAuthService implements IAuthService {
         if (!session) {
             // nothing will ever read it: the key went with the device's security, or the copy is missing or damaged
             await this.clearSession();
-            return "unreadable";
+            return keyGone ? "keyGone" : "unreadable";
         }
         this.session = session;
         this.awaitingUnseal = false;

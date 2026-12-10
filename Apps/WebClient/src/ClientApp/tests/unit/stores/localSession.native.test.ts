@@ -357,7 +357,7 @@ describe("local session", () => {
                     sealed = true;
                 }),
                 unseal: jest.fn(async () => {
-                    if (result === "unsealed" || result === "unreadable") {
+                    if (result !== "cancelled" && result !== "unavailable") {
                         sealed = false;
                     }
                     return result;
@@ -459,6 +459,19 @@ describe("local session", () => {
             await sealSession();
             await expect(unsealSession()).resolves.toBe(true);
             expect(useAuthStore.getState().isAuthenticated).toBe(false);
+        });
+
+        it("a login whose key went with the screen lock ends, and device security goes off", async () => {
+            sealable("keyGone");
+            useAppLockStore.setState({ enabled: true });
+            await sealSession();
+            await expect(unsealSession()).resolves.toBe(true);
+            expect(useAuthStore.getState().isAuthenticated).toBe(false);
+            expect(useAppLockStore.getState().enabled).toBe(false);
+            expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+                loginLost: true,
+            });
+            useAppLockStore.setState({ turnedOffBySystem: undefined });
         });
 
         it("a lock still taking the tokens away does not hold up the next login", async () => {

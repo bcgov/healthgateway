@@ -280,7 +280,7 @@ describe("native session sealed by the vault", () => {
             expect(mockStore.has(SEALED_STORAGE_KEY)).toBe(true);
         });
 
-        it("deletes a login nothing can read any more", async () => {
+        it("deletes a login whose key went with the screen lock", async () => {
             mockStore.set(SEALED_STORAGE_KEY, sealedValue(session("r1")));
             const auth = service();
             await auth.init({ sealed: true });
@@ -290,7 +290,7 @@ describe("native session sealed by the vault", () => {
                 })
             );
 
-            expect(await auth.unseal()).toBe("unreadable");
+            expect(await auth.unseal()).toBe("keyGone");
             expect(auth.isSealed()).toBe(false);
             expect(auth.getOidcTokenDetails()).toBeNull();
             expect(mockStore.size).toBe(0);

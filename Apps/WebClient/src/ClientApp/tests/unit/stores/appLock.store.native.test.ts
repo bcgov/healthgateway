@@ -44,6 +44,8 @@ describe("app lock store", () => {
             locked: false,
             authenticating: false,
             switchingTo: undefined,
+            turnedOffBySystem: undefined,
+            beforeUnlock: undefined,
             backgroundedAt: undefined,
         });
     });
@@ -381,6 +383,50 @@ describe("app lock store", () => {
             finish();
             await expect(turningOff).resolves.toBe(true);
             expect(store().switchingTo).toBeUndefined();
+        });
+
+        describe("the screen lock removed in device settings", () => {
+            beforeEach(() => useAppLockStore.setState({ enabled: true }));
+
+            it("turns off without a prompt, storing the login unsealed and removing the records and key", async () => {
+                const remove = jest.spyOn(recordCache, "remove");
+                await store().turnOffBySystem(false);
+                expect(authenticate).not.toHaveBeenCalled();
+                expect(secure.deleteItemAsync).toHaveBeenCalledWith(KEY);
+                expect(store().enabled).toBe(false);
+                expect(hooks.setSealed).toHaveBeenCalledWith(false);
+                expect(remove).toHaveBeenCalled();
+                expect(vault.destroy).toHaveBeenCalled();
+                expect(store().turnedOffBySystem).toEqual({ loginLost: false });
+            });
+
+            it("lifts a lock over a login still in memory, as unlocking would", async () => {
+                useAppLockStore.setState({ locked: true });
+                await store().turnOffBySystem(false);
+                expect(hooks.unseal).toHaveBeenCalled();
+                expect(store().locked).toBe(false);
+            });
+
+            it("leaves the lock to lift once the lost login has ended", async () => {
+                useAppLockStore.setState({ locked: true });
+                await store().turnOffBySystem(true);
+                expect(hooks.unseal).not.toHaveBeenCalled();
+                expect(store().locked).toBe(true);
+                expect(store().turnedOffBySystem).toEqual({ loginLost: true });
+            });
+
+            it("is off even when the setting could not be deleted", async () => {
+                secure.deleteItemAsync.mockRejectedValue(new Error("locked"));
+                await store().turnOffBySystem(false);
+                expect(store().enabled).toBe(false);
+                expect(vault.destroy).toHaveBeenCalled();
+            });
+
+            it("forgets the notice once shown", async () => {
+                await store().turnOffBySystem(true);
+                store().clearTurnedOffNotice();
+                expect(store().turnedOffBySystem).toBeUndefined();
+            });
         });
 
         it("stays on, key and all, when the login can't be unsealed", async () => {
