@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import * as LocalAuthentication from "expo-local-authentication";
 
-import { getLocalAuthMethod } from "@/utils/localAuth";
+import { getLocalAuthMethod, hasScreenLock } from "@/utils/localAuth";
 
 jest.mock("expo-local-authentication", () => ({
     SecurityLevel: {
@@ -41,6 +41,30 @@ describe("localAuth", () => {
                 new Error("no native module")
             );
             await expect(getLocalAuthMethod()).resolves.toBe("none");
+        });
+    });
+
+    describe("hasScreenLock", () => {
+        it("says no only when the device answers that nothing is set up", async () => {
+            module_.getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.NONE);
+            await expect(hasScreenLock()).resolves.toBe(false);
+        });
+
+        it.each([
+            ["a passcode", SecurityLevel.SECRET],
+            ["weak biometrics", SecurityLevel.BIOMETRIC_WEAK],
+            ["strong biometrics", SecurityLevel.BIOMETRIC_STRONG],
+        ])("says yes with %s", async (_name, level) => {
+            module_.getEnrolledLevelAsync.mockResolvedValue(level);
+            await expect(hasScreenLock()).resolves.toBe(true);
+        });
+
+        // a "no" here deletes the login and the saved records, so a failure must not read as one
+        it("does not know when the device could not be asked", async () => {
+            module_.getEnrolledLevelAsync.mockRejectedValue(
+                new Error("no native module")
+            );
+            await expect(hasScreenLock()).resolves.toBeUndefined();
         });
     });
 });
