@@ -382,6 +382,9 @@ describe("native navigation bar (Android)", () => {
             expect(o.headerBackVisible).toBe(false);
             expect(o.headerLeft).toBeUndefined();
             expect(o.title).toBe("Home");
+            // no back arrow: the title keeps the platform's start alignment
+            expect(o.headerTitleAlign).toBeUndefined();
+            expect(o.headerBackButtonDisplayMode).toBeUndefined();
             await renderSlot(o.headerRight);
             expect(buttonIds()).toEqual(["settingsMenuBtn"]);
         });
@@ -408,6 +411,8 @@ describe("native navigation bar (Android)", () => {
             expect(o.headerLeft).toBeUndefined();
             expect(o.title).toBe("Profile");
             expect(o.headerBackTitle).toBe("Home");
+            expect(o.headerTitleAlign).toBe("center");
+            expect(o.headerBackButtonDisplayMode).toBe("minimal");
             await renderSlot(o.headerRight);
             expect(buttonIds()).toEqual(["settingsMenuBtn"]);
         });
@@ -445,6 +450,8 @@ describe("native navigation bar (Android)", () => {
             );
             const o = result.current({ route, navigation });
             expect(o.title).toBe("Security");
+            expect(o.headerTitleAlign).toBe("center");
+            expect(o.headerBackButtonDisplayMode).toBe("minimal");
             await renderSlot(o.headerLeft);
             const back = getComposeByTestId("headerBackBtn");
             expect(composeLabelOf(back)).toBe("Back to Log In");

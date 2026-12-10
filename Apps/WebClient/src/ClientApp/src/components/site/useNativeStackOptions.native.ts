@@ -42,7 +42,8 @@ interface Options {
 /**
  * Returns the screen options for the navigation bar every stack shows, under the shell's banners (stated deviation: the
  * web client's app bar is one header over every page). A pushed page gets a back button named for the page beneath; a
- * stack's first page has none. On windows under 960pt wide (`titleInHeader`) the bar shows the page's title, and wider
+ * stack's first page has none. On a page with a back button, iOS shows only the chevron (still named for the page beneath
+ * to VoiceOver) and Android centres the title, as on iOS (owner, 2026-12-08). On windows under 960pt wide (`titleInHeader`) the bar shows the page's title, and wider
  * windows show it on the page. A bar with no title or back button shows the logo. On the right are the page's Refresh
  * (when it has pull to refresh) and the account or settings menu, except on the pages that menu opens. A pushed page
  * first in its own stack (signed out, Security or Terms of Service over the page that opened them) gets a back button
@@ -106,6 +107,8 @@ export function useNativeStackOptions({
             ...right,
             ...(outer ? back(outer) : {}),
             title,
+            headerBackButtonDisplayMode: "minimal",
+            headerTitleAlign: "center",
             headerBackTitle:
                 beneath === undefined ? undefined : titles[beneath],
         };

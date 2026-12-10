@@ -39,19 +39,5 @@ export default function HomeStackLayout() {
         titles: homeStackTitles,
         withoutMenu: useBackLeadsSomewhere() ? MENU_PAGES : [],
     });
-    return (
-        <Stack
-            // The menu pages' bar is the same as on Security and Terms of Service (`SettingsLayout`). iOS: Back is only
-            // the chevron, still named for the page beneath to VoiceOver. Android: the title is centred.
-            screenOptions={(props) => ({
-                ...screenOptions(props),
-                ...(MENU_PAGES.includes(props.route.name)
-                    ? {
-                          headerBackButtonDisplayMode: "minimal" as const,
-                          headerTitleAlign: "center" as const,
-                      }
-                    : {}),
-            })}
-        />
-    );
+    return <Stack screenOptions={screenOptions} />;
 }

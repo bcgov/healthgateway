@@ -51,7 +51,6 @@ export default function DependentsStackLayout() {
                     name="[id]/entry"
                     options={{
                         animation: instant ? "none" : "default",
-                        headerBackButtonDisplayMode: "minimal",
                     }}
                 />
             </Stack>

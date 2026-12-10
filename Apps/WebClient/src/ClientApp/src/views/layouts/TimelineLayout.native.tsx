@@ -33,7 +33,6 @@ export default function TimelineStackLayout() {
                     name="entry"
                     options={{
                         animation: instant ? "none" : "default",
-                        headerBackButtonDisplayMode: "minimal",
                     }}
                 />
             </Stack>
