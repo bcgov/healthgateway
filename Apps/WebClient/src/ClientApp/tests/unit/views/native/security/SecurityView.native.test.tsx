@@ -169,12 +169,12 @@ describe("SecurityView", () => {
 
         it("shows a record type within its configured lifetime as saved", async () => {
             await showSaved(5);
-            expect(status()).toMatch(/^Saved /);
+            expect(status()).toMatch(/^Retrieved /);
         });
 
         it("shows one past its lifetime as due to refresh, still saved", async () => {
             await showSaved(7);
-            expect(status()).toMatch(/^Due to refresh, saved /);
+            expect(status()).toMatch(/^Due to refresh, retrieved /);
         });
     });
 

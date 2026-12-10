@@ -71,14 +71,17 @@ const datasetNames: Record<string, string> = {
 const when = (at: number) =>
     DateTime.fromMillis(at).toFormat("yyyy-MMM-dd, h:mm a");
 
-/** Past its lifetime a record type stays saved and shown: it is only due to refresh, when the app next can. */
+/**
+ * The time shown is when the records were retrieved from Health Gateway, not when the copy was last written. Past its
+ * lifetime a record type stays saved and shown: it is only due to refresh, when the app next can.
+ */
 function statusText({ key, name }: CachedDataset): string {
     const refreshedAt = datasetRefreshedAt(key);
     const failedAt = datasetFailedAt(key);
     const saved =
         refreshedAt === undefined
             ? "Not saved"
-            : `${isDatasetStale(refreshedAt, name) ? "Due to refresh, saved" : "Saved"} ${when(refreshedAt)}`;
+            : `${isDatasetStale(refreshedAt, name) ? "Due to refresh, retrieved" : "Retrieved"} ${when(refreshedAt)}`;
     return failedAt === undefined
         ? saved
         : `${saved}. Last sync failed ${when(failedAt)}`;
