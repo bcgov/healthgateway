@@ -300,7 +300,7 @@ describe("SecurityView", () => {
         await open();
         expect(
             screen.getByText(
-                "Turn on a passcode or biometrics in your device settings to use this."
+                "If you add a face, fingerprint, or passcode to your device, you can turn this feature on to stay signed in and securely save health records for use without internet access."
             )
         ).toBeTruthy();
     });
