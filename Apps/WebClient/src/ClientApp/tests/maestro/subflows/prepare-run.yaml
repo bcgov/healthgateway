@@ -26,8 +26,7 @@ appId: hg.local
                 timeout: 300000
 - runFlow: ensure-development.yaml
 # Device Security must be off: with it on, the app can open locked or on a saved copy under an expired login, where
-# adding a quick link, a dependent or a download is disabled and the flows fail for reasons that aren't bugs. The
-# Security page says "Turn on Device Security…" only while it is off.
+# adding a quick link, a dependent or a download is disabled and the flows fail for reasons that aren't bugs.
 - runFlow:
       file: open-link.yaml
       env:
@@ -36,10 +35,11 @@ appId: hg.local
       visible:
           id: "deviceSecuritySwitch"
       timeout: 15000
-# a failure here reads 'Assertion is false: "Turn on Device Security…" is visible': Device Security is on. Unlock the
-# app if asked (Device Hub: Features, Face ID, Matching Face), turn Device Security off on the Security page, log out,
-# and run again.
-- assertVisible: "Turn on Device Security to save records on this device."
+# a failure here means Device Security is on. Unlock the app if asked (Device Hub: Features, Face ID, Matching Face),
+# turn Device Security off on the Security page, log out, and run again.
+- assertVisible:
+      id: "deviceSecuritySwitch"
+      checked: false
 # back to the start page (Home when logged in: the route guard takes it there)
 - runFlow:
       file: open-link.yaml

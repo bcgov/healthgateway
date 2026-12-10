@@ -356,8 +356,8 @@ export function SecurityView() {
                     {name ? (
                         <AppText>
                             {method === "none"
-                                ? "Turn on a passcode or biometrics in your device settings to use this."
-                                : `Ask for ${name} when you open the app.`}
+                                ? "If you add a face, fingerprint, or passcode to your device, you can turn this feature on to stay signed in and securely save health records for use without internet access."
+                                : `Use ${name} to stay signed in and securely save health records for use without internet access.`}
                         </AppText>
                     ) : null}
                 </View>
@@ -375,24 +375,12 @@ export function SecurityView() {
                     }}
                 />
             </View>
-            {showCache ? (
-                <CacheSection hdid={hdid} />
-            ) : (
-                <View testID="cacheUnavailable">
-                    <AppText variant="h3" className="mt-8 mb-2">
-                        Cache
-                    </AppText>
-                    <AppText>
-                        {enabled
-                            ? "Log in to see the records saved on this device."
-                            : "Turn on Device Security to save records on this device."}
-                    </AppText>
-                </View>
-            )}
+            {showCache ? <CacheSection hdid={hdid} /> : null}
             <EnvironmentSection />
             <AppText variant="h3" className="mt-8 mb-2">
                 Reset App
             </AppText>
+            <AppText>Restore factory settings and sign out.</AppText>
             <Pressable
                 testID="resetAppBtn"
                 accessibilityRole="button"
