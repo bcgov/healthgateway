@@ -9,12 +9,10 @@ pr:
       - Apps/WebClient
     # - Apps/Common
     # - Apps/Database
-    # The mobile pipelines (android.yaml, ios.yaml and their templates) don't change what the WebClient build makes.
+    # The mobile pipeline (mobile.yaml and its template) doesn't change what the WebClient build makes.
     exclude:
-      - Apps/WebClient/azure/android.yaml
-      - Apps/WebClient/azure/ios.yaml
-      - Apps/WebClient/azure/github-workflow-steps.yaml
-      - Apps/WebClient/azure/webclient-check-stage.yaml
+      - Apps/WebClient/azure/mobile.yaml
+      - Apps/WebClient/azure/github-workflow-job.yaml
 
 trigger: none
 

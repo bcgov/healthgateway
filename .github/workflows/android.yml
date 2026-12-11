@@ -1,9 +1,8 @@
 # Builds the Android app (Apps/WebClient/src/ClientApp) and, when asked, uploads it to BrowserStack and Google Play. Run
-# it by hand (Actions > Android > Run workflow) with a WebClient run's version, or from the Azure DevOps Android pipeline
-# (Apps/WebClient/azure/android.yaml), which passes the version and commit of the WebClient run it was queued from. One
-# Gradle run builds the AAB (uploaded to the Google Play internal testing track when ticked) and the APK (uploaded to
-# BrowserStack when ticked), both signed with the upload key. A check job runs first and uploads only to destinations
-# that don't have this version yet; when all the ticked ones have it, nothing is built and the run ends green.
+# it with a WebClient run's version, and optionally its commit. One Gradle run builds the AAB (uploaded to the Google
+# Play internal testing track when ticked) and the APK (uploaded to BrowserStack when ticked), both signed with the
+# upload key. A check job runs first and uploads only to destinations that don't have this version yet; when all the
+# ticked ones have it, nothing is built and the run ends green.
 #
 # The repository is public, so the AAB, APK and R8 mapping are not kept as workflow artifacts (anyone signed in to
 # GitHub could download them): the uploads run in the same job, and the mapping goes to Google Play with the AAB.
@@ -31,7 +30,6 @@
 #   BROWSERSTACK_ACCESS_KEY             (BrowserStack upload only)
 name: Android
 
-# "(ADO <id>)" when Apps/WebClient/azure/android.yaml started it: that pipeline finds its run by this name.
 run-name: Android ${{ inputs.version }}${{ inputs.ado_run && format(' (ADO {0})', inputs.ado_run) || '' }}
 
 on:
@@ -55,7 +53,7 @@ on:
         type: boolean
         default: false
       ado_run:
-        description: Azure DevOps run that started this build (set by the Android pipeline; leave empty)
+        description: Azure DevOps run that started this build (leave empty)
         required: false
         type: string
         default: ""
@@ -522,8 +520,6 @@ jobs:
       # The internal testing track is available to its testers within minutes, with no review. If Play Console refuses
       # the commit with "Changes cannot be sent for review automatically" (other listing changes are waiting), set
       # changesNotSentForReview to true and send them for review in Play Console.
-      # Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload (a version the
-      # check job found already uploaded isn't recorded there).
       - name: Upload to Google Play
         id: googleplay
         if: ${{ !cancelled() && steps.google.outcome == 'success' }}

@@ -1,10 +1,8 @@
-# Builds the iOS app (Apps/WebClient/src/ClientApp) and, when asked, uploads it to BrowserStack and TestFlight. Run it by
-# hand (Actions > iOS > Run workflow) with a WebClient run's version, or from the Azure DevOps iOS pipeline
-# (Apps/WebClient/azure/ios.yaml), which passes the version and commit of the WebClient run it was queued from. One
-# archive is exported as an App Store IPA (built on every build, uploaded to TestFlight when ticked) and, for
-# BrowserStack, an Ad Hoc IPA: BrowserStack re-signs the app for its devices and doesn't take App Store exports. A check
-# job runs first and uploads only to destinations that don't have this version yet; when all the ticked ones have it,
-# nothing is built and the run ends green.
+# Builds the iOS app (Apps/WebClient/src/ClientApp) and, when asked, uploads it to BrowserStack and TestFlight. Run it
+# with a WebClient run's version, and optionally its commit. One archive is exported as an App Store IPA (built on every
+# build, uploaded to TestFlight when ticked) and, for BrowserStack, an Ad Hoc IPA: BrowserStack re-signs the app for its
+# devices and doesn't take App Store exports. A check job runs first and uploads only to destinations that don't have
+# this version yet; when all the ticked ones have it, nothing is built and the run ends green.
 #
 # The repository is public, so the IPAs are not kept as workflow artifacts (anyone signed in to GitHub could download
 # them): the uploads run in the same job, and the dSYMs go to App Store Connect with the TestFlight upload.
@@ -32,7 +30,6 @@
 #                                             image's default, e.g. 27.3
 name: iOS
 
-# "(ADO <id>)" when Apps/WebClient/azure/ios.yaml started it: that pipeline finds its run by this name.
 run-name: iOS ${{ inputs.version }}${{ inputs.ado_run && format(' (ADO {0})', inputs.ado_run) || '' }}
 
 on:
@@ -56,7 +53,7 @@ on:
         type: boolean
         default: false
       ado_run:
-        description: Azure DevOps run that started this build (set by the iOS pipeline; leave empty)
+        description: Azure DevOps run that started this build (leave empty)
         required: false
         type: string
         default: ""
@@ -685,8 +682,7 @@ jobs:
       # in App Store Connect already. The upload runs the same checks as altool --validate-app, so there is no separate
       # validation. altool has exited successfully on a rejected upload, so its JSON result is checked too. It depends
       # only on the export, not on the BrowserStack upload: a BrowserStack failure still fails the run, but doesn't hold
-      # up TestFlight. Apps/WebClient/azure/github-workflow-steps.yaml looks for this step by name to record the upload
-      # (a version the check job found already uploaded isn't recorded there).
+      # up TestFlight.
       - name: Upload to TestFlight
         if: ${{ !cancelled() && needs.check.outputs.upload_testflight == 'true' && steps.export.outcome == 'success' }}
         env:
