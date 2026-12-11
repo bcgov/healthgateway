@@ -16,6 +16,7 @@ import {
     navigationBarMenuTitles,
     navigationBarRightItems,
     render,
+    screen,
 } from "@/test/ui";
 import { getLocalAuthMethod } from "@/utils/localAuth";
 import { OnboardingView } from "@/views/native/onboarding/OnboardingView";
@@ -85,5 +86,16 @@ describe("OnboardingView", () => {
             expect(titles).toContain("Dark Mode");
             expect(titles).not.toContain("Security");
         });
+    });
+
+    it("tells a device with nothing set up where iOS keeps the passcode settings", async () => {
+        method.mockResolvedValue("none");
+        useOnboardingStore.setState({ screens: [], securityOffered: false });
+        await render(<OnboardingView />);
+        expect(
+            screen.getByText(
+                /navigate to Face ID & Passcode or Touch ID & Passcode/
+            )
+        ).toBeTruthy();
     });
 });

@@ -41,7 +41,7 @@ appId: hg.local
           # the first-launch intro (a fresh install, or a reset) covers the app: finish it first
           - runFlow:
                 when:
-                    visible: "Skip intro|Get started|Not now"
+                    visible: "Skip intro|Get started|Skip for now"
                 file: finish-intro.yaml
           # iOS 26 and later: a page scrolled down collapses the tab bar, and its collapsed tab has no id: open it
           # first, so the check below sees a logged-in app (start-signed-in.yaml)

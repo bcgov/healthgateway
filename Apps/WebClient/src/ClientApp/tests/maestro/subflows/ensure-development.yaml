@@ -8,14 +8,14 @@ appId: hg.local
 - evalScript: ${output.ready = false; output.onDevelopment = false}
 # whatever the app shows: the landing page, a signed-in page (its tab bar), or the intro after a reset
 - extendedWaitUntil:
-      visible: "Log In|.*(Log in( with .+)?|Health Records|Skip intro|Protect your personal information).*"
+      visible: "Log In|.*(Log in( with .+)?|Health Records|Skip intro|Set up device authentication).*"
       timeout: 30000
       optional: true
 # The intro first (a fresh install, or a reset): it covers the app, and its pages quote the tab names ("Health Records"),
 # so the app's text can't tell the two apart. Its own buttons can. One "no" here per run is the price.
 - runFlow:
       when:
-          visible: "Skip intro|Get started|Not now"
+          visible: "Skip intro|Get started|Skip for now"
       file: finish-intro.yaml
 - runFlow:
       when:

@@ -205,7 +205,7 @@ function Tutorial({ onDone }: { onDone: () => void }) {
     );
 }
 
-/** After the tutorial: opt in to the app lock. "Not now" is new here: the old apps forced the lock on everyone. */
+/** After the tutorial: opt in to the app lock. "Skip for now" is new here: the old apps forced the lock on everyone. */
 function SecurityOffer() {
     const enable = useAppLockStore((s) => s.enable);
     // Android: making the key after the prompt can take seconds
@@ -226,7 +226,7 @@ function SecurityOffer() {
             secondary={
                 <HgButton
                     testID="localAuthNotNowBtn"
-                    text="Not now"
+                    text="Skip for now"
                     variant="secondary"
                     uppercase={false}
                     block

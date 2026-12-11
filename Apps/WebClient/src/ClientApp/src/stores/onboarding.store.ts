@@ -19,7 +19,7 @@ interface SeenScreen {
 interface OnboardingState {
     /** Tutorial screens this user has not seen at their latest version. */
     screens: OnboardingScreen[];
-    /** The "Protect your personal information" step has been answered. */
+    /** The "Set up device authentication" step has been answered. */
     securityOffered: boolean;
     /** Loads what was seen. Native only: the web client has no tutorial, so nothing is ever pending there. */
     hydrate: (lockEnabled: boolean) => Promise<void>;

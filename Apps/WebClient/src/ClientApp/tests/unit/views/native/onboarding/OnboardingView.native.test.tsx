@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Alert } from "react-native";
 
 import { onboardingScreens } from "@/constants/onboarding";
 import { vault } from "@/services/vault";
@@ -139,7 +138,7 @@ describe("OnboardingView", () => {
             await press(nextLabel());
             expect(onboarding().screens).toEqual([]);
             expect(
-                screen.getByText("Protect your personal information")
+                screen.getByText("Set up device authentication")
             ).toBeTruthy();
         });
 
@@ -148,7 +147,7 @@ describe("OnboardingView", () => {
             await press(screen.getByText("Skip intro"));
             expect(onboarding().screens).toEqual([]);
             expect(
-                screen.getByText("Protect your personal information")
+                screen.getByText("Set up device authentication")
             ).toBeTruthy();
         });
 
@@ -191,7 +190,7 @@ describe("OnboardingView", () => {
             await render(<OnboardingView />);
             expect(
                 screen.getByText(
-                    "Device security must be enabled to support a quicker sign-on and to save a copy of your data on this device for when you are disconnected."
+                    "Enable device authentication to use your face, fingerprint, or device PIN instead of signing in with your BC Services Card each time."
                 )
             ).toBeTruthy();
         });
@@ -211,34 +210,38 @@ describe("OnboardingView", () => {
             expect(selectOnboardingPending(onboarding())).toBe(true);
         });
 
-        it("Not now moves on with the lock off", async () => {
+        it("Skip for now moves on with the lock off", async () => {
             await render(<OnboardingView />);
-            await press(screen.getByText("Not now"));
+            await press(screen.getByText("Skip for now"));
             expect(authenticate).not.toHaveBeenCalled();
             expect(useAppLockStore.getState().enabled).toBe(false);
             expect(selectOnboardingPending(onboarding())).toBe(false);
         });
 
-        it("sends a device with nothing set up to Settings instead of the prompt", async () => {
+        it("shows a device with nothing set up how to set it up instead of the button", async () => {
             method.mockResolvedValue("none");
-            const alert = jest.spyOn(Alert, "alert").mockReturnValue();
             await render(<OnboardingView />);
-            await press(screen.getByText("Set up authentication"));
-            expect(alert).toHaveBeenCalledTimes(1);
-            expect(authenticate).not.toHaveBeenCalled();
+            expect(
+                screen.getByTestId("localAuthSetupInstructions")
+            ).toBeTruthy();
+            expect(screen.queryByTestId("localAuthBtn")).toBeNull();
         });
 
         it("opens the security tips and comes back", async () => {
             await render(<OnboardingView />);
             await press(screen.getByTestId("localAuthLearnMoreBtn"));
-            expect(screen.getByText("Keeping your data secure")).toBeTruthy();
             expect(
-                screen.getByText("Do not share or turn off your passcode")
+                screen.getByText("Authenticate with your device")
+            ).toBeTruthy();
+            expect(
+                screen.getByText(
+                    "Your records will not be saved on your device."
+                )
             ).toBeTruthy();
 
             await press(screen.getByTestId("securityTipsBackBtn"));
             expect(
-                screen.getByText("Protect your personal information")
+                screen.getByText("Set up device authentication")
             ).toBeTruthy();
         });
     });

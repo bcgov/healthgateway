@@ -1,4 +1,4 @@
-# From any page of the first-launch intro: skips the tutorial (or ends it on its last page), says "Not now" to device
+# From any page of the first-launch intro: skips the tutorial (or ends it on its last page), says "Skip for now" to device
 # security, and waits for the landing page.
 appId: hg.local
 ---

@@ -88,16 +88,14 @@ describe("LockScreen", () => {
         expect(authenticate).toHaveBeenCalledTimes(1);
     });
 
-    it("looks like the landing page, not the Protect page, with no button for the prompt", async () => {
+    it("looks like the landing page, not the security offer, with no button for the prompt", async () => {
         await render(<LockScreen />);
         expect(
             screen.getByText("Access your health information online")
         ).toBeTruthy();
         expect(screen.getByText("Log in with BC Services Card")).toBeTruthy();
         expect(screen.queryByTestId("localAuthBtn")).toBeNull();
-        expect(
-            screen.queryByText("Protect your personal information")
-        ).toBeNull();
+        expect(screen.queryByText("Set up device authentication")).toBeNull();
     });
 
     it("has the environment banner and the app's navigation bar", async () => {
