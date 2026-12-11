@@ -6,6 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { SessionEndedError } from "@/models/errors";
 import { NativeAuthService } from "@/services/auth/authService.impl";
@@ -224,5 +225,58 @@ describe("native sign-in that outlives its login", () => {
         await expect(service.signIn("/")).rejects.toThrow();
         expect(service.getOidcTokenDetails()).toBeNull();
         expect(mockStored.size).toBe(0);
+    });
+});
+
+describe("native sign-in while the app is inactive", () => {
+    // the Jest AppState mock never calls its listeners: this stands in for the app becoming active
+    const becomeActive = () => {
+        AppState.currentState = "active";
+        const listener = jest.mocked(AppState.addEventListener).mock
+            .lastCall?.[1] as ((state: AppStateStatus) => void) | undefined;
+        listener?.("active");
+    };
+
+    beforeEach(() => {
+        mockStored.clear();
+        mockPrompt.mockReset();
+        mockExchange.mockReset();
+        mockSetItem.mockReset();
+        mockSetItem.mockImplementation(async (key, value) => {
+            mockStored.set(key, value);
+        });
+        mockDeleteItem.mockReset();
+        mockDeleteItem.mockResolvedValue();
+        mockPrompt.mockResolvedValue(success);
+        mockExchange.mockResolvedValue(tokens);
+        jest.spyOn(global, "fetch").mockImplementation(
+            async () => new Response("{}")
+        );
+        // as after a Face ID prompt, while its confirmation is still on screen
+        AppState.currentState = "inactive";
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        AppState.currentState = "active";
+    });
+
+    it("opens the sheet only once the app is active", async () => {
+        const service = newService();
+        const login = service.signIn("/");
+        await settle();
+        expect(mockPrompt).not.toHaveBeenCalled();
+        becomeActive();
+        await expect(login).resolves.toMatchObject({ accessToken: "a-old" });
+        expect(mockPrompt).toHaveBeenCalledTimes(1);
+    });
+
+    it("signing out while it waits never opens the sheet", async () => {
+        const service = newService();
+        const login = service.signIn("/");
+        await settle();
+        await service.signOut();
+        becomeActive();
+        await expect(login).rejects.toBeInstanceOf(SessionEndedError);
+        expect(mockPrompt).not.toHaveBeenCalled();
     });
 });

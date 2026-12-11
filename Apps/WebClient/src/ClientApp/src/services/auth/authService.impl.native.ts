@@ -1,5 +1,6 @@
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
+import { AppState } from "react-native";
 
 import type { OpenIdConnectConfiguration } from "@/models/configData";
 import { HttpError, SessionEndedError } from "@/models/errors";
@@ -267,6 +268,10 @@ export class NativeAuthService implements IAuthService {
             extraParams: idpHint ? { kc_idp_hint: idpHint } : {},
         });
 
+        await untilActive();
+        if (login !== this.login) {
+            throw new SessionEndedError();
+        }
         logger.verbose(`Opening auth session, redirect ${this.redirectUri}`);
         const result = await request.promptAsync(discovery, {
             preferEphemeralSession: true,
@@ -523,6 +528,25 @@ export class NativeAuthService implements IAuthService {
             );
         }
     }
+}
+
+/**
+ * iOS: the sign-in sheet won't start while the app is inactive (ERR_WEB_AUTH_SESSION_FAILED_TO_START), and Face ID's
+ * confirmation keeps it inactive for about two seconds after the prompt succeeds, while taps still reach the app.
+ */
+function untilActive(): Promise<void> {
+    const state = AppState.currentState;
+    if (state !== "inactive" && state !== "background") {
+        return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+        const subscription = AppState.addEventListener("change", (next) => {
+            if (next === "active") {
+                subscription.remove();
+                resolve();
+            }
+        });
+    });
 }
 
 // Allows Android Custom Tabs to warm up; harmless elsewhere.
