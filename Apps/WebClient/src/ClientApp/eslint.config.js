@@ -33,7 +33,10 @@ module.exports = defineConfig([
     {
         files: ["**/*.ts", "**/*.tsx"], // TypeScript rules
         languageOptions: {
-            parserOptions: { projectService: true },
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: module.path, // use this directory, not cwd, so linting works in ClientApp tests workspace folders
+            },
         },
         rules: Object.assign(
             {},
