@@ -3,7 +3,6 @@ import {
     Alert,
     Image,
     type ImageSourcePropType,
-    Linking,
     Platform,
     Pressable,
     ScrollView,
@@ -11,10 +10,17 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText, HgButton, Icon, LogoPlate } from "@/components/common";
+import {
+    AppText,
+    BulletList,
+    BulletListItem,
+    ExternalLink,
+    HgButton,
+    Icon,
+    LogoPlate,
+} from "@/components/common";
 import { useLocalAuthMethod } from "@/hooks/useAppLock";
 import { useThemeColors } from "@/hooks/useTheme";
-import { describeError, logger } from "@/services/logger";
 import type { LocalAuthMethod } from "@/utils/localAuth";
 
 export const methodLabel: Record<LocalAuthMethod, string> = {
@@ -25,46 +31,19 @@ export const methodLabel: Record<LocalAuthMethod, string> = {
     none: "Set up authentication",
 };
 
-const securityTips = [
-    {
-        image: require("@/assets/images/onboarding/data-tip-touch.png") as ImageSourcePropType,
-        text: "Do not turn off your fingerprint ID or face ID",
-    },
-    {
-        image: require("@/assets/images/onboarding/data-tip-passcode.png") as ImageSourcePropType,
-        text: "Do not share or turn off your passcode",
-    },
-    {
-        image: require("@/assets/images/onboarding/data-tip-unlock.png") as ImageSourcePropType,
-        text: "Do not leave your device unlocked",
-    },
-];
-
-/** Old apps' messages for a device with no passcode or biometrics (AllowSecurityAccess / error_biometric_enrollment). */
+/** Alerts for a device with no passcode or biometrics enabled. */
 function promptDeviceSetup() {
     const [title, message] =
         Platform.OS === "ios"
             ? [
-                  "Allow Security Access",
-                  "Health Gateway needs permission to use Passcode for the device.\n\nGo to Settings > Passcode and change the settings to on.",
+                  "Set up authentication",
+                  "To enable this option, open your device's Settings and navigate to Face ID & Passcode or Touch ID & Passcode, depending on your device model.",
               ]
             : [
-                  "Enable Biometric",
-                  "Health Gateway requires to authenticate using Biometric or passcode. Go to Settings > To enable Biometric or Passcode.",
+                  "Set up authentication",
+                  "To enable this option, open your device's Settings and navigate to Screen lock under Security, Security & privacy, or Lock screen. The exact location may vary depending on your device.",
               ];
-    Alert.alert(title, message, [
-        { text: "Not now", style: "cancel" },
-        {
-            text: "Settings",
-            onPress: () => {
-                Linking.openSettings().catch((error: unknown) =>
-                    logger.warn(
-                        `Unable to open Settings: ${describeError(error)}`
-                    )
-                );
-            },
-        },
-    ]);
+    Alert.alert(title, message, [{ text: "OK" }]);
 }
 
 /** Port of LocalAuthPrivacyView.swift + DataSecurityTipsTableViewCell.swift */
@@ -72,7 +51,7 @@ function SecurityTips({ onBack }: { onBack: () => void }) {
     const colors = useThemeColors();
     return (
         <ScrollView contentContainerClassName="px-6 pb-6">
-            <View className="flex-row items-center min-h-[48px] mb-2">
+            <View className="flex-row items-center min-h-[48px] mt-2">
                 <Pressable
                     testID="securityTipsBackBtn"
                     accessibilityRole="button"
@@ -86,25 +65,55 @@ function SecurityTips({ onBack }: { onBack: () => void }) {
                         color={colors.primary}
                     />
                 </Pressable>
-                <AppText variant="label" accessibilityRole="header">
-                    Keeping your data secure
-                </AppText>
             </View>
-            <AppText className="mb-6">
-                Health information for you and your family can be stored on this
-                device. To keep this data private, you must have your device
-                security features turned on.
+
+            <AppText variant="h3" accessibilityRole="header">
+                Authenticate with your device
             </AppText>
-            {securityTips.map((tip) => (
-                <View key={tip.text} className="flex-row items-center mb-6">
-                    <Image
-                        source={tip.image}
-                        className="w-12 h-12 mr-4"
-                        resizeMode="contain"
-                    />
-                    <AppText className="flex-1">{tip.text}</AppText>
-                </View>
-            ))}
+
+            <AppText variant="label" className="mt-4">
+                Set up device authentication
+            </AppText>
+            <BulletList textClassName="text-body-medium" className="mt-2">
+                <BulletListItem>
+                    Sign in with your BC Services Card less frequently.
+                </BulletListItem>
+                <BulletListItem>
+                    Your health records are saved securely on your device, so
+                    you can view them without internet access.
+                </BulletListItem>
+            </BulletList>
+
+            <AppText variant="label" className="mt-4">
+                Skip for now
+            </AppText>
+            <BulletList textClassName="text-body-medium" className="mt-2">
+                <BulletListItem>
+                    Use your BC Services Card to sign in whenever your device
+                    locks or your session ends.
+                </BulletListItem>
+                <BulletListItem>
+                    Your records will not be saved on your device.
+                </BulletListItem>
+                <BulletListItem>
+                    You can change this later in the app under Settings &gt;
+                    Security.
+                </BulletListItem>
+            </BulletList>
+
+            <View className="h-px bg-border-divider my-6" />
+
+            <AppText variant="body-medium">
+                Having trouble? Confirm your device settings. For questions
+                about health records access, email{" "}
+                <ExternalLink
+                    href="mailto:HealthGateway@gov.bc.ca"
+                    className="text-body-medium"
+                >
+                    HealthGateway@gov.bc.ca
+                </ExternalLink>
+                .
+            </AppText>
         </ScrollView>
     );
 }
@@ -134,12 +143,12 @@ export function LocalAuthPanel({ onAuthenticate, busy, secondary }: Props) {
             ) : (
                 <ScrollView contentContainerClassName="grow justify-center px-6 py-6">
                     <AppText variant="h3" accessibilityRole="header">
-                        Protect your personal information
+                        Set up device authentication
                     </AppText>
                     <AppText className="mt-4">
-                        Device security must be enabled to support a quicker
-                        sign-on and to save a copy of your data on this device
-                        for when you are disconnected.
+                        Enable device authentication to use your face,
+                        fingerprint, or device PIN instead of signing in with
+                        your BC Services Card each time.
                     </AppText>
                     {/* opaque white artwork: on a plate in dark mode */}
                     <View className="self-center my-10">

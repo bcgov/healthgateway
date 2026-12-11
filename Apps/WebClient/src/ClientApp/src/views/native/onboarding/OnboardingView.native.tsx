@@ -223,7 +223,7 @@ function SecurityOffer() {
             secondary={
                 <HgButton
                     testID="localAuthNotNowBtn"
-                    text="Not now"
+                    text="Skip for now"
                     variant="secondary"
                     uppercase={false}
                     block

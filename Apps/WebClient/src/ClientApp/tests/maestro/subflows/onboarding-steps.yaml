@@ -17,16 +17,16 @@ appId: hg.local
 - takeScreenshot: tests/maestro/out/onboarding-last
 - tapOn: "Get started"
 - extendedWaitUntil:
-      visible: "Protect your personal information"
+      visible: "Set up device authentication"
       timeout: 5000
 - takeScreenshot: tests/maestro/out/onboarding-security
 - tapOn:
       id: "localAuthLearnMoreBtn"
-- assertVisible: "Keeping your data secure"
+- assertVisible: "Authenticate with your device"
 - tapOn:
       id: "securityTipsBackBtn"
 - tapOn:
       id: "localAuthNotNowBtn"
 - extendedWaitUntil:
-      notVisible: "Protect your personal information"
+      notVisible: "Set up device authentication"
       timeout: 5000
