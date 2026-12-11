@@ -104,8 +104,8 @@ function SecurityTips({ onBack }: { onBack: () => void }) {
             </AppText>
             <BulletList textClassName="text-body-medium" className="mt-2">
                 <BulletListItem>
-                    Use your BC Services Card to sign in again when your
-                    session ends or times out.
+                    Use your BC Services Card to sign in again when your session
+                    ends or times out.
                 </BulletListItem>
                 <BulletListItem>
                     Your records will not be saved on your device.
