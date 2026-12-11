@@ -17,6 +17,10 @@ import {
     useConfigStore,
 } from "./config.store";
 import { useConnectivityStore } from "./connectivity.store";
+import {
+    deviceSecurityRemoved,
+    turnOffIfScreenLockRemoved,
+} from "./deviceSecurityRemoved";
 import { selectEnvironment, useEnvironmentStore } from "./environment.store";
 import {
     openLocalSession,
@@ -87,6 +91,11 @@ async function boot(pathname: string, stale: () => boolean): Promise<void> {
     if (stale()) {
         return;
     }
+    // the screen lock was removed while the app was closed: the sealed login went with the key, and nothing locks
+    await turnOffIfScreenLockRemoved();
+    if (stale()) {
+        return;
+    }
     // device security: the login is sealed, and opens after the lock's prompt, with everything it loads
     if (services.auth.isSealed?.()) {
         appLock.lockOnLaunch(true);
@@ -137,6 +146,11 @@ async function openSealedSession(stale: () => boolean): Promise<boolean> {
     }
     if (keepsSealed(result)) {
         return false;
+    }
+    // the screen lock was removed and set up again: device security goes off, and the lock lifts onto the login
+    if (result === "keyGone") {
+        await deviceSecurityRemoved(true);
+        return true;
     }
     // gone for good: the lock lifts onto the login
     if (result === "unreadable") {

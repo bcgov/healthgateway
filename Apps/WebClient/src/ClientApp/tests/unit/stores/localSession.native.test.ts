@@ -357,7 +357,7 @@ describe("local session", () => {
                     sealed = true;
                 }),
                 unseal: jest.fn(async () => {
-                    if (result === "unsealed" || result === "unreadable") {
+                    if (result !== "cancelled" && result !== "unavailable") {
                         sealed = false;
                     }
                     return result;
@@ -461,6 +461,19 @@ describe("local session", () => {
             expect(useAuthStore.getState().isAuthenticated).toBe(false);
         });
 
+        it("a login whose key went with the screen lock ends, and device security goes off", async () => {
+            sealable("keyGone");
+            useAppLockStore.setState({ enabled: true });
+            await sealSession();
+            await expect(unsealSession()).resolves.toBe(true);
+            expect(useAuthStore.getState().isAuthenticated).toBe(false);
+            expect(useAppLockStore.getState().enabled).toBe(false);
+            expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+                loginLost: true,
+            });
+            useAppLockStore.setState({ turnedOffBySystem: undefined });
+        });
+
         it("a lock still taking the tokens away does not hold up the next login", async () => {
             const { seal } = sealable();
             let finish: () => void = () => undefined;
@@ -514,6 +527,19 @@ describe("local session", () => {
                 finish();
                 await expect(signingOut).resolves.toBe(true);
                 expect(unseal).toHaveBeenCalledTimes(1);
+            });
+
+            it("turns device security off when the prompt passes but the key went with the old screen lock", async () => {
+                const { auth } = sealable("keyGone");
+                useAppLockStore.setState({ enabled: true });
+                await sealSession();
+                await expect(signOutFromLock()).resolves.toBe(true);
+                expect(auth.signOut).toHaveBeenCalledTimes(1);
+                expect(useAppLockStore.getState().enabled).toBe(false);
+                expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+                    loginLost: true,
+                });
+                useAppLockStore.setState({ turnedOffBySystem: undefined });
             });
 
             it("does nothing when the key's own prompt is turned down", async () => {

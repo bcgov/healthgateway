@@ -30,6 +30,7 @@ const authenticate = jest.mocked(vault.unlock);
 const store = () => useAppLockStore.getState();
 const KEY = "hg.appLock.enabled";
 const APP_LOCK_TIMEOUT_MS = 20 * 60 * 1000;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("app lock store", () => {
     beforeEach(() => {
@@ -42,6 +43,9 @@ describe("app lock store", () => {
             enabled: false,
             locked: false,
             authenticating: false,
+            switchingTo: undefined,
+            turnedOffBySystem: undefined,
+            beforeUnlock: undefined,
             backgroundedAt: undefined,
         });
     });
@@ -234,7 +238,9 @@ describe("app lock store", () => {
         const hooks = {
             seal: jest.fn(async () => undefined),
             unseal: jest.fn(async (): Promise<boolean> => true),
-            setSealed: jest.fn(async (_sealed: boolean) => undefined),
+            setSealed: jest.fn(
+                async (_sealed: boolean, _force?: boolean) => undefined
+            ),
         };
         let remove: () => void = () => undefined;
         beforeEach(() => {
@@ -341,6 +347,147 @@ describe("app lock store", () => {
             expect(hooks.setSealed.mock.calls).toEqual([[false]]);
             // without the key, what could not be removed can't be read
             expect(vault.destroy).toHaveBeenCalled();
+        });
+
+        it("counts as switching until the last step, after the prompt has closed", async () => {
+            let finish: (value: undefined) => void = () => undefined;
+            // Android: StrongBox can take seconds to make the key the login is sealed with
+            hooks.setSealed.mockImplementation(
+                () =>
+                    new Promise<undefined>((resolve) => {
+                        finish = resolve;
+                    })
+            );
+            const turningOn = store().enable();
+            await settle();
+            expect(store().authenticating).toBe(false);
+            expect(store().switchingTo).toBe(true);
+            finish(undefined);
+            await expect(turningOn).resolves.toBe(true);
+            expect(store().switchingTo).toBeUndefined();
+        });
+
+        it("turning back on waits for turning off to finish, so the key removal can't follow the new seal", async () => {
+            useAppLockStore.setState({ enabled: true });
+            let finish: () => void = () => undefined;
+            jest.mocked(vault.destroy).mockImplementation(
+                () =>
+                    new Promise<void>((resolve) => {
+                        finish = resolve;
+                    })
+            );
+            const turningOff = store().disable();
+            await settle();
+            expect(store().enabled).toBe(false);
+            expect(store().switchingTo).toBe(false);
+            await expect(store().enable()).resolves.toBe(false);
+            expect(hooks.setSealed).not.toHaveBeenCalledWith(true);
+            finish();
+            await expect(turningOff).resolves.toBe(true);
+            expect(store().switchingTo).toBeUndefined();
+        });
+
+        describe("the screen lock removed in device settings", () => {
+            beforeEach(() => useAppLockStore.setState({ enabled: true }));
+
+            it("turns off without a prompt, storing the login unsealed and removing the records and key", async () => {
+                const remove = jest.spyOn(recordCache, "remove");
+                await store().turnOffBySystem(false);
+                expect(authenticate).not.toHaveBeenCalled();
+                expect(secure.deleteItemAsync).toHaveBeenCalledWith(KEY);
+                expect(store().enabled).toBe(false);
+                expect(hooks.setSealed).toHaveBeenCalledWith(false, true);
+                expect(remove).toHaveBeenCalled();
+                expect(vault.destroy).toHaveBeenCalled();
+                expect(store().turnedOffBySystem).toEqual({ loginLost: false });
+            });
+
+            it("lifts a lock over a login still in memory, as unlocking would", async () => {
+                useAppLockStore.setState({ locked: true });
+                await store().turnOffBySystem(false);
+                expect(hooks.unseal).toHaveBeenCalled();
+                expect(store().locked).toBe(false);
+            });
+
+            it("leaves the lock to lift once the lost login has ended", async () => {
+                useAppLockStore.setState({ locked: true });
+                await store().turnOffBySystem(true);
+                expect(hooks.unseal).not.toHaveBeenCalled();
+                expect(store().locked).toBe(true);
+                expect(store().turnedOffBySystem).toEqual({ loginLost: true });
+            });
+
+            it("is off even when the setting could not be deleted", async () => {
+                secure.deleteItemAsync.mockRejectedValue(new Error("locked"));
+                await store().turnOffBySystem(false);
+                expect(store().enabled).toBe(false);
+                expect(vault.destroy).toHaveBeenCalled();
+            });
+
+            it("shows busy while it runs, refusing a tap on the switch", async () => {
+                let finish: (value: undefined) => void = () => undefined;
+                secure.deleteItemAsync.mockImplementationOnce(
+                    () =>
+                        new Promise<undefined>((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                const turningOff = store().turnOffBySystem(true);
+                await settle();
+                expect(store().switchingTo).toBe(false);
+                await expect(store().enable()).resolves.toBe(false);
+                finish(undefined);
+                await turningOff;
+                expect(store().switchingTo).toBeUndefined();
+            });
+
+            it("waits for a change under way, and still turns off when it failed", async () => {
+                let answer: (value: VaultUnlock) => void = () => undefined;
+                // no screen lock left: the prompt can't pass
+                authenticate.mockImplementationOnce(
+                    () =>
+                        new Promise<VaultUnlock>((resolve) => {
+                            answer = resolve;
+                        })
+                );
+                const turningOffByHand = store().disable();
+                await settle();
+                const turningOff = store().turnOffBySystem(true);
+                await settle();
+                expect(vault.destroy).not.toHaveBeenCalled();
+                answer("keyGone");
+                await expect(turningOffByHand).resolves.toBe(false);
+                await turningOff;
+                expect(store().enabled).toBe(false);
+                expect(vault.destroy).toHaveBeenCalledTimes(1);
+                expect(store().turnedOffBySystem).toEqual({ loginLost: true });
+            });
+
+            it("leaves a turn-on that finished meanwhile, with its new key, alone", async () => {
+                useAppLockStore.setState({ enabled: false });
+                let finish: (value: undefined) => void = () => undefined;
+                hooks.setSealed.mockImplementationOnce(
+                    () =>
+                        new Promise<undefined>((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                const turningOn = store().enable();
+                await settle();
+                const turningOff = store().turnOffBySystem(true);
+                finish(undefined);
+                await expect(turningOn).resolves.toBe(true);
+                await turningOff;
+                expect(store().enabled).toBe(true);
+                expect(vault.destroy).not.toHaveBeenCalled();
+                expect(store().turnedOffBySystem).toBeUndefined();
+            });
+
+            it("forgets the notice once shown", async () => {
+                await store().turnOffBySystem(true);
+                store().clearTurnedOffNotice();
+                expect(store().turnedOffBySystem).toBeUndefined();
+            });
         });
 
         it("stays on, key and all, when the login can't be unsealed", async () => {

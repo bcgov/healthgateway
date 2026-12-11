@@ -280,7 +280,7 @@ describe("native session sealed by the vault", () => {
             expect(mockStore.has(SEALED_STORAGE_KEY)).toBe(true);
         });
 
-        it("deletes a login nothing can read any more", async () => {
+        it("deletes a login whose key went with the screen lock", async () => {
             mockStore.set(SEALED_STORAGE_KEY, sealedValue(session("r1")));
             const auth = service();
             await auth.init({ sealed: true });
@@ -290,7 +290,7 @@ describe("native session sealed by the vault", () => {
                 })
             );
 
-            expect(await auth.unseal()).toBe("unreadable");
+            expect(await auth.unseal()).toBe("keyGone");
             expect(auth.isSealed()).toBe(false);
             expect(auth.getOidcTokenDetails()).toBeNull();
             expect(mockStore.size).toBe(0);
@@ -524,6 +524,21 @@ describe("native session sealed by the vault", () => {
             expect(sealedCopy()?.refreshToken).toBe("r1");
             await auth.seal();
             expect(auth.isSealed()).toBe(true);
+        });
+
+        it("forced off, a move that failed still stores the next save unsealed", async () => {
+            const auth = await unsealed(session("r1", 0));
+            jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(
+                new Error("keychain")
+            );
+
+            await expect(auth.setSealed(false, true)).rejects.toThrow(
+                "keychain"
+            );
+            mockRefreshAsync.mockResolvedValue(tokens);
+            await auth.refreshToken(true);
+            expect(plainCopy()?.refreshToken).toBe("r2");
+            expect(sealedCopy()).toBeUndefined();
         });
 
         it("a move that could not be undone is cleared up by the next save", async () => {

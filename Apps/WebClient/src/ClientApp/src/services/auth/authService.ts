@@ -20,11 +20,11 @@ export type RestoreFailure = "rejected" | "network";
 /**
  * "unsealed": the session is in memory. "cancelled": the prompt was turned down, and the session stays sealed.
  * "unavailable": it could not be read this time, for a reason that may pass; it stays sealed too.
- * "unreadable": the key or the stored copy is no good (device security removed and set up again); the session is gone.
- * Also the answer when there was no session, sealed or in memory, to begin with.
+ * "keyGone": the key went with the device's screen lock (removed, or removed and set up again); the session is gone.
+ * "unreadable": the stored copy is no good, or there was no session, sealed or in memory, to begin with; the session is gone.
  */
 export type UnsealResult =
-    "unsealed" | "cancelled" | "unavailable" | "unreadable";
+    "unsealed" | "cancelled" | "unavailable" | "keyGone" | "unreadable";
 
 /** Turned down, or not readable this time: the login stays sealed, and the lock stays on. */
 export const keepsSealed = (result: UnsealResult) =>
@@ -61,8 +61,11 @@ export interface IAuthService {
      * a refresh on its way, whose tokens are saved first. Keeps them when the stored copy could not be sealed.
      */
     seal?(): Promise<void>;
-    /** Native: device security turned on or off; the stored session moves to match. Rejects when it could not. */
-    setSealed?(sealed: boolean): Promise<void>;
+    /**
+     * Native: device security turned on or off; the stored session moves to match. Rejects when it could not, keeping the
+     * old policy unless `force`: the system turn-off, where the setting is off whatever happens and later saves must match.
+     */
+    setSealed?(sealed: boolean, force?: boolean): Promise<void>;
 }
 
 export type AuthServiceFactory = (

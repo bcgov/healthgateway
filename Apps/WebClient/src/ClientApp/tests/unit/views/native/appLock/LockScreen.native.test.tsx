@@ -176,9 +176,17 @@ describe("LockScreen", () => {
 
         // the key went with the device's security: nothing can read the login, so it only goes from the device
         authenticate.mockResolvedValue("keyGone");
+        useAppLockStore.setState({ enabled: true });
         await press(screen.getByTestId("lockLogInAgainBtn"));
         expect(signOut).toHaveBeenCalledTimes(1);
-        useAuthStore.setState({ loginRequest: undefined });
+        expect(useAppLockStore.getState().enabled).toBe(false);
+        expect(useAppLockStore.getState().turnedOffBySystem).toEqual({
+            loginLost: true,
+        });
+        updateStores(() => {
+            useAuthStore.setState({ loginRequest: undefined });
+            useAppLockStore.setState({ turnedOffBySystem: undefined });
+        });
     });
 
     it("the full login does nothing when the prompt could not be shown this time", async () => {

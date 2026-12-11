@@ -347,9 +347,12 @@ export async function whenSealed(): Promise<void> {
 }
 
 /** Device security turned on or off: the stored login is sealed by the vault, or no longer. */
-export async function setSessionSealed(sealed: boolean): Promise<void> {
+export async function setSessionSealed(
+    sealed: boolean,
+    force?: boolean
+): Promise<void> {
     if (services.isInitialized) {
-        await services.auth.setSealed?.(sealed);
+        await services.auth.setSealed?.(sealed, force);
     }
 }
 
@@ -365,6 +368,7 @@ export async function signOutFromLock(): Promise<boolean> {
     if (result === "cancelled" || result === "unavailable") {
         return false;
     }
+    let keyGone = result === "keyGone";
     if (result === "unlocked" && services.isInitialized) {
         // a lock still taking the tokens out of memory would take them from under the sign-out
         await whenSealed();
@@ -373,6 +377,8 @@ export async function signOutFromLock(): Promise<boolean> {
         if (unsealed === "cancelled") {
             return false;
         }
+        // the screen lock was removed and set up again: the prompt passes, but the key went with the old one
+        keyGone = unsealed === "keyGone";
         if (unsealed === "unavailable") {
             logger.warn(
                 "Signing out a login that could not be unsealed: Keycloak is not told"
@@ -383,5 +389,9 @@ export async function signOutFromLock(): Promise<boolean> {
     // the lock lifts once the session is gone (useAppLockLifecycle); the guard goes to login
     useAuthStore.setState({ loginRequest: {} });
     await useAuthStore.getState().signOut();
+    if (keyGone) {
+        // the key is gone: the setting can't stay on
+        await useAppLockStore.getState().turnOffBySystem(true);
+    }
     return true;
 }

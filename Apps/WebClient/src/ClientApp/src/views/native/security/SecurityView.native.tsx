@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { DateTime } from "luxon";
 import { useState, useSyncExternalStore } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, View } from "react-native";
 
 import {
     AppText,
@@ -71,14 +71,17 @@ const datasetNames: Record<string, string> = {
 const when = (at: number) =>
     DateTime.fromMillis(at).toFormat("yyyy-MMM-dd, h:mm a");
 
-/** Past its lifetime a record type stays saved and shown: it is only due to refresh, when the app next can. */
+/**
+ * The time shown is when the records were retrieved from Health Gateway, not when the copy was last written. Past its
+ * lifetime a record type stays saved and shown: it is only due to refresh, when the app next can.
+ */
 function statusText({ key, name }: CachedDataset): string {
     const refreshedAt = datasetRefreshedAt(key);
     const failedAt = datasetFailedAt(key);
     const saved =
         refreshedAt === undefined
             ? "Not saved"
-            : `${isDatasetStale(refreshedAt, name) ? "Due to refresh, saved" : "Saved"} ${when(refreshedAt)}`;
+            : `${isDatasetStale(refreshedAt, name) ? "Due to refresh, retrieved" : "Retrieved"} ${when(refreshedAt)}`;
     return failedAt === undefined
         ? saved
         : `${saved}. Last sync failed ${when(failedAt)}`;
@@ -294,6 +297,7 @@ export function SecurityView() {
     const method = useLocalAuthMethod();
     const enabled = useAppLockStore((s) => s.enabled);
     const authenticating = useAppLockStore((s) => s.authenticating);
+    const switchingTo = useAppLockStore((s) => s.switchingTo);
     const enable = useAppLockStore((s) => s.enable);
     const disable = useAppLockStore((s) => s.disable);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -361,11 +365,28 @@ export function SecurityView() {
                         </AppText>
                     ) : null}
                 </View>
+                {switchingTo === undefined ? null : (
+                    <ActivityIndicator
+                        testID="deviceSecurityBusy"
+                        accessibilityLabel={
+                            switchingTo
+                                ? "Turning on Device Security"
+                                : "Turning off Device Security"
+                        }
+                        color={colors.primary}
+                        className="mr-2"
+                    />
+                )}
                 <HgSwitch
                     testID="deviceSecuritySwitch"
                     accessibilityLabel="Device Security"
-                    value={enabled}
-                    disabled={authenticating || (method === "none" && !enabled)}
+                    // where it's going while it gets there: Android may take seconds after the prompt to make the key
+                    value={switchingTo ?? enabled}
+                    disabled={
+                        authenticating ||
+                        switchingTo !== undefined ||
+                        (method === "none" && !enabled)
+                    }
                     onValueChange={(value) => {
                         if (value) {
                             void enable();

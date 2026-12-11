@@ -19,6 +19,7 @@ import {
 } from "./connectivity.store";
 import { useCovid19TestResultStore } from "./covid19TestResult.store";
 import { useDependentStore } from "./dependent.store";
+import { deviceSecurityRemoved } from "./deviceSecurityRemoved";
 import { useHealthVisitStore } from "./healthVisit.store";
 import { useHospitalVisitStore } from "./hospitalVisit.store";
 import { useImmunizationStore } from "./immunization.store";
@@ -347,6 +348,11 @@ export async function unsealSession(): Promise<boolean> {
         }
         if (keepsSealed(result)) {
             return false;
+        }
+        // the screen lock was removed and set up again: device security goes off with the login
+        if (result === "keyGone") {
+            await deviceSecurityRemoved(true);
+            return true;
         }
         if (result === "unreadable") {
             // the key went with the device's security, and the saved records with it: a new login is the way back in
