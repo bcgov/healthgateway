@@ -122,11 +122,11 @@ interface Props {
     /** Turns the lock on through the system prompt. Not called while no method is set up. */
     onAuthenticate: () => void;
     busy?: boolean;
-    /** "Not now" */
+    /** "Skip for now" */
     secondary?: ReactNode;
 }
 
-/** Port of LocalAuthView.swift, the full-screen "Protect your personal information" page: the first-launch offer. */
+/** Full-screen "Set up device authentication" page. */
 export function LocalAuthPanel({ onAuthenticate, busy, secondary }: Props) {
     const insets = useSafeAreaInsets();
     const method = useLocalAuthMethod();

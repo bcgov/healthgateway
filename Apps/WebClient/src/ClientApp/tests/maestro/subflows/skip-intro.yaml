@@ -7,7 +7,7 @@ appId: hg.local
 - tapOn:
       id: "onboardingSkipBtn"
 - extendedWaitUntil:
-      visible: "Protect your personal information"
+      visible: "Set up device authentication"
       timeout: 5000
 - tapOn:
       id: "localAuthNotNowBtn"
