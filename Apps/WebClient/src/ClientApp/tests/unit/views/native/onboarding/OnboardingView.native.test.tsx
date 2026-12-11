@@ -6,7 +6,6 @@ import {
     it,
     jest,
 } from "@jest/globals";
-import { Alert } from "react-native";
 
 import { onboardingScreens } from "@/constants/onboarding";
 import { vault } from "@/services/vault";
@@ -219,13 +218,13 @@ describe("OnboardingView", () => {
             expect(selectOnboardingPending(onboarding())).toBe(false);
         });
 
-        it("tells a device with nothing set up how to set it up instead of prompting", async () => {
+        it("shows a device with nothing set up how to set it up instead of the button", async () => {
             method.mockResolvedValue("none");
-            const alert = jest.spyOn(Alert, "alert").mockReturnValue();
             await render(<OnboardingView />);
-            await press(screen.getByText("Set up authentication"));
-            expect(alert).toHaveBeenCalledTimes(1);
-            expect(authenticate).not.toHaveBeenCalled();
+            expect(
+                screen.getByTestId("localAuthSetupInstructions")
+            ).toBeTruthy();
+            expect(screen.queryByTestId("localAuthBtn")).toBeNull();
         });
 
         it("opens the security tips and comes back", async () => {

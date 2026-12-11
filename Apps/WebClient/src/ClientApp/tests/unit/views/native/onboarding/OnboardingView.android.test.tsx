@@ -18,6 +18,7 @@ import {
     composeTestIdOf,
     navigationBarRightButtons,
     render,
+    screen,
 } from "@/test/ui";
 import { getLocalAuthMethod } from "@/utils/localAuth";
 import { OnboardingView } from "@/views/native/onboarding/OnboardingView";
@@ -84,5 +85,16 @@ describe("OnboardingView", () => {
             expect(texts).toContain("Dark Mode");
             expect(texts).not.toContain("Security");
         });
+    });
+
+    it("tells a device with nothing set up where Android keeps the screen lock settings", async () => {
+        method.mockResolvedValue("none");
+        useOnboardingStore.setState({ screens: [], securityOffered: false });
+        await render(<OnboardingView />);
+        expect(
+            screen.getByText(
+                /navigate to Screen lock under Security, Security & privacy, or Lock screen/
+            )
+        ).toBeTruthy();
     });
 });

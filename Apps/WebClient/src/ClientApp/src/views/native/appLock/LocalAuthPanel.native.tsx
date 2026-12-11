@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from "react";
 import {
-    Alert,
     Image,
     type ImageSourcePropType,
     Platform,
@@ -23,27 +22,43 @@ import { useLocalAuthMethod } from "@/hooks/useAppLock";
 import { useThemeColors } from "@/hooks/useTheme";
 import type { LocalAuthMethod } from "@/utils/localAuth";
 
-export const methodLabel: Record<LocalAuthMethod, string> = {
+export const methodLabel: Record<Exclude<LocalAuthMethod, "none">, string> = {
     faceId: "Use Face ID",
     touchId: "Use Touch ID",
     biometrics: "Use biometrics",
     passcode: "Use passcode",
-    none: "Set up authentication",
 };
 
-/** Alerts for a device with no passcode or biometrics enabled. */
-function promptDeviceSetup() {
-    const [title, message] =
-        Platform.OS === "ios"
-            ? [
-                  "Set up authentication",
-                  "To enable this option, open your device's Settings and navigate to Face ID & Passcode or Touch ID & Passcode, depending on your device model.",
-              ]
-            : [
-                  "Set up authentication",
-                  "To enable this option, open your device's Settings and navigate to Screen lock under Security, Security & privacy, or Lock screen. The exact location may vary depending on your device.",
-              ];
-    Alert.alert(title, message, [{ text: "OK" }]);
+function Bold({ children }: { children: ReactNode }) {
+    return (
+        <AppText variant="body-medium" className="font-bold">
+            {children}
+        </AppText>
+    );
+}
+
+// shown in place of the button, as apps can't open the screen lock settings directly
+function DeviceSetupInstructions() {
+    return (
+        <AppText variant="body-medium" testID="localAuthSetupInstructions">
+            To enable this option, open your device&apos;s <Bold>Settings</Bold>{" "}
+            and navigate to{" "}
+            {Platform.OS === "ios" ? (
+                <>
+                    <Bold>Face ID &amp; Passcode</Bold> or{" "}
+                    <Bold>Touch ID &amp; Passcode</Bold>, depending on your
+                    device model.
+                </>
+            ) : (
+                <>
+                    <Bold>Screen lock</Bold> under <Bold>Security</Bold>,{" "}
+                    <Bold>Security &amp; privacy</Bold>, or{" "}
+                    <Bold>Lock screen</Bold>. The exact location may vary
+                    depending on your device.
+                </>
+            )}
+        </AppText>
+    );
 }
 
 /** Port of LocalAuthPrivacyView.swift + DataSecurityTipsTableViewCell.swift */
@@ -163,18 +178,16 @@ export function LocalAuthPanel({ onAuthenticate, busy, secondary }: Props) {
                             />
                         </LogoPlate>
                     </View>
-                    {method ? (
+                    {method === "none" ? (
+                        <DeviceSetupInstructions />
+                    ) : method ? (
                         <HgButton
                             testID="localAuthBtn"
                             text={methodLabel[method]}
                             uppercase={false}
                             block
                             loading={busy}
-                            onPress={
-                                method === "none"
-                                    ? promptDeviceSetup
-                                    : onAuthenticate
-                            }
+                            onPress={onAuthenticate}
                         />
                     ) : null}
                     {secondary}
