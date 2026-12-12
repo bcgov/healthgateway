@@ -390,12 +390,21 @@ export function HgDatePicker(props: HgDatePickerProps) {
             }
             const grid = gridRef.current;
             const state = keyState.current;
-            const cell = state.cells.find((c) => c.key === state.activeKey);
+            // the focused cell, which a click can make one that is not the tab stop (a disabled day)
+            const focusedName =
+                active.getAttribute("role") === "gridcell"
+                    ? active.getAttribute("aria-label")
+                    : null;
+            const cell =
+                state.cells.find((c) => c.name === focusedName) ??
+                state.cells.find((c) => c.key === state.activeKey);
             if (grid?.contains(active) && cell) {
                 if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     event.stopPropagation();
-                    cell.onPress();
+                    if (!cell.disabled) {
+                        cell.onPress();
+                    }
                     return;
                 }
                 const moved = keyboardMove(

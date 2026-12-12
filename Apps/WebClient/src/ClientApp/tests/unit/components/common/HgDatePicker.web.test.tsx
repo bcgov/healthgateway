@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { DateTime } from "luxon";
+import { DateTime, Settings } from "luxon";
 import { Dimensions } from "react-native";
 
 import { announce } from "@/components/common/announce";
@@ -300,35 +300,62 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         expect(focusedName()).toBe("Friday, October 30, 2026");
     });
 
-    it("keeps the shown month within the min and max dates when the year arrows pass them", async () => {
-        const today = DateTime.local({ zone: pacificTimeZone });
+    it("Enter and Space on a clicked disabled day pick nothing, not the grid's tab stop", async () => {
+        const onChange = jest.fn();
         await render(
             <HgDatePicker
-                value=""
-                minDate={today.minus({ months: 2 })}
-                maxDate={today.plus({ months: 2 })}
-                onChange={() => undefined}
+                value="2026-10-30"
+                maxDate={DateTime.fromISO("2026-10-30", {
+                    zone: pacificTimeZone,
+                })}
+                onChange={onChange}
             />
         );
-        const button = screen.getByLabelText("Open calendar");
-        await press(button);
-        await press(screen.getByLabelText(/, change month$/));
-        const next = screen.getByLabelText("Next year");
-        if (next.getAttribute("aria-disabled") !== "true") {
-            await press(next);
-        }
-        escapeKeyup();
-        await press(button);
-        // the reopened month is the last allowed one at most, so it still has a day to focus
-        expect(
-            screen.getByTestId("date-picker-days").getAttribute("aria-label")
-        ).toBe(
-            DateTime.min(
-                today.plus({ years: 1 }),
-                today.plus({ months: 2 })
-            ).toFormat("LLLL yyyy", { locale: "en-US" })
+        await press(screen.getByLabelText("Open calendar"));
+        updateStores(() =>
+            screen.getByLabelText("Saturday, October 31, 2026").focus()
         );
-        expect(document.activeElement?.getAttribute("role")).toBe("gridcell");
+        keydown("Enter");
+        keydown(" ");
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByTestId("date-picker-menu")).toBeTruthy();
+    });
+
+    it("keeps the shown month within the min and max dates when the year arrows pass them", async () => {
+        // a fixed November, so the max date is in the next year and "Next year" can be pressed whenever this runs
+        const now = Settings.now;
+        const frozen = DateTime.fromISO("2026-11-15T12:00", {
+            zone: pacificTimeZone,
+        }).toMillis();
+        Settings.now = () => frozen;
+        try {
+            const today = DateTime.local({ zone: pacificTimeZone });
+            await render(
+                <HgDatePicker
+                    value=""
+                    minDate={today.minus({ months: 2 })}
+                    maxDate={today.plus({ months: 2 })}
+                    onChange={() => undefined}
+                />
+            );
+            const button = screen.getByLabelText("Open calendar");
+            await press(button);
+            await press(screen.getByLabelText(/, change month$/));
+            await press(screen.getByLabelText("Next year"));
+            escapeKeyup();
+            await press(button);
+            // the reopened month is the last allowed one, not November 2027, so it still has a day to focus
+            expect(
+                screen
+                    .getByTestId("date-picker-days")
+                    .getAttribute("aria-label")
+            ).toBe("January 2027");
+            expect(document.activeElement?.getAttribute("role")).toBe(
+                "gridcell"
+            );
+        } finally {
+            Settings.now = now;
+        }
     });
 
     it("opens above the field when the window has no room below", async () => {
@@ -337,10 +364,9 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
             .spyOn(HTMLElement.prototype, "getBoundingClientRect")
             .mockReturnValue({ top: 540, bottom: 580, right: 500 } as DOMRect);
         // jsdom lays nothing out: the calendar's height
-        Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
-            configurable: true,
-            get: () => 300,
-        });
+        const offsetHeight = jest
+            .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+            .mockReturnValue(300);
         try {
             await render(
                 <HgDatePicker value="2026-10-30" onChange={() => undefined} />
@@ -351,7 +377,7 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
             );
         } finally {
             rect.mockRestore();
-            Reflect.deleteProperty(HTMLElement.prototype, "offsetHeight");
+            offsetHeight.mockRestore();
             updateStores(() => setWindow(0, 0));
         }
     });
