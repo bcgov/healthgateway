@@ -87,7 +87,7 @@ interface Props {
 
 /** Port of AddDependentComponent.vue: the "Add dependent" button and its registration dialog. */
 export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
-    const { xs } = useBreakpoint();
+    const { isMobile, xs } = useBreakpoint();
     const maxDependentAge = useConfigStore(
         (s) => selectWebConfig(s)?.maxDependentAge ?? 0
     );
@@ -122,12 +122,16 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
     const isError = errorType !== null || errorMessage.length > 0;
     const isErrorProtected = errorType === ActionType.Protected;
 
-    function hideDialog() {
+    function resetForm() {
         setDependent(emptyDependent);
         setAccepted(false);
         setErrorMessage("");
         setErrorType(null);
         setTouched({});
+    }
+
+    function hideDialog() {
+        resetForm();
         setIsVisible(false);
     }
 
@@ -190,6 +194,9 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                         text: Text.AddDependent,
                         type: Type.Dependents,
                     });
+                    // Native: the field holding the cursor blurs as the dialog closes, after the reset there, which would
+                    // leave it showing its error the next time
+                    resetForm();
                     setIsVisible(true);
                 }}
             />
@@ -198,6 +205,7 @@ export function AddDependentDialog({ disabled = false, onSubmit }: Props) {
                 title="Dependent Registration"
                 tone="primary"
                 persistent
+                fullscreen={isMobile}
                 maxWidth={700}
                 testID="add-dependent-dialog"
                 closeTestID="add-dependent-dialog-close-button"

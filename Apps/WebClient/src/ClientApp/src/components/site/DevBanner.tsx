@@ -1,6 +1,6 @@
 import { Platform, View } from "react-native";
 
-import { AppText } from "@/components/common";
+import { AppText } from "@/components/common/AppText";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import {
     selectEnvironment,
