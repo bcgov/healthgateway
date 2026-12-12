@@ -8,7 +8,6 @@ import { useThemeColors } from "@/hooks/useTheme";
 import { cn } from "@/utils/cn";
 import { formatDate, fromIsoDate, pacificTimeZone } from "@/utils/dateUtil";
 
-import { announce } from "./announce";
 import { AppText } from "./AppText";
 import { DateTextField } from "./DateTextField";
 import {
@@ -17,7 +16,7 @@ import {
     type HgDatePickerProps,
 } from "./HgDatePicker.shared";
 import { Icon } from "./Icon";
-import { VisuallyHidden } from "./LiveRegion";
+import { LiveRegion, VisuallyHidden } from "./LiveRegion";
 
 export type { HgDatePickerProps } from "./HgDatePicker.shared";
 
@@ -188,8 +187,11 @@ export function HgDatePicker(props: HgDatePickerProps) {
     const today = DateTime.local({ zone: pacificTimeZone }).startOf("day");
     const first = minDate.startOf("day");
     const last = maxDate.endOf("day");
+    // A day is compared by its start, so one before a minimum given in another time zone stays out even though its
+    // end passes that instant; a month or year is allowed when any part of it is in range.
     const isDisabled = (v: CalendarView, date: DateTime) =>
-        date.endOf(unitOf[v]) < first || date.startOf(unitOf[v]) > last;
+        (v === "days" ? date.startOf("day") : date.endOf(unitOf[v])) < first ||
+        date.startOf(unitOf[v]) > last;
 
     function showView(next: CalendarView) {
         setView(next);
@@ -274,7 +276,8 @@ export function HgDatePicker(props: HgDatePickerProps) {
 
     // What the grid shows, as its label and as an announcement when it changes within a view (the arrows, Page Up/Down,
     // or the arrow keys moving past its edge); a change of view is not announced, since focus moving into the new grid
-    // reads its label.
+    // reads its label. The announcement is a live region inside the calendar: it is a modal dialog, and a screen
+    // reader may ignore one outside it (the root layout's `Announcer`).
     const caption =
         view === "days"
             ? month.toFormat("LLLL yyyy", en)
@@ -284,11 +287,15 @@ export function HgDatePicker(props: HgDatePickerProps) {
     const shownBefore = useRef<{ view: CalendarView; caption: string }>(
         undefined
     );
+    const [announcement, setAnnouncement] = useState("");
     useEffect(() => {
         const before = shownBefore.current;
         shownBefore.current = open ? { view, caption } : undefined;
-        if (open && before?.view === view && before.caption !== caption) {
-            announce(caption);
+        if (!open || before?.view !== view) {
+            // emptied, so the same caption reached again later is still a change
+            setAnnouncement("");
+        } else if (before.caption !== caption) {
+            setAnnouncement(caption);
         }
     }, [open, view, caption]);
 
@@ -690,6 +697,12 @@ export function HgDatePicker(props: HgDatePickerProps) {
                                   </View>
                               ))}
                           </View>
+                          <LiveRegion
+                              visuallyHidden
+                              testID="date-picker-status"
+                          >
+                              <AppText>{announcement}</AppText>
+                          </LiveRegion>
                       </View>,
                       // a transformed ancestor (react-native-web's ScrollView) would anchor and clip a fixed popup, so
                       // it renders at the modal's root, or the body outside a dialog

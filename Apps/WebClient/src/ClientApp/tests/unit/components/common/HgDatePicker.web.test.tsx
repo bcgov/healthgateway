@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { DateTime, Settings } from "luxon";
 import { Dimensions } from "react-native";
 
-import { announce } from "@/components/common/announce";
 import { AppModal } from "@/components/common/AppModal";
 import { Dialog } from "@/components/common/Dialog";
 import { HgDatePicker } from "@/components/common/HgDatePicker";
@@ -11,14 +10,6 @@ import { setBreakpoint } from "@/test/breakpointMock";
 import { updateStores } from "@/test/fixtures";
 import { press, render, screen } from "@/test/ui";
 import { pacificTimeZone } from "@/utils/dateUtil";
-
-jest.mock("@/components/common/announce", () => {
-    const actual = jest.requireActual<
-        typeof import("@/components/common/announce")
-    >("@/components/common/announce");
-    return { ...actual, announce: jest.fn(actual.announce) };
-});
-const announced = announce as jest.MockedFunction<typeof announce>;
 
 /** A key's keydown from the focused element. */
 const keydown = (key: string, shiftKey = false) =>
@@ -153,6 +144,28 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         await press(screen.getByLabelText("January 2027"));
         expect(screen.getByText("January")).toBeTruthy();
         expect(screen.getByText("2027")).toBeTruthy();
+    });
+
+    it("keeps a day before a minimum given in another time zone disabled", async () => {
+        // midnight UTC on June 10 is still June 9 in Pacific time, whose end passes that instant
+        await render(
+            <HgDatePicker
+                value="2020-06-15"
+                onChange={() => undefined}
+                minDate={DateTime.fromISO("2020-06-10", { zone: "utc" })}
+            />
+        );
+        await press(screen.getByLabelText("Open calendar"));
+        expect(
+            screen
+                .getByLabelText("Tuesday, June 9, 2020")
+                .getAttribute("aria-disabled")
+        ).toBe("true");
+        expect(
+            screen
+                .getByLabelText("Wednesday, June 10, 2020")
+                .getAttribute("aria-disabled")
+        ).not.toBe("true");
     });
 
     it("disables years and arrows outside the min and max dates", async () => {
@@ -599,13 +612,38 @@ describe("HgDatePicker accessibility (WAI-ARIA date picker dialog)", () => {
             <HgDatePicker value="2026-10-30" onChange={() => undefined} />
         );
         await press(screen.getByLabelText("Open calendar"));
-        announced.mockClear();
+        // a live region inside the calendar, which is a modal dialog
+        const status = () => {
+            const region = screen.getByTestId("date-picker-status");
+            expect(
+                screen.getByTestId("date-picker-menu").contains(region)
+            ).toBe(true);
+            expect(region.getAttribute("aria-live")).toBe("polite");
+            return region.textContent;
+        };
+        expect(status()).toBe("");
         await press(screen.getByLabelText("Next month"));
-        expect(announced).toHaveBeenLastCalledWith("November 2026");
+        expect(status()).toBe("November 2026");
         await press(screen.getByLabelText("2026, change year"));
-        expect(announced).toHaveBeenCalledTimes(1);
+        expect(status()).toBe("");
         await press(screen.getByLabelText("Next years"));
-        expect(announced).toHaveBeenLastCalledWith("2028 to 2039");
+        expect(status()).toBe("2028 to 2039");
+    });
+
+    it("says a month again when it is reached a second time after a change of view", async () => {
+        await render(
+            <HgDatePicker value="2026-10-30" onChange={() => undefined} />
+        );
+        await press(screen.getByLabelText("Open calendar"));
+        const status = () =>
+            screen.getByTestId("date-picker-status").textContent;
+        await press(screen.getByLabelText("Next month"));
+        expect(status()).toBe("November 2026");
+        await press(screen.getByLabelText("November, change month"));
+        await press(screen.getByLabelText("December 2026"));
+        expect(status()).toBe("");
+        await press(screen.getByLabelText("Previous month"));
+        expect(status()).toBe("November 2026");
     });
 });
 
