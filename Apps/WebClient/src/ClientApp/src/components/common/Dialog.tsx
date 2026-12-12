@@ -256,8 +256,8 @@ function SafeAreaIfFullscreen({
 }) {
     return fullscreen ? (
         <ModalSafeArea>
-            {/* Native: the dialog covers the shell's environment banner, so it shows its own */}
-            {Platform.OS !== "web" ? <DevBanner /> : null}
+            {/* the dialog covers the shell's environment banner, so it shows its own */}
+            <DevBanner />
             {children}
         </ModalSafeArea>
     ) : (
