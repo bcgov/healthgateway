@@ -139,6 +139,17 @@ function keyboardMove(
     }
 }
 
+// The calendar's days are Pacific days, so the bounds become Pacific days once, here: the first one that starts on or
+// after the start of `min`'s day, and the last one that starts on or before the end of `max`'s day. Every comparison and
+// clamp after this is between Pacific dates, whatever time zone the bounds were given in.
+function firstPacificDay(min: DateTime): DateTime {
+    const start = min.startOf("day").setZone(pacificTimeZone);
+    const day = start.startOf("day");
+    return day < start ? day.plus({ days: 1 }) : day;
+}
+const lastPacificDay = (max: DateTime): DateTime =>
+    max.endOf("day").setZone(pacificTimeZone).startOf("day");
+
 // `month`, moved into the months that hold `first` and `last` (a year step can pass them)
 const clampMonth = (month: DateTime, first: DateTime, last: DateTime) =>
     DateTime.max(
@@ -185,13 +196,12 @@ export function HgDatePicker(props: HgDatePickerProps) {
     const [focusRequest, setFocusRequest] = useState(0);
 
     const today = DateTime.local({ zone: pacificTimeZone }).startOf("day");
-    const first = minDate.startOf("day");
-    const last = maxDate.endOf("day");
-    // A day is compared by its start, so one before a minimum given in another time zone stays out even though its
-    // end passes that instant; a month or year is allowed when any part of it is in range.
+    // the first and last days that can be picked
+    const first = firstPacificDay(minDate);
+    const last = lastPacificDay(maxDate);
+    // a month or year is allowed when it holds a day that is
     const isDisabled = (v: CalendarView, date: DateTime) =>
-        (v === "days" ? date.startOf("day") : date.endOf(unitOf[v])) < first ||
-        date.startOf(unitOf[v]) > last;
+        date.endOf(unitOf[v]) < first || date.startOf(unitOf[v]) > last;
 
     function showView(next: CalendarView) {
         setView(next);

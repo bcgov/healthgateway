@@ -55,6 +55,25 @@ const setWindow = (width: number, height: number) => {
     globalThis.dispatchEvent(new Event("resize"));
 };
 
+/** Puts back jsdom's own window size, which `setWindow` covers on the root element. */
+const resetWindow = () => {
+    Reflect.deleteProperty(document.documentElement, "clientWidth");
+    Reflect.deleteProperty(document.documentElement, "clientHeight");
+    globalThis.dispatchEvent(new Event("resize"));
+};
+
+/** Runs `run` with the clock stopped at a Pacific time, so a test of today doesn't depend on when it runs. */
+async function atPacificTime(iso: string, run: () => Promise<void>) {
+    const now = Settings.now;
+    const frozen = DateTime.fromISO(iso, { zone: pacificTimeZone }).toMillis();
+    Settings.now = () => frozen;
+    try {
+        await run();
+    } finally {
+        Settings.now = now;
+    }
+}
+
 /** The calendar's focusable controls, in tab order. */
 const focusableInMenu = () =>
     [
@@ -168,6 +187,73 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         ).not.toBe("true");
     });
 
+    // Adak's midnight is two hours after Pacific's in June, so June 11 is the first Pacific day at or after the minimum
+    const adakJune10 = DateTime.fromISO("2020-06-10", {
+        zone: "America/Adak",
+    });
+
+    it("keeps its days Pacific days when the minimum is in another time zone", async () => {
+        await render(
+            <HgDatePicker
+                value="2020-06-15"
+                onChange={() => undefined}
+                minDate={adakJune10}
+            />
+        );
+        await press(screen.getByLabelText("Open calendar"));
+        expect(
+            screen
+                .getByLabelText("Wednesday, June 10, 2020")
+                .getAttribute("aria-disabled")
+        ).toBe("true");
+        expect(
+            screen
+                .getByLabelText("Thursday, June 11, 2020")
+                .getAttribute("aria-disabled")
+        ).not.toBe("true");
+    });
+
+    it("the keys stop at the first Pacific day a minimum in another time zone allows", async () => {
+        const onChange = jest.fn<(iso: string) => void>();
+        await render(
+            <HgDatePicker
+                value="2020-07-15"
+                onChange={onChange}
+                minDate={adakJune10}
+            />
+        );
+        await press(screen.getByLabelText("Open calendar"));
+        keydown("PageUp");
+        keydown("PageUp");
+        expect(focusedName()).toBe("Thursday, June 11, 2020");
+        keydown("Enter");
+        expect(onChange).toHaveBeenCalledWith("2020-06-11");
+    });
+
+    it("disables a month with no day that can be picked", async () => {
+        // midnight UTC on June 1 is in Pacific May 31, which is before the minimum, as is the rest of May
+        await render(
+            <HgDatePicker
+                value="2020-06-15"
+                onChange={() => undefined}
+                minDate={DateTime.fromISO("2020-06-01", { zone: "utc" })}
+            />
+        );
+        await press(screen.getByLabelText("Open calendar"));
+        expect(
+            screen
+                .getByLabelText("Previous month")
+                .getAttribute("aria-disabled")
+        ).toBe("true");
+        await press(screen.getByLabelText("June, change month"));
+        expect(
+            screen.getByLabelText("May 2020").getAttribute("aria-disabled")
+        ).toBe("true");
+        expect(
+            screen.getByLabelText("June 2020").getAttribute("aria-disabled")
+        ).not.toBe("true");
+    });
+
     it("disables years and arrows outside the min and max dates", async () => {
         await render(
             <HgDatePicker
@@ -226,20 +312,20 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
     });
 
     it("rings today and announces it as the current date", async () => {
-        await render(<HgDatePicker value="" onChange={() => undefined} />);
-        await press(screen.getByLabelText("Open calendar"));
-        const todayCells = screen
-            .getByTestId("date-picker-menu")
-            .querySelectorAll('[aria-current="date"]');
-        expect(todayCells).toHaveLength(1);
-        expect(todayCells[0].getAttribute("aria-label")).toBe(
-            DateTime.local({ zone: pacificTimeZone }).toFormat(
-                "cccc, LLLL d, yyyy",
-                { locale: "en-US" }
-            )
-        );
-        // with nothing selected, today takes focus
-        expect(document.activeElement).toBe(todayCells[0]);
+        // late evening, when the UTC date is already the next day
+        await atPacificTime("2026-11-15T22:30", async () => {
+            await render(<HgDatePicker value="" onChange={() => undefined} />);
+            await press(screen.getByLabelText("Open calendar"));
+            const todayCells = screen
+                .getByTestId("date-picker-menu")
+                .querySelectorAll('[aria-current="date"]');
+            expect(todayCells).toHaveLength(1);
+            expect(todayCells[0].getAttribute("aria-label")).toBe(
+                "Sunday, November 15, 2026"
+            );
+            // with nothing selected, today takes focus
+            expect(document.activeElement).toBe(todayCells[0]);
+        });
     });
 
     it("focuses the selected day on opening, then the active cell of each overlay", async () => {
@@ -336,12 +422,7 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
 
     it("keeps the shown month within the min and max dates when the year arrows pass them", async () => {
         // a fixed November, so the max date is in the next year and "Next year" can be pressed whenever this runs
-        const now = Settings.now;
-        const frozen = DateTime.fromISO("2026-11-15T12:00", {
-            zone: pacificTimeZone,
-        }).toMillis();
-        Settings.now = () => frozen;
-        try {
+        await atPacificTime("2026-11-15T12:00", async () => {
             const today = DateTime.local({ zone: pacificTimeZone });
             await render(
                 <HgDatePicker
@@ -366,9 +447,7 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
             expect(document.activeElement?.getAttribute("role")).toBe(
                 "gridcell"
             );
-        } finally {
-            Settings.now = now;
-        }
+        });
     });
 
     it("opens above the field when the window has no room below", async () => {
@@ -391,7 +470,7 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
         } finally {
             rect.mockRestore();
             offsetHeight.mockRestore();
-            updateStores(() => setWindow(0, 0));
+            updateStores(resetWindow);
         }
     });
 
@@ -651,7 +730,7 @@ describe("HgDatePicker on a phone", () => {
     afterEach(() =>
         updateStores(() => {
             setBreakpoint(1366);
-            setWindow(0, 0);
+            resetWindow();
         })
     );
 
