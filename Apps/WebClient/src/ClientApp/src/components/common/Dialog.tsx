@@ -7,6 +7,7 @@ import {
     View,
 } from "react-native";
 
+import { DevBanner } from "@/components/site/DevBanner";
 import { useThemeColors } from "@/hooks/useTheme";
 import { cn } from "@/utils/cn";
 
@@ -253,5 +254,13 @@ function SafeAreaIfFullscreen({
     fullscreen: boolean;
     children: React.ReactNode;
 }) {
-    return fullscreen ? <ModalSafeArea>{children}</ModalSafeArea> : children;
+    return fullscreen ? (
+        <ModalSafeArea>
+            {/* Native: the dialog covers the shell's environment banner, so it shows its own */}
+            {Platform.OS !== "web" ? <DevBanner /> : null}
+            {children}
+        </ModalSafeArea>
+    ) : (
+        children
+    );
 }
