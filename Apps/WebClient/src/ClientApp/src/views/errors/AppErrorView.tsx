@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import HgLogo from "@/assets/images/gov/hg-logo-rev.svg";
 import HgLogoDark from "@/assets/images/gov/hg-logo-rev-dark.svg";
-import { AppText, HgAlert, HgButton } from "@/components/common";
+import { HgAlert, HgButton } from "@/components/common";
 import { DevBanner } from "@/components/site/DevBanner";
 import { useEnvironmentSelector } from "@/components/site/useEnvironmentSelector";
 import { AppErrorType } from "@/constants/errorType";
@@ -48,12 +48,9 @@ export function AppErrorView({ type, onRetry }: Props) {
                 <Logo
                     width={153}
                     height={48}
-                    // decorative: the text beside it names the page
+                    // decorative: the alert below says what went wrong
                     {...decorativeProps()}
                 />
-                <AppText className="flex-1 text-[24px] leading-8 ml-4">
-                    Application Error!
-                </AppText>
             </View>
             <View className="flex-1 items-center justify-center p-4">
                 <View className="w-full max-w-[640px]">

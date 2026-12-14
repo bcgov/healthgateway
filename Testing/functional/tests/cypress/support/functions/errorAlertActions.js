@@ -24,6 +24,10 @@ export function testGetConfigurationError(statusCode = serverErrorStatusCode) {
     } else {
         cy.get("[data-testid=app-error]").should("be.visible");
     }
+    cy.get("[data-testid=appErrorBar]").should(
+        "not.contain",
+        "Application Error"
+    );
 }
 
 export function testGetProfileErrorOnLoad(statusCode = serverErrorStatusCode) {
