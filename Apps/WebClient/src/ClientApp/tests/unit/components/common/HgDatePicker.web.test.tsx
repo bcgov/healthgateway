@@ -259,8 +259,12 @@ describe("HgDatePicker (HgDatePickerComponent port)", () => {
             <HgDatePicker
                 value="2026-10-30"
                 onChange={() => undefined}
-                minDate={DateTime.fromISO("2020-06-01")}
-                maxDate={DateTime.fromISO("2027-12-31")}
+                minDate={DateTime.fromISO("2020-06-01", {
+                    zone: pacificTimeZone,
+                })}
+                maxDate={DateTime.fromISO("2027-12-31", {
+                    zone: pacificTimeZone,
+                })}
             />
         );
         await press(screen.getByLabelText("Open calendar"));
