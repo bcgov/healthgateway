@@ -218,7 +218,7 @@ namespace HealthGateway.WebClientTests.Services
                         Default = 3600,
                         Services = new Dictionary<string, int>
                         {
-                            { "Communications", 21600 },
+                            { "Medication", 21600 },
                         },
                     },
                     Mobile = new MobileAppConfiguration

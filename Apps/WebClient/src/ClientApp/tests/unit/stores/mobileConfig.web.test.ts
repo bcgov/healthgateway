@@ -26,13 +26,13 @@ describe("mobile configuration", () => {
                     },
                 },
             });
-        const cacheMs = (service = "Communications") =>
+        const cacheMs = (service = "Medication") =>
             selectCacheMs(state(), service);
 
         it("reads only webClient.cache", () => {
             withCache(
-                { default: 3600, services: { Communications: 21600 } },
-                { default: 600, services: { Communications: 360 } }
+                { default: 3600, services: { Medication: 21600 } },
+                { default: 600, services: { Medication: 360 } }
             );
             expect(cacheMs()).toBe(21600000);
             expect(cacheMs("Immunization")).toBe(3600000);

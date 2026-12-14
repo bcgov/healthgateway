@@ -26,9 +26,6 @@ import {
 } from "@/test/fixtures";
 import { render, renderHook, screen, unmount, waitFor } from "@/test/ui";
 
-const SIX_HOURS = 6 * 60 * 60 * 1000;
-const START = Date.UTC(2026, 10, 16, 12);
-
 /** The native app: one retrieval in the shell, and a banner on each of the five tabs' pages. */
 function FiveTabs() {
     useCommunicationRetrieval();
@@ -42,7 +39,6 @@ function FiveTabs() {
 }
 
 describe("useCommunicationRetrieval", () => {
-    let now: number;
     let getActive: jest.SpiedFunction<typeof services.communication.getActive>;
     let appStateListeners: ((state: AppStateStatus) => void)[];
     const appStateChanges = async (state: AppStateStatus) => {
@@ -53,7 +49,6 @@ describe("useCommunicationRetrieval", () => {
     };
 
     beforeEach(() => {
-        now = START;
         appStateListeners = [];
         jest.spyOn(AppState, "addEventListener").mockImplementation(
             (_type, listener) => {
@@ -67,23 +62,10 @@ describe("useCommunicationRetrieval", () => {
                 };
             }
         );
-        jest.spyOn(Date, "now").mockImplementation(() => now);
         setBreakpoint(390);
         resetRouter(Path.Root);
         services.initialize(configFixture, fakeAuth());
-        useConfigStore.setState({
-            config: {
-                ...configFixture,
-                webClient: {
-                    ...configFixture.webClient,
-                    cache: {
-                        default: 3600,
-                        services: { Communications: 21600 },
-                    },
-                },
-            },
-            status: "loaded",
-        });
+        useConfigStore.setState({ config: configFixture, status: "loaded" });
         getActive = jest
             .spyOn(services.communication, "getActive")
             .mockImplementation(
@@ -114,35 +96,31 @@ describe("useCommunicationRetrieval", () => {
         expect(getActive).toHaveBeenCalledWith(CommunicationType.Banner);
     });
 
-    it("asks again on a page change only once the configured time has passed", async () => {
+    it("asks again on every page change", async () => {
         const hook = await renderHook(() => useCommunicationRetrieval());
         expect(getActive).toHaveBeenCalledTimes(1);
 
         routerState.pathname = Path.Timeline;
-        now = START + SIX_HOURS - 1;
-        await hook.rerender();
-        expect(getActive).toHaveBeenCalledTimes(1);
-
-        routerState.pathname = Path.Home;
-        now = START + SIX_HOURS;
         await hook.rerender();
         expect(getActive).toHaveBeenCalledTimes(2);
+
+        routerState.pathname = Path.Home;
+        await hook.rerender();
+        expect(getActive).toHaveBeenCalledTimes(3);
     });
 
-    it("back in the foreground, asks again only once the configured time has passed", async () => {
+    it("asks again each time the app comes back to the foreground", async () => {
         await renderHook(() => useCommunicationRetrieval());
         expect(getActive).toHaveBeenCalledTimes(1);
 
-        now = START + SIX_HOURS - 1;
-        await appStateChanges("background");
-        await appStateChanges("active");
-        expect(getActive).toHaveBeenCalledTimes(1);
-
-        now = START + SIX_HOURS;
         await appStateChanges("background");
         expect(getActive).toHaveBeenCalledTimes(1);
         await appStateChanges("active");
         expect(getActive).toHaveBeenCalledTimes(2);
+
+        await appStateChanges("background");
+        await appStateChanges("active");
+        expect(getActive).toHaveBeenCalledTimes(3);
     });
 
     it("stops listening for the foreground once unmounted", async () => {

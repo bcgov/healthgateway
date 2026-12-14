@@ -26,7 +26,7 @@ export interface MobileConfiguration {
 export interface CacheConfiguration {
     /** For any service without its own value. */
     default?: number | null;
-    /** Per service, keyed by service name (e.g. "Communications"). */
+    /** Per service, keyed by service name (e.g. "Medication"). */
     services?: Dictionary<number> | null;
 }
 

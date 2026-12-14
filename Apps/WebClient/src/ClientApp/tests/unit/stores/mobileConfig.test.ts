@@ -92,7 +92,7 @@ describe("mobile configuration", () => {
                     },
                 },
             });
-        const cacheMs = (service = "Communications") =>
+        const cacheMs = (service = "Medication") =>
             selectCacheMs(state(), service);
 
         it("uses the embedded 30 minutes with no cache block", () => {
@@ -103,15 +103,15 @@ describe("mobile configuration", () => {
 
         it("gives a service not in the list the default", () => {
             withCache(
-                { default: 3600, services: { Communications: 21600 } },
+                { default: 3600, services: { Medication: 21600 } },
                 undefined
             );
             expect(cacheMs("Immunization")).toBe(3600000);
         });
 
         it("matches the service name without regard to case", () => {
-            withCache({ services: { communications: 21600 } }, undefined);
-            expect(cacheMs("Communications")).toBe(21600000);
+            withCache({ services: { medication: 21600 } }, undefined);
+            expect(cacheMs("Medication")).toBe(21600000);
         });
 
         it("raises anything under five minutes to five minutes, once warned", () => {
@@ -121,14 +121,14 @@ describe("mobile configuration", () => {
             expect(MIN_CACHE_MS).toBe(300000);
             withCache({ default: 0 }, undefined);
             expect(cacheMs()).toBe(MIN_CACHE_MS);
-            withCache({ services: { Communications: 299 } }, undefined);
+            withCache({ services: { Medication: 299 } }, undefined);
             expect(cacheMs()).toBe(MIN_CACHE_MS);
             expect(cacheMs()).toBe(MIN_CACHE_MS);
             expect(warn).toHaveBeenCalledTimes(2);
             expect(warn).toHaveBeenCalledWith(
-                "Cache time for Communications is 299s, under the 300s minimum: using 300s"
+                "Cache time for Medication is 299s, under the 300s minimum: using 300s"
             );
-            withCache({ services: { Communications: 300 } }, undefined);
+            withCache({ services: { Medication: 300 } }, undefined);
             expect(cacheMs()).toBe(300000);
             expect(warn).toHaveBeenCalledTimes(2);
         });
@@ -137,7 +137,7 @@ describe("mobile configuration", () => {
             withCache(
                 {
                     default: 3600,
-                    services: { Communications: -1 },
+                    services: { Medication: -1 },
                 },
                 { default: "soon" } as never
             );

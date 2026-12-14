@@ -276,7 +276,7 @@ const warnedShortCache = new Set<string>();
 const usableSeconds = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-/** The service's own value, matched without regard to case ("communications" finds "Communications"). */
+/** The service's own value, matched without regard to case ("medication" finds "Medication"). */
 function serviceSeconds(
     cache: CacheConfiguration | null | undefined,
     service: string

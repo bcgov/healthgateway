@@ -5,9 +5,6 @@ import { isSessionEnded, isTooManyRequestsError } from "@/models/errors";
 import { services } from "@/services/container";
 import { describeError, logger } from "@/services/logger";
 
-/** The service's name in `webClient.cache.services` (and `webClient.mobile.cache.services`). */
-export const COMMUNICATIONS_CACHE_SERVICE = "Communications";
-
 /** After a fetch failed, that type waits this long before asking again, so a failing call isn't repeated on every page. */
 export const COMMUNICATION_RETRY_MS = 60 * 1000;
 
@@ -19,8 +16,6 @@ export interface CommunicationEntry {
     communication: Communication | null;
     /** The endpoint it came from (`ICommunicationService.baseUri`): after an environment switch, not the current one. */
     source?: string;
-    /** When the last fetch succeeded. */
-    fetchedAt?: number;
     /** When the last fetch failed: no new fetch until `COMMUNICATION_RETRY_MS` has passed. */
     failedAt?: number;
 }
@@ -28,10 +23,11 @@ export interface CommunicationEntry {
 interface CommunicationState {
     entries: Partial<Record<CommunicationType, CommunicationEntry>>;
     /**
-     * Fetches `type` unless what is held is younger than `maxAgeMs`, or a fetch of it failed less than
-     * `COMMUNICATION_RETRY_MS` ago. A fetch already running is shared, so any number of callers make one call.
+     * Fetches `type` every time, with no cache of its own: the server keeps the active communication cached and
+     * updates it as it changes, so a new or edited banner shows on the next ask. Not while a fetch of it failed less
+     * than `COMMUNICATION_RETRY_MS` ago. A fetch already running is shared, so any number of callers make one call.
      */
-    retrieve: (type: CommunicationType, maxAgeMs: number) => Promise<void>;
+    retrieve: (type: CommunicationType) => Promise<void>;
     /** Drops one type: the in-app message on sign-out, as it may be for the person who was signed in. */
     clear: (type: CommunicationType) => void;
     /** Drops everything: Reset App and environment switches. */
@@ -82,7 +78,6 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
             update(type, {
                 communication: result.resourcePayload ?? null,
                 source,
-                fetchedAt: Date.now(),
                 failedAt: undefined,
             });
         } catch (error) {
@@ -114,7 +109,7 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
     return {
         entries: {},
 
-        retrieve: (type, maxAgeMs) => {
+        retrieve: (type) => {
             const source = services.communication.baseUri;
             const key = flightKey(type, source);
             const running = inFlight.get(key);
@@ -127,21 +122,13 @@ export const useCommunicationStore = create<CommunicationState>((set, get) => {
                 update(type, {
                     communication: null,
                     source,
-                    fetchedAt: undefined,
                     failedAt: undefined,
                 });
                 entry = get().entries[type];
             }
-            const now = Date.now();
-            if (
-                entry?.fetchedAt !== undefined &&
-                now - entry.fetchedAt < maxAgeMs
-            ) {
-                return Promise.resolve();
-            }
             if (
                 entry?.failedAt !== undefined &&
-                now - entry.failedAt < COMMUNICATION_RETRY_MS
+                Date.now() - entry.failedAt < COMMUNICATION_RETRY_MS
             ) {
                 return Promise.resolve();
             }

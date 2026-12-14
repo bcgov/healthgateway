@@ -18,7 +18,6 @@ import {
 } from "@/stores/communication.store";
 import { configFixture, fakeAuth, resetStores } from "@/test/fixtures";
 
-const HOUR = 60 * 60 * 1000;
 const START = Date.UTC(2026, 10, 16, 12);
 
 const payload = (text: string, type = CommunicationType.Banner) => ({
@@ -26,8 +25,8 @@ const payload = (text: string, type = CommunicationType.Banner) => ({
 });
 const textOf = (type: CommunicationType) =>
     useCommunicationStore.getState().entries[type]?.communication?.text;
-const retrieve = (type: CommunicationType, maxAgeMs = HOUR) =>
-    useCommunicationStore.getState().retrieve(type, maxAgeMs);
+const retrieve = (type: CommunicationType) =>
+    useCommunicationStore.getState().retrieve(type);
 
 describe("communication store", () => {
     let now: number;
@@ -58,7 +57,7 @@ describe("communication store", () => {
         expect(textOf(CommunicationType.Banner)).toBe("first");
     });
 
-    it("keeps each type on its own: one call per type", async () => {
+    it("keeps each type on its own", async () => {
         getActive.mockImplementation(
             async (type) =>
                 payload(
@@ -68,58 +67,47 @@ describe("communication store", () => {
         );
         await retrieve(CommunicationType.Banner);
         await retrieve(CommunicationType.InApp);
-        await retrieve(CommunicationType.Banner);
-        await retrieve(CommunicationType.InApp);
         expect(getActive).toHaveBeenCalledTimes(2);
+        expect(getActive).toHaveBeenNthCalledWith(1, CommunicationType.Banner);
+        expect(getActive).toHaveBeenNthCalledWith(2, CommunicationType.InApp);
         expect(textOf(CommunicationType.Banner)).toBe("public");
         expect(textOf(CommunicationType.InApp)).toBe("in app");
     });
 
-    it("asks again only once what it holds is older than the cache time", async () => {
-        await retrieve(CommunicationType.Banner, HOUR);
-        now = START + HOUR - 1;
-        await retrieve(CommunicationType.Banner, HOUR);
-        expect(getActive).toHaveBeenCalledTimes(1);
+    it("asks every time, with no cache of its own", async () => {
+        await retrieve(CommunicationType.Banner);
+        expect(textOf(CommunicationType.Banner)).toBe("first");
 
         getActive.mockResolvedValue(payload("second") as never);
-        now = START + HOUR;
-        await retrieve(CommunicationType.Banner, HOUR);
+        now += 1;
+        await retrieve(CommunicationType.Banner);
         expect(getActive).toHaveBeenCalledTimes(2);
         expect(textOf(CommunicationType.Banner)).toBe("second");
     });
 
-    it("asks every time with a cache time of zero, still sharing a call in flight", async () => {
-        await retrieve(CommunicationType.Banner, 0);
-        await Promise.all([
-            retrieve(CommunicationType.Banner, 0),
-            retrieve(CommunicationType.Banner, 0),
-        ]);
-        expect(getActive).toHaveBeenCalledTimes(2);
-    });
-
-    it("holds that there is none, without asking again within the cache time", async () => {
+    it("drops a communication the server no longer has", async () => {
+        await retrieve(CommunicationType.Banner);
         getActive.mockResolvedValue({ resourcePayload: null } as never);
         await retrieve(CommunicationType.Banner);
-        await retrieve(CommunicationType.Banner);
-        expect(getActive).toHaveBeenCalledTimes(1);
+        expect(getActive).toHaveBeenCalledTimes(2);
         expect(textOf(CommunicationType.Banner)).toBeUndefined();
     });
 
     it("after a failure keeps what was shown and waits a minute before asking again", async () => {
-        await retrieve(CommunicationType.Banner, 0);
+        await retrieve(CommunicationType.Banner);
         getActive.mockRejectedValue(new HttpError("down", 500));
         now += 1;
-        await retrieve(CommunicationType.Banner, 0);
+        await retrieve(CommunicationType.Banner);
         expect(getActive).toHaveBeenCalledTimes(2);
         expect(textOf(CommunicationType.Banner)).toBe("first");
 
         now += COMMUNICATION_RETRY_MS - 1;
-        await retrieve(CommunicationType.Banner, 0);
+        await retrieve(CommunicationType.Banner);
         expect(getActive).toHaveBeenCalledTimes(2);
 
         getActive.mockResolvedValue(payload("back") as never);
         now += 1;
-        await retrieve(CommunicationType.Banner, 0);
+        await retrieve(CommunicationType.Banner);
         expect(getActive).toHaveBeenCalledTimes(3);
         expect(textOf(CommunicationType.Banner)).toBe("back");
     });

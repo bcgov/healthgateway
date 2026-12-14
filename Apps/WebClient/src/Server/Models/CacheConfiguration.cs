@@ -30,7 +30,7 @@ namespace HealthGateway.WebClient.Server.Models
         public int? Default { get; set; }
 
         /// <summary>
-        /// Gets or sets the cache duration in seconds for each service, keyed by service name (e.g. Communications), or null
+        /// Gets or sets the cache duration in seconds for each service, keyed by service name (e.g. Medication), or null
         /// when none are set.
         /// </summary>
         public Dictionary<string, int>? Services { get; set; }
