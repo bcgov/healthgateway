@@ -257,7 +257,7 @@ describe("mobile configuration", () => {
                     },
                 },
             });
-        const cacheMs = (service = "Communications") =>
+        const cacheMs = (service = "Medication") =>
             selectCacheMs(state(), service);
 
         it("stacks: web default, then mobile default, then web service, then mobile service", () => {
@@ -266,13 +266,13 @@ describe("mobile configuration", () => {
             withCache({ default: 3600 }, { default: 600 });
             expect(cacheMs()).toBe(600000);
             withCache(
-                { default: 3600, services: { Communications: 21600 } },
+                { default: 3600, services: { Medication: 21600 } },
                 { default: 600 }
             );
             expect(cacheMs()).toBe(21600000);
             withCache(
-                { default: 3600, services: { Communications: 21600 } },
-                { default: 600, services: { Communications: 360 } }
+                { default: 3600, services: { Medication: 21600 } },
+                { default: 600, services: { Medication: 360 } }
             );
             expect(cacheMs()).toBe(360000);
         });

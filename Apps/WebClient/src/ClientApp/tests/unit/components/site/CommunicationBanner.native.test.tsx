@@ -32,7 +32,6 @@ describe("CommunicationBanner (CommunicationComponent.vue)", () => {
                         text: html,
                         communicationTypeCode: CommunicationType.Banner,
                     } as Communication,
-                    fetchedAt: Date.now(),
                 },
             },
         });
