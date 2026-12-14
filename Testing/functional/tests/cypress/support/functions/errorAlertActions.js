@@ -115,7 +115,9 @@ export function testValidateEmailError(statusCode = serverErrorStatusCode) {
     setupStandardFixtures();
 
     // The route is /ValidateEmail; the wrong case is on purpose (see ui/user/emailValidation.js).
-    fakeLogin("/validateEmail/dummyinvitekey");
+    fakeLogin("/validateEmail/dummyinvitekey", {
+        expectedPath: "/ValidateEmail/dummyinvitekey",
+    });
 
     if (statusCode === tooManyRequestsStatusCode) {
         cy.get("[data-testid=too-many-requests-error]").should("be.visible");

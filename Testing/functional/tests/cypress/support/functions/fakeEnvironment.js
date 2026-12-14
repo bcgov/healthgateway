@@ -190,15 +190,19 @@ export function configureFakeSettings(overriddenFeatures = {}) {
 
 /**
  * The fake environment's cy.login: gives the user a fake Keycloak session, opens the page and
- * waits for the same initial data loads as cy.login.
+ * waits for the same initial data loads as cy.login. `expectedPath` is where the app should end up
+ * when it differs from `path`, e.g. a route requested in the wrong letter case.
  */
-export function fakeLogin(path = "/timeline", { user = FakeUser.Bcsc } = {}) {
+export function fakeLogin(
+    path = "/timeline",
+    { user = FakeUser.Bcsc, expectedPath = path } = {}
+) {
     signInToFakeKeycloak(user);
     visitTestPage(path);
     cy.then(() => {
         waitForInitialDataLoad(user.preferred_username, currentConfig, path);
     });
-    assertAuthenticatedPage(path);
+    assertAuthenticatedPage(expectedPath);
 }
 
 // Fail any test that let the SPA reach something the test did not stub. Only checked when the
