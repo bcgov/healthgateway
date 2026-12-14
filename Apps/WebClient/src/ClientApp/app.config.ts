@@ -134,6 +134,9 @@ const expoConfig = (config: ConfigContext["config"]): ExpoConfig => ({
                 android: {
                     // Android 10 (API 29) or later
                     minSdkVersion: 29,
+                    // R8 in release builds, and remove resources nothing references.
+                    enableMinifyInReleaseBuilds: true,
+                    enableShrinkResourcesInReleaseBuilds: true,
                 },
             },
         ],
