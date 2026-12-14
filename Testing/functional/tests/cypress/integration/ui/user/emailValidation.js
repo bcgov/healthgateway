@@ -9,7 +9,7 @@ import { setupStandardFixtures } from "../../../support/functions/intercept";
 useFakeEnvironment();
 
 // The route is /ValidateEmail, the spelling the verification email sends. These tests visit /validateEmail on purpose:
-// the wrong case checks that routes match in any letter case. The address bar keeps the spelling entered.
+// the wrong case checks that routes match in any letter case. The app redirects to /ValidateEmail.
 describe("User Email Verification", () => {
     beforeEach(() => {
         const baseUrl =

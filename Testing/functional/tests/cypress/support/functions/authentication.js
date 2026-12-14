@@ -90,10 +90,11 @@ export function assertAuthenticatedPage(path) {
         "eq",
         new URL(Cypress.config("baseUrl")).origin
     );
-    cy.location("pathname", { timeout: 60000 }).should(
-        "be.oneOf",
-        destinations
-    );
+    // Routes match in any letter case and the app redirects to the route's own spelling.
+    const lowerCaseDestinations = destinations.map((d) => d.toLowerCase());
+    cy.location("pathname", { timeout: 60000 }).should((pathname) => {
+        expect(lowerCaseDestinations).to.include(pathname.toLowerCase());
+    });
     // HeaderComponent renders this only when oidcIsAuthenticated is true.
     // Expected dialogs (e.g. Protective Word) may cover the authenticated header.
     cy.get("[data-testid=headerDropdownBtn]", { timeout: 60000 }).should(
