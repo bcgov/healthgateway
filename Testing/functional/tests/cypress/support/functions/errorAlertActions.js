@@ -24,6 +24,10 @@ export function testGetConfigurationError(statusCode = serverErrorStatusCode) {
     } else {
         cy.get("[data-testid=app-error]").should("be.visible");
     }
+    cy.get("[data-testid=appErrorBar]").should(
+        "not.contain",
+        "Application Error"
+    );
 }
 
 export function testGetProfileErrorOnLoad(statusCode = serverErrorStatusCode) {
@@ -111,7 +115,9 @@ export function testValidateEmailError(statusCode = serverErrorStatusCode) {
     setupStandardFixtures();
 
     // The route is /ValidateEmail; the wrong case is on purpose (see ui/user/emailValidation.js).
-    fakeLogin("/validateEmail/dummyinvitekey");
+    fakeLogin("/validateEmail/dummyinvitekey", {
+        expectedPath: "/ValidateEmail/dummyinvitekey",
+    });
 
     if (statusCode === tooManyRequestsStatusCode) {
         cy.get("[data-testid=too-many-requests-error]").should("be.visible");

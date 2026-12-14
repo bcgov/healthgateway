@@ -26,7 +26,7 @@ describe("AppErrorView (AppErrorView.vue port)", () => {
                 onRetry={jest.fn()}
             />
         );
-        expect(screen.getByText("Application Error!")).toBeTruthy();
+        expect(screen.queryByText("Application Error!")).toBeNull();
         expect(textOf(screen.getByTestId("app-warning"))).toContain(
             "We are unable to complete all actions because the site is too busy. Please try again later."
         );

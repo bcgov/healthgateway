@@ -9,7 +9,7 @@ import { setupStandardFixtures } from "../../../support/functions/intercept";
 useFakeEnvironment();
 
 // The route is /ValidateEmail, the spelling the verification email sends. These tests visit /validateEmail on purpose:
-// the wrong case checks that routes match in any letter case. The address bar keeps the spelling entered.
+// the wrong case checks that routes match in any letter case. The app redirects to /ValidateEmail.
 describe("User Email Verification", () => {
     beforeEach(() => {
         const baseUrl =
@@ -36,7 +36,9 @@ describe("User Email Verification", () => {
 
     it("Check verified email invite", () => {
         setupStandardFixtures();
-        fakeLogin("/validateEmail/valid");
+        fakeLogin("/validateEmail/valid", {
+            expectedPath: "/ValidateEmail/valid",
+        });
 
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=verifiedInvite]")
@@ -58,7 +60,9 @@ describe("User Email Verification", () => {
     it("Check already verified email invite", () => {
         setupStandardFixtures();
 
-        fakeLogin("/validateEmail/invalid");
+        fakeLogin("/validateEmail/invalid", {
+            expectedPath: "/ValidateEmail/invalid",
+        });
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=alreadyVerifiedInvite]").should("be.visible");
         cy.get("[data-testid=continueButton]")
@@ -71,7 +75,9 @@ describe("User Email Verification", () => {
     it("Check expired email invite", () => {
         setupStandardFixtures();
 
-        fakeLogin("/validateEmail/expired");
+        fakeLogin("/validateEmail/expired", {
+            expectedPath: "/ValidateEmail/expired",
+        });
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=expiredInvite]").should("be.visible");
         cy.get("[data-testid=continueButton]").click();
