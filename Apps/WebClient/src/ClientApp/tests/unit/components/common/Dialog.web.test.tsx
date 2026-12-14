@@ -99,4 +99,26 @@ describe("Dialog (v-dialog port)", () => {
         const modal = document.querySelector('[aria-modal="true"]');
         expect(modal?.getAttribute("aria-labelledby")).toBe(heading.id);
     });
+
+    describe("the environment banner, which a full-screen dialog covers in the shell", () => {
+        const host = globalThis.location.hostname.toLocaleUpperCase();
+
+        it("is shown at the top of a full-screen dialog", async () => {
+            await render(
+                <Dialog visible fullscreen title="Full">
+                    <AppText>content</AppText>
+                </Dialog>
+            );
+            expect(screen.getByText(host)).toBeTruthy();
+        });
+
+        it("is left to the shell under a centred dialog", async () => {
+            await render(
+                <Dialog visible title="Centred">
+                    <AppText>content</AppText>
+                </Dialog>
+            );
+            expect(screen.queryByText(host)).toBeNull();
+        });
+    });
 });
