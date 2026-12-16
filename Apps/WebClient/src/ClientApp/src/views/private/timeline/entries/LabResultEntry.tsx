@@ -140,7 +140,7 @@ export function LabResultEntry({
                 hasAttachment={entry.reportAvailable}
                 onAttachmentPress={() => setConfirmVisible(true)}
             >
-                <View className="-my-3">
+                <View className="-mt-3">
                     <Field
                         testID="laboratory-collection-date"
                         name="Collection Date"
@@ -167,10 +167,7 @@ export function LabResultEntry({
                         value={entry.reportingLab}
                     />
                 </View>
-                <View
-                    className="py-3 mb-2"
-                    testID="reporting-lab-information-text"
-                >
+                <View className="py-3" testID="reporting-lab-information-text">
                     <AppText className="font-bold">
                         Find resources about your lab tests:
                     </AppText>

@@ -1,8 +1,23 @@
 import { View } from "react-native";
 
-import { DisplayField } from "@/components/common";
+import {
+    AppText,
+    BulletList,
+    BulletListItem,
+    DisplayField,
+    ExternalLink,
+} from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
+import {
+    Action,
+    Destination,
+    Origin,
+    Text,
+    TrackedExternalUrl,
+    Type,
+} from "@/constants/tracking";
 import type { SpecialAuthorityRequestTimelineEntry } from "@/models/timeline/specialAuthorityRequestTimelineEntry";
+import { services } from "@/services/container";
 import { formatDate } from "@/utils/dateUtil";
 
 import { TimelineEntryCard } from "../TimelineEntryCard";
@@ -15,6 +30,35 @@ function Field(props: React.ComponentProps<typeof DisplayField>) {
         </View>
     );
 }
+
+const learnMoreLinks = [
+    {
+        before: "What is covered by ",
+        linkText: "Special Authority",
+        url: TrackedExternalUrl.SpecialAuthorityHelp,
+        text: Text.SpecialAuthorityHelp,
+        destination: Destination.SpecialAuthorityHelp,
+        testID: "special-authority-link",
+    },
+    {
+        before: "What help does ",
+        linkText: "BC PharmaCare",
+        after: " provide",
+        url: TrackedExternalUrl.BcPharmaCareHelp,
+        text: Text.BcPharmaCareHelp,
+        destination: Destination.BcPharmaCareHelp,
+        testID: "bc-pharmacare-link",
+    },
+    {
+        before: "Register for ",
+        linkText: "Fair PharmaCare",
+        after: " to get help with prescription costs",
+        url: TrackedExternalUrl.FairPharmaCareGuide,
+        text: Text.FairPharmaCareGuide,
+        destination: Destination.FairPharmaCareGuide,
+        testID: "fair-pharmacare-link",
+    },
+];
 
 /** DateTimeFormat.formatDateString */
 const formatDateString = "yyyy-MM-dd";
@@ -41,6 +85,12 @@ export function SpecialAuthorityRequestEntry({
             allowComment={commentsAreEnabled}
         >
             <View className="-my-3">
+                <View className="py-3">
+                    <AppText testID="special-authority-coverage-note">
+                        Special Authority coverage starts on the effective date.
+                        It is not retroactive.
+                    </AppText>
+                </View>
                 <Field
                     testID="medicationPractitioner"
                     name="Prescriber Name"
@@ -63,6 +113,36 @@ export function SpecialAuthorityRequestEntry({
                             : undefined
                     }
                 />
+                <View className="py-3">
+                    <AppText className="font-bold">Learn more:</AppText>
+                </View>
+                <BulletList
+                    className="pb-3"
+                    testID="special-authority-learn-more"
+                >
+                    {learnMoreLinks.map((link) => (
+                        <BulletListItem key={link.testID}>
+                            {link.before}
+                            <ExternalLink
+                                href={link.url}
+                                testID={link.testID}
+                                onPress={() =>
+                                    services.tracking.trackEvent({
+                                        action: Action.ExternalLink,
+                                        text: link.text,
+                                        origin: Origin.Timeline,
+                                        destination: link.destination,
+                                        type: Type.SpecialAuthority,
+                                        url: link.url,
+                                    })
+                                }
+                            >
+                                {link.linkText}
+                            </ExternalLink>
+                            {link.after}
+                        </BulletListItem>
+                    ))}
+                </BulletList>
             </View>
         </TimelineEntryCard>
     );
