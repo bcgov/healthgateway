@@ -136,6 +136,28 @@ describe("Medication Request", () => {
             .first()
             .click({ force: true });
         cy.get("[data-testid=medicationPractitioner]").should("be.visible");
+        cy.get("[data-testid=special-authority-coverage-note]").should(
+            "be.visible"
+        );
+        [
+            {
+                testId: "special-authority-link",
+                url: "https://www2.gov.bc.ca/gov/content?id=832D3C99E7A44B57A54A620F5AF5DDAA",
+            },
+            {
+                testId: "bc-pharmacare-link",
+                url: "https://www2.gov.bc.ca/gov/content?id=D1A5394E2B5F4A358A65C07D202E8955",
+            },
+            {
+                testId: "fair-pharmacare-link",
+                url: "https://www2.gov.bc.ca/gov/content?id=0D98851716694237AC5B7270EEE6EA54",
+            },
+        ].forEach(({ testId, url }) => {
+            cy.get(`[data-testid=${testId}]`)
+                .should("be.visible")
+                .and("have.attr", "href", url)
+                .and("have.attr", "target", "_blank");
+        });
     });
 });
 
