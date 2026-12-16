@@ -5,7 +5,9 @@ declare namespace Cypress {
             username: string,
             password: string,
             authMethod?: string,
-            path?: string
+            path?: string,
+            sessionId?: string,
+            options?: { cacheAcrossSpecs?: boolean }
         ): void;
         getTokens(username: string, password: string): void;
         readConfig(): Chainable<any>;
@@ -14,6 +16,7 @@ declare namespace Cypress {
         setupDownloads(): void;
         restoreAuthCookies(): void;
         vSelect(): void;
+        setChecked(selector: string, checked?: boolean): void;
         /**
          * Select an `<option>` with specific text, value, or index within a `<select>`.
          * This overwrite ensures the `<select>` element is visible and enabled.

@@ -1,32 +1,31 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("App Tour Authenticated", () => {
     beforeEach(() => {
-        cy.configureSettings({});
+        configureFakeSettings({});
         setupStandardFixtures();
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/home"
-        );
+        fakeLogin("/home");
     });
 
     // AB#16942 Disable App Tour access
+    // Needs the header tour button and its badge (`app-tour-badge`) rebuilt first: the app has neither now
     it.skip("Header tour button should be visible and have badge when tour changes present", () => {
-        cy.get("[data-testid=app-tour-button]")
-            .should("be.visible")
-            .find("span")
-            .should("have.class", "v-badge__badge");
+        cy.get("[data-testid=app-tour-button]").should("be.visible");
+        cy.get("[data-testid=app-tour-badge]").should("be.visible");
 
-        cy.get("[data-testid=app-tour-button").click();
+        cy.get("[data-testid=app-tour-button]").click();
         cy.get("[data-testid=app-tour-modal]").should("be.visible");
 
         // Badge should be removed once tour is opened
-        cy.get("[data-testid=app-tour-button")
-            .find("span.v-badge__badge")
-            .should("not.be.visible");
+        cy.get("[data-testid=app-tour-badge]").should("not.exist");
     });
 
     function keepClickingNext(resolve) {

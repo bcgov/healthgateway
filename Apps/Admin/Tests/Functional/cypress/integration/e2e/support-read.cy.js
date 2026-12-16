@@ -20,11 +20,17 @@ const dependentPhn = "9874307175";
 
 describe("Support", () => {
     beforeEach(() => {
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/support"
+        cy.intercept("GET", "**/Support/Users*").as("getUsers");
+        cy.intercept("GET", "**/Support/PatientSupportDetails*").as(
+            "getPatientSupportDetails"
         );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/support"
+            );
+        });
     });
 
     it("Verify support query.", () => {
@@ -47,23 +53,17 @@ describe("Support", () => {
     });
 
     it("Verify no results hdid query.", () => {
-        performSearch("HDID", hdidNotFound, {
-            waitForPatientSupportDetails: false,
-        });
+        performSearch("HDID", hdidNotFound);
         getTableRows("[data-testid=user-table]").should("have.length", 0);
     });
 
     it("Verify no results sms query.", () => {
-        performSearch("SMS", smsNotFound, {
-            waitForPatientSupportDetails: false,
-        });
+        performSearch("SMS", smsNotFound);
         getTableRows("[data-testid=user-table]").should("have.length", 0);
     });
 
     it("Verify no results email query.", () => {
-        performSearch("Email", emailNotFound, {
-            waitForPatientSupportDetails: false,
-        });
+        performSearch("Email", emailNotFound);
         getTableRows("[data-testid=user-table]").should("have.length", 0);
     });
 

@@ -1,5 +1,12 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 const homeUrl = "/home";
 const timelineUrl = "/timeline";
@@ -7,41 +14,17 @@ const otherRecordSourcesUrl = "/otherRecordSources";
 
 describe("Authenticated User - Home Page", () => {
     it("Home Page exists", () => {
-        cy.configureSettings({});
+        configureFakeSettings({});
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=health-records-card]").should("be.visible");
     });
 
-    it("Home - Federal Card button enabled", () => {
-        cy.configureSettings({
-            homepage: {
-                showFederalProofOfVaccination: true,
-            },
-        });
-
-        setupStandardFixtures();
-
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
-
-        cy.get("[data-testid=proof-vaccination-card-btn]").should("be.visible");
-    });
-
     it("Home - Immunization Record Card button enabled", () => {
-        cy.configureSettings({
+        configureFakeSettings({
             homepage: {
                 showImmunizationRecordLink: true,
             },
@@ -55,12 +38,7 @@ describe("Authenticated User - Home Page", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=immunization-record-card-button]").should(
             "be.visible"
@@ -68,7 +46,7 @@ describe("Authenticated User - Home Page", () => {
     });
 
     it("Home - Other Record Sources Card button enabled", () => {
-        cy.configureSettings({
+        configureFakeSettings({
             homepage: {
                 otherRecordSources: {
                     enabled: true,
@@ -78,12 +56,7 @@ describe("Authenticated User - Home Page", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=other-record-sources-card]")
             .should("be.visible", "be.enabled")
@@ -93,16 +66,11 @@ describe("Authenticated User - Home Page", () => {
     });
 
     it("Home - Link to timeline page", () => {
-        cy.configureSettings({});
+        configureFakeSettings({});
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=health-records-card]")
             .should("be.visible")
@@ -111,23 +79,8 @@ describe("Authenticated User - Home Page", () => {
         cy.url().should("include", timelineUrl);
     });
 
-    it("Home - Federal Card button disabled", () => {
-        cy.configureSettings({});
-
-        setupStandardFixtures();
-
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
-
-        cy.get("[data-testid=proof-vaccination-card-btn]").should("not.exist");
-    });
-
     it("Home - Immunization Record Card button disabled", () => {
-        cy.configureSettings({
+        configureFakeSettings({
             homepage: {
                 showImmunizationRecordLink: false,
             },
@@ -135,12 +88,7 @@ describe("Authenticated User - Home Page", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=immunization-record-card-button]").should(
             "not.exist"
@@ -148,7 +96,7 @@ describe("Authenticated User - Home Page", () => {
     });
 
     it("Home - Other Record Sources Card button disabled", () => {
-        cy.configureSettings({
+        configureFakeSettings({
             homepage: {
                 otherRecordSources: {
                     enabled: false,
@@ -158,18 +106,13 @@ describe("Authenticated User - Home Page", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.get("[data-testid=other-record-sources-card]").should("not.exist");
     });
 
     it("Home - Notes Card link to Timeline", () => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "note",
@@ -185,12 +128,7 @@ describe("Authenticated User - Home Page", () => {
             fixture: "NoteService/notes-no-records.json",
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homeUrl
-        );
+        fakeLogin(homeUrl);
 
         cy.contains("[data-testid=card-button-title]", "My Notes")
             .parents("[data-testid=quick-link-card]")
@@ -201,5 +139,61 @@ describe("Authenticated User - Home Page", () => {
         // Notes has 0 records and will return quickly so content placeholders will not have enough time to display.
         cy.get("[data-testid=noTimelineEntriesText]").should("be.visible");
         cy.get("[data-testid=timeline-record-count]").should("not.exist");
+    });
+
+    it("Home - BC Cancer notifications banner shown if last login predates notifications implementation", () => {
+        configureFakeSettings({});
+
+        cy.fixture("UserProfileService/userProfile.json").then((data) => {
+            const profile = Cypress._.cloneDeep(data);
+            profile.lastLoginDateTimes = [
+                new Date().toISOString(),
+                "2026-05-19T15:59:00Z", // previous login was before May 19, 2026 9:00AM Pacific Time
+            ];
+            setupStandardFixtures({ userProfileBody: profile });
+        });
+
+        fakeLogin(homeUrl);
+
+        cy.get("[data-testid=bc-cancer-notifications-banner]").should(
+            "be.visible"
+        );
+    });
+
+    it("Home - BC Cancer notifications banner hidden if last login is more recent", () => {
+        configureFakeSettings({});
+
+        cy.fixture("UserProfileService/userProfile.json").then((data) => {
+            const profile = Cypress._.cloneDeep(data);
+            profile.lastLoginDateTimes = [
+                new Date().toISOString(),
+                "2026-05-19T16:01:00Z", // previous login was after May 19, 2026 9:00AM Pacific Time
+            ];
+            setupStandardFixtures({ userProfileBody: profile });
+        });
+
+        fakeLogin(homeUrl);
+
+        cy.contains("[data-testid=subject]", "Home").should("exist");
+        cy.get("[data-testid=bc-cancer-notifications-banner]").should(
+            "not.exist"
+        );
+    });
+
+    it("Home - BC Cancer notifications banner hidden for new users", () => {
+        configureFakeSettings({});
+
+        cy.fixture("UserProfileService/userProfile.json").then((data) => {
+            const profile = Cypress._.cloneDeep(data);
+            profile.lastLoginDateTimes = [new Date().toISOString()];
+            setupStandardFixtures({ userProfileBody: profile });
+        });
+
+        fakeLogin(homeUrl);
+
+        cy.contains("[data-testid=subject]", "Home").should("exist");
+        cy.get("[data-testid=bc-cancer-notifications-banner]").should(
+            "not.exist"
+        );
     });
 });

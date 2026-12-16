@@ -22,12 +22,12 @@ namespace HealthGateway.Admin.Client
     using System.Reflection;
     using System.Text;
     using System.Threading.Tasks;
-    using Blazored.LocalStorage;
     using Fluxor;
     using Fluxor.Blazor.Web.ReduxDevTools;
     using HealthGateway.Admin.Client.Api;
     using HealthGateway.Admin.Client.Authorization;
     using HealthGateway.Admin.Client.Services;
+    using HealthGateway.Admin.Common.Models;
     using Microsoft.AspNetCore.Components;
     using Microsoft.AspNetCore.Components.Web;
     using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
@@ -101,10 +101,16 @@ namespace HealthGateway.Admin.Client
                     NavigationManager navigationManager = app[0].Services.GetRequiredService<NavigationManager>();
                     Uri uri = navigationManager.ToAbsoluteUri(navigationManager.Uri);
 
-                    // If there is an authProvider query string value then set the hint.
-                    if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("authProvider", out StringValues authProvider))
+                    // Send an identity provider hint so Keycloak skips its login page: an authProvider query string
+                    // value takes precedence over the hint configured on the server.
+                    KeycloakConfiguration keycloak = builder.Configuration.GetSection("Keycloak").Get<KeycloakConfiguration>() ?? new();
+                    string? idpHint = QueryHelpers.ParseQuery(uri.Query).TryGetValue("authProvider", out StringValues authProvider)
+                        ? authProvider.ToString()
+                        : keycloak.IdpHint;
+                    if (!string.IsNullOrEmpty(idpHint))
                     {
-                        options.ProviderOptions.AdditionalProviderParameters.Add("kc_idp_hint", authProvider.ToString());
+                        string idpHintKey = string.IsNullOrEmpty(keycloak.IdpHintKey) ? KeycloakConfiguration.DefaultIdpHintKey : keycloak.IdpHintKey;
+                        options.ProviderOptions.AdditionalProviderParameters.Add(idpHintKey, idpHint);
                     }
 
                     builder.Configuration.Bind("OpenIdConnect", options.ProviderOptions);
@@ -125,8 +131,6 @@ namespace HealthGateway.Admin.Client
                     options.UseReduxDevTools(rdt => rdt.Name = "Health Gateway Admin");
                 }
             });
-
-            builder.Services.AddBlazoredLocalStorage();
 
             builder.Services.AddTransient<IAdminClientMappingService, AdminClientMappingService>();
             builder.Services.AddSingleton<IDateConversionService, DateConversionService>();

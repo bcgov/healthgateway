@@ -1,22 +1,32 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
-describe("Immunization - With Refresh", () => {
-    beforeEach(() => {
-        let isLoading = false;
-        cy.intercept("GET", "**/Immunization?hdid=*", (req) => {
-            if (!isLoading) {
-                req.reply({
-                    fixture: "ImmunizationService/immunizationrefresh.json",
-                });
-            } else {
-                req.reply({
-                    fixture: "ImmunizationService/immunization.json",
-                });
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+describe("Immunization presentation", () => {
+    it("Displays an empty title, valid and invalid doses, and forecast details", () => {
+        const emptyTitleDate = "1988-Aug-08";
+        const validDoseDate1 = "2021-Jul-14";
+        const invalidDoseDate1 = "2021-Mar-30";
+        const forecastImmunization = "COVID-19 Non-replicating Viral Vector";
+        const forecastDueDate = "2021-08-11";
+
+        cy.fixture("ImmunizationService/immunizationInvalidDoses.json").then(
+            (fixture) => {
+                // Reuse one response to cover both presentation cases so the
+                // application and fixture-backed dataset only load once.
+                const response = Cypress._.cloneDeep(fixture);
+                response.immunizations[0].immunization.name = "";
+                stubImmunizations(response, { alias: "getImmunizations" });
             }
-            isLoading = !isLoading;
-        });
-        cy.configureSettings({
+        );
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -27,21 +37,26 @@ describe("Immunization - With Refresh", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
-        cy.checkTimelineHasLoaded();
-    });
+        fakeLogin("/timeline");
+        cy.wait("@getImmunizations");
 
-    it("Validate Card Details", () => {
-        cy.get("[data-testid=timelineCard]")
-            .first()
+        cy.contains("[data-testid=immunizationTitle]", emptyTitleDate)
+            .should("be.visible")
+            .should("include.text", "Immunizations");
+        cy.get("[data-testid=entryCardDate]")
+            .contains(validDoseDate1)
+            .should("be.visible");
+        cy.get("[data-testid=entryCardDate]")
+            .contains(invalidDoseDate1)
+            .should("be.visible");
+
+        cy.contains("[data-testid=timelineCard]", validDoseDate1)
             .click()
             .within(() => {
-                cy.get("[data-testid=immunizationTitle]").should("be.visible");
                 cy.get("[data-testid=immunizationProductTitle]").should(
+                    "be.visible"
+                );
+                cy.get("[data-testid=immunizationAgentNameTitle]").should(
                     "be.visible"
                 );
                 cy.get("[data-testid=immunizationProviderTitle]").should(
@@ -51,79 +66,36 @@ describe("Immunization - With Refresh", () => {
                     "be.visible"
                 );
 
-                // Verify Forecast
-                cy.get("[data-testid=forecastDisplayName]")
-                    .first()
-                    .should("be.visible")
-                    .contains("Covid-19");
-                cy.get("[data-testid=forecastDueDate]")
-                    .first()
-                    .should("be.visible");
+                cy.contains("h3", "Forecast").should("be.visible");
+                cy.get("[data-testid=forecastDisplayName]").should(
+                    "contain.text",
+                    forecastImmunization
+                );
+                cy.get("[data-testid=forecastDueDate]").should(
+                    "contain.text",
+                    forecastDueDate
+                );
             });
-    });
-});
 
-describe("Immunization", () => {
-    it("Validate Empty Title", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationEmptyName.json",
-        });
-        cy.configureSettings({
-            datasets: [
-                {
-                    name: "immunization",
-                    enabled: true,
-                },
-            ],
-        });
+        cy.contains("[data-testid=timelineCard]", invalidDoseDate1)
+            .click()
+            .within(() => {
+                cy.get("[data-testid=immunizationProductTitle]").should(
+                    "not.exist"
+                );
+                cy.get("[data-testid=immunizationAgentNameTitle]").should(
+                    "be.visible"
+                );
+                cy.get("[data-testid=immunizationProviderTitle]").should(
+                    "not.exist"
+                );
+                cy.get("[data-testid=immunizationLotTitle]").should(
+                    "not.exist"
+                );
 
-        setupStandardFixtures();
-
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
-        cy.checkTimelineHasLoaded();
-
-        cy.get("[data-testid=immunizationTitle]")
-            .should("be.visible")
-            .should("include.text", "2013-Sep-20")
-            .should("include.text", "Immunizations");
-    });
-});
-
-describe("Timeline - Immunization - Invalid Doses", () => {
-    it("Timeline - Partially Vaccinated 1 Valid Dose and 1 Invalid Dose", () => {
-        const validDoseDate1 = "2021-Jul-14";
-        const invalidDoseDate1 = "2021-Mar-30";
-
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationInvalidDoses.json",
-        });
-        cy.configureSettings({
-            datasets: [
-                {
-                    name: "immunization",
-                    enabled: true,
-                },
-            ],
-        });
-
-        setupStandardFixtures();
-
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/timeline"
-        );
-
-        cy.get("[data-testid=entryCardDate]")
-            .contains(validDoseDate1)
-            .should("be.visible");
-        cy.get("[data-testid=entryCardDate]")
-            .contains(invalidDoseDate1)
-            .should("be.visible");
+                cy.contains("h3", "Forecast").should("not.exist");
+                cy.get("[data-testid=forecastDisplayName]").should("not.exist");
+                cy.get("[data-testid=forecastDueDate]").should("not.exist");
+            });
     });
 });

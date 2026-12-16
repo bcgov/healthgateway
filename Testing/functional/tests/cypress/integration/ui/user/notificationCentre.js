@@ -1,5 +1,13 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 const notificationIdOne = "f57bcb39-64ca-0a17-5477-92ea7f084fbf";
 const notificationIdTwo = "72c2d6c0-b370-24e6-0b5c-04e42b6511c8";
@@ -14,7 +22,7 @@ const immunizationTitle = "Immunizations";
 
 describe("Notification Centre", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             notificationCentre: {
                 enabled: true,
             },
@@ -33,12 +41,7 @@ describe("Notification Centre", () => {
             notificationFixture: "NotificationService/notifications.json",
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/home"
-        );
+        fakeLogin("/home");
 
         // Validate home page has displayed before clicking on notifications
         cy.get("[data-testid=health-records-card]").should("be.visible");
@@ -124,7 +127,7 @@ describe("Notification Centre", () => {
 
 describe("Notification Badge", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             notificationCentre: {
                 enabled: true,
             },
@@ -138,12 +141,7 @@ describe("Notification Badge", () => {
             fixture: "NotificationService/notifications.json",
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/home"
-        );
+        fakeLogin("/home");
 
         // Validate home page has displayed before clicking on notifications
         cy.get("[data-testid=health-records-card]").should("be.visible");
@@ -151,10 +149,11 @@ describe("Notification Badge", () => {
 
     // AB#16927 Disable notifications while aligning Classic with Salesforce version
     it.skip("Verify notification badge", () => {
-        cy.get("[data-testid=notification-centre-button]")
-            .get("span")
-            .should("have.class", "v-badge__badge")
-            .contains("3");
+        cy.get("[data-testid=notification-centre-button]").should(
+            "have.attr",
+            "aria-label",
+            "Notifications, 3 new"
+        );
 
         cy.get("[data-testid=notification-centre-button]")
             .should("be.visible", "be.enabled")
@@ -165,22 +164,24 @@ describe("Notification Badge", () => {
             .click();
 
         cy.get("[data-testid=notification-centre-button]").should(
-            "not.have.class",
-            "v-badge__badge"
+            "have.attr",
+            "aria-label",
+            "Notifications"
         );
 
         cy.reload();
 
-        cy.get("[data-testid=notification-centre-button]")
-            .get("span")
-            .should("have.class", "v-badge__badge")
-            .contains("3");
+        cy.get("[data-testid=notification-centre-button]").should(
+            "have.attr",
+            "aria-label",
+            "Notifications, 3 new"
+        );
     });
 });
 
 describe("Categorized web alerts", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             notificationCentre: {
                 enabled: true,
             },
@@ -199,18 +200,11 @@ describe("Categorized web alerts", () => {
             fixture: "NotificationService/notifications.json",
         });
 
-        cy.intercept("GET", `**/Immunization?hdid=*`, {
-            fixture: "ImmunizationService/immunization.json",
-        });
+        stubImmunizations("ImmunizationService/immunization.json");
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/home"
-        );
+        fakeLogin("/home");
 
         // Validate home page has displayed before clicking on notifications
         cy.get("[data-testid=health-records-card]").should("be.visible");

@@ -1,40 +1,73 @@
-import { EntryType } from "@/constants/entryType";
-import { DateWrapper } from "@/models/dateWrapper";
-import TimelineFilter from "@/models/timeline/timelineFilter";
-import { UserComment } from "@/models/userComment";
+import type { DateTime } from "luxon";
 
-export class DateGroup {
-    key: string;
-    date: DateWrapper;
-    entries: TimelineEntry[];
+import type { EntryType } from "@/constants/entryType";
+import type { UserComment } from "@/models/userComment";
+import { fromIsoDate } from "@/utils/dateUtil";
 
-    constructor(key: string, date: DateWrapper, entries: TimelineEntry[]) {
-        this.key = key;
+import type { TimelineFilter } from "./timelineFilter";
+
+/** Port of models/timeline/timelineEntry.ts: the base timeline entry. */
+export abstract class TimelineEntry {
+    public readonly id: string;
+    public readonly type: EntryType;
+    public readonly date: DateTime;
+
+    public constructor(id: string, type: EntryType, date: DateTime) {
+        this.id = id;
+        this.type = type;
         this.date = date;
-        this.entries = entries;
     }
+
+    protected abstract containsText(keyword: string): boolean;
+
+    /**
+     * Determines whether the entry matches a filter's entry types, date range and keyword.
+     * @param filter The timeline filter.
+     * @param comments The entry's comments, which the keyword is also matched against.
+     * @returns True when the entry matches every part of the filter.
+     */
+    public matchesFilter(
+        filter: TimelineFilter,
+        comments?: UserComment[] | null
+    ): boolean {
+        const keyword = filter.keyword.toUpperCase();
+        return (
+            (filter.entryTypes.size === 0 ||
+                filter.entryTypes.has(this.type)) &&
+            (!filter.startDate || this.date >= fromIsoDate(filter.startDate)) &&
+            (!filter.endDate ||
+                this.date < fromIsoDate(filter.endDate).plus({ days: 1 })) &&
+            (!keyword ||
+                this.containsText(filter.keyword) ||
+                (comments ?? []).some((c) =>
+                    c.text.toUpperCase().includes(keyword)
+                ))
+        );
+    }
+}
+
+/** Port of DateGroup: entries sharing one exact timestamp, keyed by its epoch milliseconds. */
+export class DateGroup {
+    constructor(
+        public key: string,
+        public date: DateTime,
+        public entries: TimelineEntry[]
+    ) {}
 
     public static createGroups(timelineEntries: TimelineEntry[]): DateGroup[] {
         if (timelineEntries.length === 0) {
             return [];
         }
         const groups = timelineEntries.reduce<Record<string, TimelineEntry[]>>(
-            (previousValue, entry) => {
-                const date = entry.date.fromEpoch().toString();
-
-                // Create a new group if it the date doesnt exist in the map
-                if (!previousValue[date]) {
-                    previousValue[date] = [];
-                }
-                previousValue[date].push(entry);
-                return previousValue;
+            (previous, entry) => {
+                const date = entry.date.valueOf().toString();
+                (previous[date] ??= []).push(entry);
+                return previous;
             },
             {}
         );
-        return Object.keys(groups).map<DateGroup>((dateKey) => {
-            groups[dateKey].sort((a: TimelineEntry, b: TimelineEntry) =>
-                a.type.localeCompare(b.type)
-            );
+        return Object.keys(groups).map((dateKey) => {
+            groups[dateKey].sort((a, b) => a.type.localeCompare(b.type));
             return new DateGroup(
                 dateKey,
                 groups[dateKey][0].date,
@@ -43,83 +76,17 @@ export class DateGroup {
         });
     }
 
-    public static sortGroups(
-        groupArrays: DateGroup[],
-        ascending = true
-    ): DateGroup[] {
+    public static sortGroups(groupArrays: DateGroup[], ascending = true) {
         groupArrays.sort((a, b) => {
             const reverseMultiplier = ascending ? 1 : -1;
-
-            if (a.date.isBefore(b.date)) {
+            if (a.date < b.date) {
                 return 1 * reverseMultiplier;
             }
-            if (a.date.isAfter(b.date)) {
+            if (a.date > b.date) {
                 return -1 * reverseMultiplier;
             }
             return 0;
         });
         return groupArrays;
-    }
-}
-
-// The base timeline entry model
-export default abstract class TimelineEntry {
-    public readonly id: string;
-    public readonly type: EntryType;
-    public readonly date: DateWrapper;
-
-    public constructor(id: string, type: EntryType, date: DateWrapper) {
-        this.id = id;
-        this.type = type;
-        this.date = date;
-    }
-
-    public abstract get comments(): UserComment[] | null;
-
-    public filterApplies(filter: TimelineFilter): boolean {
-        return (
-            this.entryTypeApplies(filter.entryTypes) &&
-            this.dateRangeApplies(filter) &&
-            this.keywordApplies(filter.keyword)
-        );
-    }
-
-    protected abstract containsText(keyword: string): boolean;
-
-    private keywordApplies(keyword: string): boolean {
-        return (
-            !keyword ||
-            this.containsText(keyword) ||
-            this.commentApplies(keyword)
-        );
-    }
-
-    private commentApplies(keyword: string): boolean {
-        if (this.comments === null) {
-            return false;
-        }
-
-        return this.comments.some((comment) =>
-            comment.text.toUpperCase().includes(keyword.toUpperCase())
-        );
-    }
-
-    private entryTypeApplies(entryTypes: Set<EntryType>): boolean {
-        return entryTypes.size === 0 || entryTypes.has(this.type);
-    }
-
-    private dateRangeApplies(filter: TimelineFilter): boolean {
-        return (
-            (!filter.startDate ||
-                this.date.isAfterOrSame(
-                    DateWrapper.fromIsoDate(filter.startDate)
-                )) &&
-            (!filter.endDate ||
-                this.date.isBefore(
-                    DateWrapper.fromIsoDate(filter.endDate).add({
-                        days: 1,
-                    })
-                ))
-        );
     }
 }

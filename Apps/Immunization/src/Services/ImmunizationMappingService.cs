@@ -18,17 +18,15 @@ namespace HealthGateway.Immunization.Services
     using System;
     using System.Collections.Generic;
     using System.Globalization;
-    using System.IO;
     using System.Linq;
-    using System.Reflection;
     using AutoMapper;
-    using HealthGateway.Common.Data.Models.PHSA;
     using HealthGateway.Common.Data.Utils;
     using HealthGateway.Common.Models.Immunization;
     using HealthGateway.Common.Models.PHSA;
     using HealthGateway.Common.Models.PHSA.Recommendation;
     using HealthGateway.Immunization.Models;
     using Microsoft.Extensions.Configuration;
+    using PatientDataImmunizationRecord = HealthGateway.PatientDataAccess.ImmunizationRecord;
 
     /// <inheritdoc/>
     public class ImmunizationMappingService(IMapper mapper, IConfiguration configuration) : IImmunizationMappingService
@@ -39,6 +37,16 @@ namespace HealthGateway.Immunization.Services
         public ImmunizationEvent MapToImmunizationEvent(ImmunizationViewResponse source)
         {
             ImmunizationEvent dest = mapper.Map<ImmunizationViewResponse, ImmunizationEvent>(source);
+
+            dest.DateOfImmunization = DateFormatter.SpecifyTimeZone(dest.DateOfImmunization, this.LocalTimeZone);
+
+            return dest;
+        }
+
+        /// <inheritdoc/>
+        public ImmunizationEvent MapToImmunizationEvent(PatientDataImmunizationRecord source)
+        {
+            ImmunizationEvent dest = mapper.Map<PatientDataImmunizationRecord, ImmunizationEvent>(source);
 
             dest.DateOfImmunization = DateFormatter.SpecifyTimeZone(dest.DateOfImmunization, this.LocalTimeZone);
 
@@ -76,7 +84,7 @@ namespace HealthGateway.Immunization.Services
             static DateOnly? GetDateFromCriterions(IEnumerable<DateCriterion> criterions, string code)
             {
                 DateCriterion? criterion = criterions.FirstOrDefault(x => x.DateCriterionCode.Text == code);
-                return criterion?.Value != null ? DateOnly.Parse(criterion.Value, CultureInfo.CurrentCulture) : null;
+                return DateOnly.TryParse(criterion?.Value, CultureInfo.CurrentCulture, out DateOnly date) ? date : null;
             }
         }
 
@@ -84,36 +92,6 @@ namespace HealthGateway.Immunization.Services
         public LoadStateModel MapToLoadStateModel(PhsaLoadState source)
         {
             return mapper.Map<PhsaLoadState, LoadStateModel>(source);
-        }
-
-        /// <inheritdoc/>
-        public VaccineStatus MapToVaccineStatus(VaccineStatusResult source, string? personalHealthNumber)
-        {
-            VaccineStatus dest = mapper.Map<VaccineStatusResult, VaccineStatus>(source);
-
-            dest.PersonalHealthNumber = personalHealthNumber;
-            if (source.FederalVaccineProof?.Data != null)
-            {
-                dest.FederalVaccineProof = new EncodedMedia
-                {
-                    Type = "application/pdf",
-                    Encoding = "base64",
-                    Data = GetGenericVaccineProof(),
-                };
-            }
-
-            return dest;
-        }
-
-        private static string GetGenericVaccineProof()
-        {
-            const string resourceName = "HealthGateway.Immunization.Assets.VaccineProof.pdf";
-
-            Assembly? assembly = Assembly.GetAssembly(typeof(ImmunizationMappingService));
-            Stream resourceStream = assembly!.GetManifestResourceStream(resourceName) ?? throw new FileNotFoundException("Proof of vaccination not found.");
-            using MemoryStream memoryStream = new();
-            resourceStream.CopyTo(memoryStream);
-            return Convert.ToBase64String(memoryStream.ToArray());
         }
     }
 }

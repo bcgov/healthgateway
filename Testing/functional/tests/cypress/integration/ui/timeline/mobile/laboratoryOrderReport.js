@@ -1,11 +1,18 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("Laboratory Orders - Report", () => {
     beforeEach(() => {
         cy.intercept("GET", "**/Laboratory/LaboratoryOrders*", {
             fixture: "LaboratoryService/laboratoryOrders.json",
-        });
+        }).as("getLaboratoryOrdersFixture");
         cy.intercept(
             "GET",
             "**/Laboratory/*/Report?hdid=P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A&isCovid19=false",
@@ -13,7 +20,7 @@ describe("Laboratory Orders - Report", () => {
                 fixture: "LaboratoryService/laboratoryReportPdf.json",
             }
         );
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "labResult",
@@ -25,11 +32,8 @@ describe("Laboratory Orders - Report", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
+        cy.wait("@getLaboratoryOrdersFixture");
         cy.checkTimelineHasLoaded();
     });
 
@@ -37,7 +41,7 @@ describe("Laboratory Orders - Report", () => {
         cy.log("Verifying Laboratory Report PDF download");
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratory-report-download-btn]")

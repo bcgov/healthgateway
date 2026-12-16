@@ -7,11 +7,15 @@ describe("Need to accept terms of service", () => {
         cy.intercept("GET", "**/UserProfile/termsofservice?api-version=2.0").as(
             "getTermsOfService"
         );
-        cy.login(
-            Cypress.env("keycloak.accept.tos.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/home"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.accept.tos.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/home"
+                );
+            }
         );
         cy.wait("@getTermsOfService", { timeout: defaultTimeout });
 
@@ -23,29 +27,33 @@ describe("Need to accept terms of service", () => {
 
         cy.get("[data-testid=tos-text-area-component]").should("be.visible");
 
-        cy.get("[data-testid=accept-tos-checkbox] input").should("be.enabled");
+        cy.get("[data-testid=accept-tos-checkbox]").should(
+            "not.have.attr",
+            "aria-disabled",
+            "true"
+        );
         cy.get("[data-testid=continue-btn]").should("be.disabled");
 
-        cy.get("[data-testid=accept-tos-checkbox] input")
-            .should("be.enabled")
-            .check({ force: true });
-        cy.get("[data-testid=continue-btn]").should("be.enabled").click();
-        cy.url().should("include", "/home");
-    });
-});
+        cy.setChecked("[data-testid=accept-tos-checkbox]");
 
-describe("Does not need to accept terms of service", () => {
-    beforeEach(() => {
-        cy.configureSettings({});
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
+        cy.intercept(
+            "PUT",
+            "**/UserProfile/*/acceptedterms?api-version=2.0"
+        ).as("updateAcceptedTerms");
+        cy.intercept("GET", "**/UserProfile/*?api-version=2.0").as(
+            "getUpdatedUserProfile"
+        );
+
+        cy.get("[data-testid=continue-btn]").should("be.enabled").click();
+        cy.wait("@updateAcceptedTerms", { timeout: defaultTimeout })
+            .its("response.statusCode")
+            .should("eq", 200);
+        cy.wait("@getUpdatedUserProfile", { timeout: defaultTimeout })
+            .its("response.statusCode")
+            .should("eq", 200);
+        cy.location("pathname", { timeout: defaultTimeout }).should(
+            "eq",
             "/home"
         );
-    });
-
-    it("Validate accept terms of service is not required", () => {
-        cy.url().should("include", "/home");
     });
 });

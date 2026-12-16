@@ -1,30 +1,35 @@
+import { createServiceTestContext } from "../../../support/functions/serviceTestContext";
+
 describe("Encounter Service", () => {
-    beforeEach(() => {
-        cy.readConfig().as("config");
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
-    });
+    const defaultTimeout = 60000;
+
+    const service = createServiceTestContext();
 
     it("Verify Swagger", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Verifying Swagger exists for Encounter at Endpoint: ${config.serviceEndpoints.Encounter}swagger`
             );
-            cy.visit(`${config.serviceEndpoints.Encounter}swagger`).contains(
-                "Health Gateway Encounter Services documentation"
-            );
+            cy.request({
+                url: `${config.serviceEndpoints.Encounter}swagger/v1/swagger.json`,
+                timeout: defaultTimeout,
+            }).should((response) => {
+                expect(response.status).to.eq(200);
+                expect(response.body.info.title).to.eq(
+                    "Health Gateway Encounter Services documentation"
+                );
+            });
         });
     });
 
     it("Verify Encounter Unauthorized", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
             );
             cy.request({
                 url: `${config.serviceEndpoints.Encounter}Encounter/P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A`,
+                timeout: defaultTimeout,
                 followRedirect: false,
                 failOnStatusCode: false,
             }).should((response) => {
@@ -35,14 +40,14 @@ describe("Encounter Service", () => {
 
     it("Verify Encounter Forbidden", () => {
         const HDID = "BOGUSHDID";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
                 );
                 cy.request({
                     url: `${config.serviceEndpoints.Encounter}Encounter/${HDID}`,
+                    timeout: defaultTimeout,
                     followRedirect: false,
                     failOnStatusCode: false,
                     auth: {
@@ -60,14 +65,14 @@ describe("Encounter Service", () => {
 
     it("Verify Distinct Encounters", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
                 );
                 cy.request({
                     url: `${config.serviceEndpoints.Encounter}Encounter/${HDID}`,
+                    timeout: defaultTimeout,
                     followRedirect: false,
                     auth: {
                         bearer: tokens.access_token,
@@ -95,12 +100,13 @@ describe("Encounter Service", () => {
     });
 
     it("Verify Hospital Visit Unauthorized", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
             );
             cy.request({
                 url: `${config.serviceEndpoints.Encounter}Encounter/HospitalVisit/P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A`,
+                timeout: defaultTimeout,
                 followRedirect: false,
                 failOnStatusCode: false,
             }).should((response) => {
@@ -111,14 +117,14 @@ describe("Encounter Service", () => {
 
     it("Verify Hospital Visit Forbidden", () => {
         const HDID = "BOGUSHDID";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
                 );
                 cy.request({
                     url: `${config.serviceEndpoints.Encounter}Encounter/HospitalVisit/${HDID}`,
+                    timeout: defaultTimeout,
                     followRedirect: false,
                     failOnStatusCode: false,
                     auth: {
@@ -136,14 +142,14 @@ describe("Encounter Service", () => {
 
     it("Verify Hospital Visits Delegate Authorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Encounter Service Endpoint: ${config.serviceEndpoints.Encounter}`
                 );
                 cy.request({
                     url: `${config.serviceEndpoints.Encounter}Encounter/HospitalVisit/${HDID}`,
+                    timeout: defaultTimeout,
                     followRedirect: false,
                     auth: {
                         bearer: tokens.access_token,
@@ -162,15 +168,15 @@ describe("Encounter Service", () => {
     it("Verify Hospital Visits V2 Authorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
 
-        cy.get("@tokens").then((tokens) => {
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 const encounterEndpoint = config.serviceEndpoints.Encounter;
 
                 cy.request({
                     method: "GET",
                     url: `${encounterEndpoint}Encounter/HospitalVisit/${HDID}?api-version=2`,
                     followRedirect: false,
-                    timeout: 120000,
+                    timeout: defaultTimeout,
                     auth: {
                         bearer: tokens.access_token,
                     },

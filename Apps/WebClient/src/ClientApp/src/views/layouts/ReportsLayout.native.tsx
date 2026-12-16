@@ -1,0 +1,12 @@
+import { Stack } from "expo-router";
+
+import { useNativeStackOptions } from "@/components/site/useNativeStackOptions";
+import { PageTitles } from "@/constants/pageTitles";
+
+const titles = { index: PageTitles.Download };
+
+/** Renders the Download tab as a one-page stack, so it gets the navigation bar every tab has. */
+export default function ReportsStackLayout() {
+    const screenOptions = useNativeStackOptions({ roots: ["index"], titles });
+    return <Stack screenOptions={screenOptions} />;
+}

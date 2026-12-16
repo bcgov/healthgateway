@@ -19,11 +19,17 @@ describe("dependents - profile", () => {
                 timelineEnabled: true,
             },
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/dependents",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
     });
 
@@ -45,17 +51,14 @@ describe("dependents - profile", () => {
                 cy.get(tabSelector).within(() => {
                     cy.get(`[data-testid=dependent-phn]`)
                         .should("be.visible")
-                        .find("input")
                         .should("have.value", existingDependent.phn);
 
                     cy.get(`[data-testid=dependent-date-of-birth]`)
                         .should("be.visible")
-                        .find("input")
                         .should("have.value", existingDependent.dateOfBirth);
 
                     cy.get(`[data-testid=dependent-other-delegate-count]`)
                         .should("be.visible")
-                        .find("input")
                         .should(
                             "have.value",
                             existingDependent.otherDelegateCount

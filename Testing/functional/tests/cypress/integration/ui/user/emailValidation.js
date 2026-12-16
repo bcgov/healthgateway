@@ -1,6 +1,15 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+// The route is /ValidateEmail, the spelling the verification email sends. These tests visit /validateEmail on purpose:
+// the wrong case checks that routes match in any letter case. The app redirects to /ValidateEmail.
 describe("User Email Verification", () => {
     beforeEach(() => {
         const baseUrl =
@@ -22,17 +31,14 @@ describe("User Email Verification", () => {
                 body: false,
             }
         );
-        cy.configureSettings({});
+        configureFakeSettings({});
     });
 
     it("Check verified email invite", () => {
         setupStandardFixtures();
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/validateEmail/valid"
-        );
+        fakeLogin("/validateEmail/valid", {
+            expectedPath: "/ValidateEmail/valid",
+        });
 
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=verifiedInvite]")
@@ -54,27 +60,24 @@ describe("User Email Verification", () => {
     it("Check already verified email invite", () => {
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/validateEmail/invalid"
-        );
+        fakeLogin("/validateEmail/invalid", {
+            expectedPath: "/ValidateEmail/invalid",
+        });
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=alreadyVerifiedInvite]").should("be.visible");
-        cy.get("[data-testid=continueButton]").click();
-        cy.url().should("include", "/home");
+        cy.get("[data-testid=continueButton]")
+            .should("be.visible")
+            .and("not.be.disabled")
+            .click();
+        cy.location("pathname").should("eq", "/home");
     });
 
     it("Check expired email invite", () => {
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/validateEmail/expired"
-        );
+        fakeLogin("/validateEmail/expired", {
+            expectedPath: "/ValidateEmail/expired",
+        });
         cy.get("[data-testid=verifyingInvite]").should("not.exist");
         cy.get("[data-testid=expiredInvite]").should("be.visible");
         cy.get("[data-testid=continueButton]").click();

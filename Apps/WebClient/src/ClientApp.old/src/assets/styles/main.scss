@@ -1,0 +1,9 @@
+@use "_fonts";
+@use "_spacing";
+@use "_typography";
+@use "_visibility";
+
+* {
+    hyphens: none;
+    -webkit-hyphens: none;
+}

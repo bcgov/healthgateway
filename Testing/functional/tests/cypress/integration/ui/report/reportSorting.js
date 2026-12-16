@@ -1,11 +1,23 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+// These fixture-backed specs own dataset-specific report presentation and
+// sorting coverage. E2E report specs intentionally retain only representative
+// user and dependent download flows.
 
 const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
 
 describe("Reports - Medication", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -20,18 +32,14 @@ describe("Reports - Medication", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
-    });
-
-    it("Validate Medication Statement Report with Unsorted Data", () => {
         cy.intercept("GET", `**/MedicationStatement/${HDID}`, {
             fixture: "Report/medicationStatementUnSorted.json",
         });
+
+        fakeLogin("/reports");
+    });
+
+    it("Validate Medication Statement Report with Unsorted Data", () => {
         cy.vSelect("[data-testid=report-type]", "Medications");
         cy.get("[data-testid=report-sample]").should("be.visible");
 
@@ -64,7 +72,7 @@ describe("Reports - Medication", () => {
 
 describe("Reports - Covid19", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "covid19TestResult",
@@ -75,12 +83,7 @@ describe("Reports - Covid19", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
+        fakeLogin("/reports");
     });
 
     // AB#16941 - Skip test as Covid19 removed from report list.
@@ -121,7 +124,7 @@ describe("Reports - Covid19", () => {
 
 describe("Reports - Immunization", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -132,18 +135,12 @@ describe("Reports - Immunization", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
+        stubImmunizations("Report/immunizationUnSorted.json", { hdid: HDID });
+
+        fakeLogin("/reports");
     });
 
     it("Validate Immunization Report with Unsorted Data", () => {
-        cy.intercept("GET", `**/Immunization?hdid=${HDID}`, {
-            fixture: "Report/immunizationUnSorted.json",
-        });
         cy.vSelect("[data-testid=report-type]", "Immunizations");
 
         cy.get("[data-testid=report-sample]").should("be.visible");
@@ -208,7 +205,7 @@ describe("Reports - Immunization", () => {
 
 describe("Reports - MSP Visit", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "healthVisit",
@@ -219,18 +216,14 @@ describe("Reports - MSP Visit", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
-    });
-
-    it("Validate MSP Visit Report with Unsorted Data", () => {
         cy.intercept("GET", `**/Encounter/${HDID}`, {
             fixture: "Report/mspVisitUnSorted.json",
         });
+
+        fakeLogin("/reports");
+    });
+
+    it("Validate MSP Visit Report with Unsorted Data", () => {
         cy.vSelect("[data-testid=report-type]", "Health Visits");
 
         cy.get("[data-testid=report-sample]").should("be.visible");
@@ -264,7 +257,7 @@ describe("Reports - MSP Visit", () => {
 
 describe("Reports - Hospital Visits", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "hospitalVisit",
@@ -275,15 +268,6 @@ describe("Reports - Hospital Visits", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
-    });
-
-    it("Validate Hospital Visit Report with Unsorted Data", () => {
         cy.intercept(
             "GET",
             `**/Encounter/HospitalVisit/${HDID}?api-version=2.0`,
@@ -291,6 +275,11 @@ describe("Reports - Hospital Visits", () => {
                 fixture: "Report/hospitalVisitUnSorted.json",
             }
         );
+
+        fakeLogin("/reports");
+    });
+
+    it("Validate Hospital Visit Report with Unsorted Data", () => {
         cy.vSelect("[data-testid=report-type]", "Hospital Visits");
 
         cy.get("[data-testid=report-sample]").should("be.visible");
@@ -324,7 +313,7 @@ describe("Reports - Hospital Visits", () => {
 
 describe("Reports - Notes (User-Entered)", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "note",
@@ -335,18 +324,14 @@ describe("Reports - Notes (User-Entered)", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
-    });
-
-    it("Validate Note (User-Entered) Report with Unsorted Data", () => {
         cy.intercept("GET", `**/Note/${HDID}`, {
             fixture: "Report/noteUnSorted.json",
         });
+
+        fakeLogin("/reports");
+    });
+
+    it("Validate Note (User-Entered) Report with Unsorted Data", () => {
         cy.vSelect("[data-testid=report-type]", "My Notes");
 
         cy.get("[data-testid=report-sample]").should("be.visible");
@@ -380,7 +365,7 @@ describe("Reports - Notes (User-Entered)", () => {
 
 describe("Reports - Laboratory Tests", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "labResult",
@@ -391,18 +376,14 @@ describe("Reports - Laboratory Tests", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
-    });
-
-    it("Validate Laboratory Report with Unsorted Data", () => {
         cy.intercept("GET", `**/Laboratory/LaboratoryOrders?hdid=${HDID}`, {
             fixture: "Report/laboratoryUnSorted.json",
         });
+
+        fakeLogin("/reports");
+    });
+
+    it("Validate Laboratory Report with Unsorted Data", () => {
         cy.vSelect("[data-testid=report-type]", "Lab Results");
 
         cy.get("[data-testid=report-sample]").should("be.visible");

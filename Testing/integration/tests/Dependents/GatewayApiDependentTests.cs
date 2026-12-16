@@ -23,13 +23,11 @@ using HealthGateway.Common.Models.Events;
 using HealthGateway.Database.Models;
 using HealthGateway.GatewayApi.Models;
 using Microsoft.EntityFrameworkCore;
-using Xunit.Abstractions;
-using Xunit.Categories;
 
 [IntegrationTest]
 public class GatewayApiDependentTests : ScenarioContextBase<GatewayApi.Program>
 {
-    private readonly DateOnly dependentDob = DateOnly.Parse("2014-Mar-15", CultureInfo.InstalledUICulture);
+    private readonly DateOnly dependentDob = DateOnly.Parse("2025-Mar-15", CultureInfo.InstalledUICulture);
     private readonly string dependentPhn = "9874307168";
     private readonly string dependentFirstName = "Sam";
     private readonly string dependentLastName = "Testfive";

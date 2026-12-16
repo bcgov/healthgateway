@@ -1,0 +1,143 @@
+  # The mobile app calls these before anyone signs in, so none has a JWT plugin. Names carry the environment because one
+  # gateway namespace holds dev, test and prod.
+  - name: $ENVIRONMENT-mobileenvironment-svc-$KONG_NAMESPACE
+    url: http://$ENVIRONMENT-mobileenvironment-svc.$LICENCE_PLATE-$ENVIRONMENT.svc:8080
+    tags:
+      - OAS3_import
+      - ns.$KONG_NAMESPACE.$ENVIRONMENT
+    plugins:
+      - name: post-function
+        tags: [ ns.$KONG_NAMESPACE.$ENVIRONMENT ]
+        config:
+          rewrite:
+          - "--"
+      # override existing post-function_200 plugin that rewrites HTTP error responses
+      - name: post-function_200
+        tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+        enabled: true
+        config:
+          access: [ return ]
+    routes:
+      - name: $ENVIRONMENT-mobileenvironment-svc-$KONG_NAMESPACE-get
+        methods:
+          - GET
+        hosts:
+          - $SUBDOMAIN.api.gov.bc.ca
+        paths:
+          - /api/mobileservice/environment
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: ip
+              minute: $IP_RATE_LIMIT
+            protocols:
+              - http
+              - https
+          - name: rate-limiting_902
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: service
+              minute: $GLOBAL_RATE_LIMIT
+            protocols:
+              - http
+              - https
+        tags:
+          - OAS3_import
+          - ns.$KONG_NAMESPACE.$ENVIRONMENT
+
+  # mobile routes only; Kong reaches the pods through the Helm chart's <release>-aps-webclient-netpol
+  - name: $ENVIRONMENT-mobilewebclient-svc-$KONG_NAMESPACE
+    url: http://$HELM_APP_NAME-webclient-svc.$LICENCE_PLATE-$ENVIRONMENT.svc:8080
+    tags:
+      - OAS3_import
+      - ns.$KONG_NAMESPACE.$ENVIRONMENT
+    plugins:
+      - name: post-function
+        tags: [ ns.$KONG_NAMESPACE.$ENVIRONMENT ]
+        config:
+          rewrite:
+          - "--"
+      # override existing post-function_200 plugin that rewrites HTTP error responses
+      - name: post-function_200
+        tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+        enabled: true
+        config:
+          access: [ return ]
+    routes:
+      - name: $ENVIRONMENT-mobilewebclient-svc-$KONG_NAMESPACE-configuration
+        methods:
+          - GET
+        hosts:
+          - $SUBDOMAIN.api.gov.bc.ca
+        paths:
+          - /api/mobileservice/configuration
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: ip
+              minute: $IP_RATE_LIMIT
+            protocols:
+              - http
+              - https
+          - name: rate-limiting_902
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: service
+              minute: $GLOBAL_RATE_LIMIT
+            protocols:
+              - http
+              - https
+        tags:
+          - OAS3_import
+          - ns.$KONG_NAMESPACE.$ENVIRONMENT
+      # its own route so its rate limits can be set apart from the configuration's
+      - name: $ENVIRONMENT-mobilewebclient-svc-$KONG_NAMESPACE-ota
+        methods:
+          - GET
+        hosts:
+          - $SUBDOMAIN.api.gov.bc.ca
+        paths:
+          - /api/mobileservice/ota
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: ip
+              minute: $IP_RATE_LIMIT
+            protocols:
+              - http
+              - https
+          - name: rate-limiting_902
+            tags: [ns.$KONG_NAMESPACE.$ENVIRONMENT]
+            enabled: true
+            config:
+              fault_tolerant: true
+              hide_client_headers: false
+              limit_by: service
+              minute: $GLOBAL_RATE_LIMIT
+            protocols:
+              - http
+              - https
+        tags:
+          - OAS3_import
+          - ns.$KONG_NAMESPACE.$ENVIRONMENT

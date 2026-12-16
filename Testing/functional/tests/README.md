@@ -2,7 +2,7 @@
 
 Implements functional tests for Health Gateway using Cypress.io tooling.
 
-## Prequisites
+## Prerequisites
 
 A Developer should have gone through the Health Gateway installation and configuration.
 
@@ -23,7 +23,7 @@ Create a cypress.env.json and update with passwords or any other environment var
 
 ```bash
 {
-    "baseUrl": "https://dev-classic.healthgateway.gov.bc.ca",
+    "baseUrl": "https://dev.healthgateway.gov.bc.ca",
     "bcsc.password": "THE PASSWORD",
     "keycloak.password": "THE PASSWORD",
     "idir.password": "THE PASSWORD",
@@ -31,6 +31,15 @@ Create a cypress.env.json and update with passwords or any other environment var
     "phoneNumber": "<VALID PHONE NUMBER>"
 }
 ```
+
+#### Cypress 16 environment values
+
+Keep passwords, client secrets, and other sensitive values in the ignored
+`cypress.env.json` file or provide them through the CI `--env` option. Retrieve
+sensitive values in tests with `cy.env()`; do not use `Cypress.env()`.
+
+Use `Cypress.expose()` only for public values that browser-side test code must
+read. Do not expose passwords, secrets, access tokens, or client credentials.
 
 ### Running Interactively
 
@@ -60,9 +69,9 @@ npx cypress open --e2e --browser chrome
 
 Tip: If you encounter crashes or sluggish performance with npx cypress open, use CYPRESS_numTestsKeptInMemory=1 to reduce memory usage.
 
-Note: This flag is only applicable for local testing (e.g., http://localhost:5002). It should not be used against deployed environments like https://dev-classic.healthgateway.gov.bc.ca.
+Note: This flag is only applicable for local testing (e.g., http://localhost:5002). It should not be used against deployed environments like https://dev.healthgateway.gov.bc.ca.
 
-If you want to verify the tests against <https://dev-classic.healthgateway.gov.bc.ca> then do not set the CYPRESS_BASE_URL environment variable.
+If you want to verify the tests against <https://dev.healthgateway.gov.bc.ca> then do not set the CYPRESS_BASE_URL environment variable.
 
 e2e: contains tests that will be run in the dev environment only.
 ui: contains tests that are either stubbed or cosmetic only and can be run in any environment

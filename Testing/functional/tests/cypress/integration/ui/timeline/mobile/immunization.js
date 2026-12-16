@@ -1,12 +1,18 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("Immunization", () => {
     beforeEach(() => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunization.json",
-        });
-        cy.configureSettings({
+        stubImmunizations("ImmunizationService/immunization.json");
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -18,11 +24,7 @@ describe("Immunization", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
         cy.checkTimelineHasLoaded();
     });
 
@@ -34,6 +36,7 @@ describe("Immunization", () => {
         cy.get("[data-testid=entryCardDetailsTitle]").should("be.visible");
         cy.get("[data-testid=entryCardDate]").should("be.visible");
         cy.get("[data-testid=immunizationProductTitle]").should("be.visible");
+        cy.get("[data-testid=immunizationAgentNameTitle]").should("be.visible");
         cy.get("[data-testid=immunizationProviderTitle]").should("be.visible");
         cy.get("[data-testid=immunizationLotTitle]").should("be.visible");
     });

@@ -28,7 +28,7 @@ describe("Patient details as admin", () => {
             {
                 fixture: "SupportService/users.json",
             }
-        );
+        ).as("getUsers");
 
         // PHN deceased
         cy.intercept(
@@ -37,7 +37,7 @@ describe("Patient details as admin", () => {
             {
                 fixture: "SupportService/users-patient-deceased.json",
             }
-        );
+        ).as("getUsers");
 
         // PHN not a user
         cy.intercept(
@@ -46,34 +46,43 @@ describe("Patient details as admin", () => {
             {
                 fixture: "SupportService/users-patient-not-user.json",
             }
-        );
+        ).as("getUsers");
 
         // Patient Details
         cy.intercept(
-            "GET",
-            `**/PatientSupportDetails?queryType=Phn&queryString=${phn}&includeApiRegistration=True&includeImagingRefresh=True&includeLabsRefresh=True`,
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phn },
+            },
             {
                 fixture: "SupportService/patient-details.json",
             }
-        );
+        ).as("getPatientSupportDetails");
 
         // Patient Details with deceased PHN
         cy.intercept(
-            "GET",
-            `**/PatientSupportDetails?queryType=Phn&queryString=${phnPatientDeceased}&includeApiRegistration=True&includeImagingRefresh=True&includeLabsRefresh=True`,
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phnPatientDeceased },
+            },
             {
                 fixture: "SupportService/patient-details.json",
             }
-        );
+        ).as("getPatientSupportDetails");
 
         // Patient Details with not a user PHN
         cy.intercept(
-            "GET",
-            `**/PatientSupportDetails?queryType=Phn&queryString=${phnPatientNotUser}&includeApiRegistration=True&includeImagingRefresh=True&includeLabsRefresh=True`,
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phnPatientNotUser },
+            },
             {
                 fixture: "SupportService/patient-details.json",
             }
-        );
+        ).as("getPatientSupportDetails");
 
         // Block Access
         cy.intercept(
@@ -84,11 +93,13 @@ describe("Patient details as admin", () => {
             }
         );
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/support"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/support"
+            );
+        });
     });
 
     it("Verify patient details", () => {
@@ -204,7 +215,7 @@ describe("Patient details as admin", () => {
             .should("exist", "be.visible")
             .click();
 
-        cy.get("[data-testid=audit-reason-input")
+        cy.get("[data-testid=audit-reason-input]")
             .should("be.visible")
             .type(auditReasonInput);
 
@@ -232,7 +243,7 @@ describe("Patient details as support", () => {
             {
                 fixture: "SupportService/users-patient-deceased.json",
             }
-        );
+        ).as("getUsers");
 
         // PHN not a user
         cy.intercept(
@@ -241,31 +252,39 @@ describe("Patient details as support", () => {
             {
                 fixture: "SupportService/users-patient-not-user.json",
             }
-        );
+        ).as("getUsers");
 
         // Patient Details with deceased PHN
         cy.intercept(
-            "GET",
-            `**/PatientSupportDetails?queryType=Phn&queryString=${phnPatientDeceased}&includeApiRegistration=True&includeImagingRefresh=True&includeLabsRefresh=True`,
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phnPatientDeceased },
+            },
             {
                 fixture: "SupportService/patient-details.json",
             }
-        );
+        ).as("getPatientSupportDetails");
 
         // Patient Details with not a user PHN
         cy.intercept(
-            "GET",
-            `**/PatientSupportDetails?queryType=Phn&queryString=${phnPatientNotUser}&includeApiRegistration=True&includeImagingRefresh=True&includeLabsRefresh=True`,
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phnPatientNotUser },
+            },
             {
                 fixture: "SupportService/patient-details.json",
             }
-        );
+        ).as("getPatientSupportDetails");
 
-        cy.login(
-            Cypress.env("keycloak_support_username"),
-            Cypress.env("keycloak_password"),
-            "/support"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_support_username"),
+                keycloak_password,
+                "/support"
+            );
+        });
     });
 
     it("Verify patient deceased", () => {

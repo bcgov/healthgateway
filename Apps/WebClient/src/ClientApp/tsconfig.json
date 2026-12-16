@@ -1,22 +1,29 @@
+// Solution file: the editor, ESLint and `tsc -b` check each file in the platform projects below, as that platform's
+// bundle resolves it. Metro and Jest read `paths` from here, so the aliases stay in this file.
 {
+    "extends": "expo/tsconfig.base",
     "compilerOptions": {
+        "strict": true,
+        // TypeScript 6 no longer includes every @types package by default; fs/path in tests need node.
         "types": ["node"],
-        "target": "ESNext",
-        "useDefineForClassFields": true,
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "jsx": "preserve",
-        "resolveJsonModule": true,
-        "isolatedModules": true,
-        "esModuleInterop": true,
-        "lib": ["ESNext", "DOM"],
-        "skipLibCheck": true,
-        "noEmit": true,
         "paths": {
-            "@/*": ["./src/*"]
+            "@/*": ["./src/*"],
+            "@/test/*": ["./tests/unit/support/*"],
+            "@/assets/*": ["./assets/*"]
         }
     },
-    "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
-    "references": [{ "path": "./tsconfig.node.json" }],
-    "exclude": ["node_modules"]
+    // Expo's typed routes and NativeWind's Metro plugin rewrite this file unless `include` lists their files
+    "include": [".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"],
+    // The editor opens a file in the first project that includes it, so web comes first.
+    "references": [
+        {
+            "path": "./tsconfig.web.json"
+        },
+        {
+            "path": "./tsconfig.ios.json"
+        },
+        {
+            "path": "./tsconfig.android.json"
+        }
+    ]
 }

@@ -24,6 +24,7 @@ namespace HealthGateway.GatewayApiTests.Controllers.Test
     using HealthGateway.GatewayApi.Controllers;
     using HealthGateway.GatewayApi.Models;
     using HealthGateway.GatewayApi.Services;
+    using Microsoft.AspNetCore.Mvc;
     using Moq;
     using Xunit;
 
@@ -35,85 +36,136 @@ namespace HealthGateway.GatewayApiTests.Controllers.Test
         private const string Hdid = "mockedHdId";
 
         /// <summary>
-        /// CreateNote - Happy path scenario.
+        /// Creates a note only when its HDID matches the route HDID.
         /// </summary>
+        /// <param name="noteHdid">The HDID in the request body.</param>
+        /// <param name="isAuthorized">Whether the service should be called.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Fact]
-        public async Task ShouldCreateNote()
+        [Theory]
+        [InlineData(Hdid, true)]
+        [InlineData("anotherHdId", false)]
+        [InlineData("MOCKEDHDID", false)]
+        [InlineData("", false)]
+        public async Task ShouldCreateNote(string noteHdid, bool isAuthorized)
         {
+            UserNote note = new()
+            {
+                HdId = noteHdid,
+                CreatedBy = "originalCreatedBy",
+                UpdatedBy = "originalUpdatedBy",
+            };
             RequestResult<UserNote> expectedResult = new()
             {
-                ResourcePayload = new UserNote
-                {
-                    HdId = Hdid,
-                    CreatedBy = Hdid,
-                    UpdatedBy = Hdid,
-                },
+                ResourcePayload = note,
                 ResultStatus = ResultType.Success,
             };
-
             Mock<INoteService> noteServiceMock = new();
-            noteServiceMock.Setup(s => s.CreateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>())).ReturnsAsync(expectedResult);
+            noteServiceMock.Setup(s => s.CreateNoteAsync(note, CancellationToken.None)).ReturnsAsync(expectedResult);
 
             NoteController controller = new(noteServiceMock.Object);
 
-            RequestResult<UserNote> actualResult = await controller.CreateNote(Hdid, expectedResult.ResourcePayload, It.IsAny<CancellationToken>());
+            ActionResult<RequestResult<UserNote>> actualResult = await controller.CreateNote(Hdid, note, CancellationToken.None);
 
-            actualResult.ShouldDeepEqual(expectedResult);
+            if (isAuthorized)
+            {
+                actualResult.Value.ShouldDeepEqual(expectedResult);
+                Assert.Equal(Hdid, note.CreatedBy);
+                Assert.Equal(Hdid, note.UpdatedBy);
+                noteServiceMock.Verify(s => s.CreateNoteAsync(note, CancellationToken.None), Times.Once);
+            }
+            else
+            {
+                Assert.IsType<ForbidResult>(actualResult.Result);
+                Assert.Equal("originalCreatedBy", note.CreatedBy);
+                Assert.Equal("originalUpdatedBy", note.UpdatedBy);
+                noteServiceMock.Verify(s => s.CreateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>()), Times.Never);
+            }
         }
 
         /// <summary>
-        /// UpdateNote - Happy path scenario.
+        /// Updates a note only when its HDID matches the route HDID.
         /// </summary>
+        /// <param name="noteHdid">The HDID in the request body.</param>
+        /// <param name="isAuthorized">Whether the service should be called.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Fact]
-        public async Task ShouldUpdateNote()
+        [Theory]
+        [InlineData(Hdid, true)]
+        [InlineData("anotherHdId", false)]
+        [InlineData("MOCKEDHDID", false)]
+        [InlineData("", false)]
+        public async Task ShouldUpdateNote(string noteHdid, bool isAuthorized)
         {
+            UserNote note = new()
+            {
+                HdId = noteHdid,
+                UpdatedBy = "originalUpdatedBy",
+            };
             RequestResult<UserNote> expectedResult = new()
             {
-                ResourcePayload = new UserNote
-                {
-                    HdId = Hdid,
-                    UpdatedBy = Hdid,
-                },
+                ResourcePayload = note,
                 ResultStatus = ResultType.Success,
             };
-
             Mock<INoteService> noteServiceMock = new();
-            noteServiceMock.Setup(s => s.UpdateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>())).ReturnsAsync(expectedResult);
+            noteServiceMock.Setup(s => s.UpdateNoteAsync(note, CancellationToken.None)).ReturnsAsync(expectedResult);
 
             NoteController controller = new(noteServiceMock.Object);
 
-            RequestResult<UserNote> actualResult = await controller.UpdateNote(Hdid, expectedResult.ResourcePayload, It.IsAny<CancellationToken>());
+            ActionResult<RequestResult<UserNote>> actualResult = await controller.UpdateNote(Hdid, note, CancellationToken.None);
 
-            actualResult.ShouldDeepEqual(expectedResult);
+            if (isAuthorized)
+            {
+                actualResult.Value.ShouldDeepEqual(expectedResult);
+                Assert.Equal(Hdid, note.UpdatedBy);
+                noteServiceMock.Verify(s => s.UpdateNoteAsync(note, CancellationToken.None), Times.Once);
+            }
+            else
+            {
+                Assert.IsType<ForbidResult>(actualResult.Result);
+                Assert.Equal("originalUpdatedBy", note.UpdatedBy);
+                noteServiceMock.Verify(s => s.UpdateNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>()), Times.Never);
+            }
         }
 
         /// <summary>
-        /// DeleteNote - Happy path scenario.
+        /// Deletes a note only when its HDID matches the route HDID.
         /// </summary>
+        /// <param name="noteHdid">The HDID in the request body.</param>
+        /// <param name="isAuthorized">Whether the service should be called.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Fact]
-        public async Task ShouldDeleteNote()
+        [Theory]
+        [InlineData(Hdid, true)]
+        [InlineData("anotherHdId", false)]
+        [InlineData("MOCKEDHDID", false)]
+        [InlineData("", false)]
+        public async Task ShouldDeleteNote(string noteHdid, bool isAuthorized)
         {
+            UserNote note = new()
+            {
+                HdId = noteHdid,
+                UpdatedBy = Hdid,
+            };
             RequestResult<UserNote> expectedResult = new()
             {
-                ResourcePayload = new UserNote
-                {
-                    HdId = Hdid,
-                    UpdatedBy = Hdid,
-                },
+                ResourcePayload = note,
                 ResultStatus = ResultType.Success,
             };
-
             Mock<INoteService> noteServiceMock = new();
-            noteServiceMock.Setup(s => s.DeleteNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>())).ReturnsAsync(expectedResult);
+            noteServiceMock.Setup(s => s.DeleteNoteAsync(note, CancellationToken.None)).ReturnsAsync(expectedResult);
 
             NoteController controller = new(noteServiceMock.Object);
 
-            RequestResult<UserNote> actualResult = await controller.DeleteNote(expectedResult.ResourcePayload, It.IsAny<CancellationToken>());
+            ActionResult<RequestResult<UserNote>> actualResult = await controller.DeleteNote(Hdid, note, CancellationToken.None);
 
-            actualResult.ShouldDeepEqual(expectedResult);
+            if (isAuthorized)
+            {
+                actualResult.Value.ShouldDeepEqual(expectedResult);
+                noteServiceMock.Verify(s => s.DeleteNoteAsync(note, CancellationToken.None), Times.Once);
+            }
+            else
+            {
+                Assert.IsType<ForbidResult>(actualResult.Result);
+                noteServiceMock.Verify(s => s.DeleteNoteAsync(It.IsAny<UserNote>(), It.IsAny<CancellationToken>()), Times.Never);
+            }
         }
 
         /// <summary>

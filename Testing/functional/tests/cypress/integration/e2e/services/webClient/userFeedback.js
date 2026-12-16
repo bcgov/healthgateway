@@ -1,11 +1,23 @@
 describe("GatewayApi UserFeedback Service", () => {
     const BASEURL = "UserFeedback/";
     const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
+    let tokens;
+
+    before(() => {
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.getTokens(
+                    Cypress.expose("keycloak.username"),
+                    password
+                ).then((result) => {
+                    tokens = result;
+                });
+            }
+        );
+    });
+
     beforeEach(() => {
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
+        cy.wrap(tokens).as("tokens");
     });
 
     it("Verify Post UserFeedback Unauthorized", () => {
@@ -25,7 +37,6 @@ describe("GatewayApi UserFeedback Service", () => {
         cy.readConfig().then((config) => {
             const BOGUSHDID = "BOGUSHDID";
             cy.get("@tokens").then((tokens) => {
-                cy.log("Tokens", tokens);
                 cy.request({
                     method: "POST",
                     url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${BOGUSHDID}`,

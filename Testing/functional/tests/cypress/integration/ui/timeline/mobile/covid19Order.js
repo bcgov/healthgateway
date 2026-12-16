@@ -1,12 +1,19 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("COVID-19 Orders", () => {
     beforeEach(() => {
         cy.intercept("GET", "**/Laboratory/Covid19Orders*", {
             fixture: "LaboratoryService/covid19Orders.json",
         });
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "covid19TestResult",
@@ -18,11 +25,7 @@ describe("COVID-19 Orders", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
         cy.checkTimelineHasLoaded();
     });
 
@@ -61,7 +64,7 @@ describe("COVID-19 Orders", () => {
                 });
             });
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -101,7 +104,7 @@ describe("COVID-19 Orders", () => {
                 });
             });
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryResultDescription-0]")
@@ -138,7 +141,7 @@ describe("COVID-19 Orders", () => {
             });
 
         const correctedStatus = "Test Status: Corrected";
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -180,7 +183,7 @@ describe("COVID-19 Orders", () => {
             });
 
         const amendedStatus = "Test Status: Amended";
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=laboratoryTestStatus-0]").should(
@@ -221,7 +224,7 @@ describe("COVID-19 Orders", () => {
             .parents("[data-testid=timelineCard]")
             .click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=covid-result-download-btn]")
@@ -236,5 +239,49 @@ describe("COVID-19 Orders", () => {
         cy.verifyDownload("COVID_Result_2020_12_03-02_00.pdf");
 
         cy.get("[data-testid=backBtn]").click({ force: true });
+    });
+});
+
+describe("COVID-19 Orders Refresh", () => {
+    beforeEach(() => {
+        let requestCount = 0;
+
+        cy.intercept("GET", "**/Laboratory/Covid19Orders*", (request) => {
+            requestCount += 1;
+            request.reply({
+                fixture:
+                    requestCount === 1
+                        ? "LaboratoryService/covid19OrdersRefresh.json"
+                        : "LaboratoryService/covid19Orders.json",
+            });
+        }).as("getCovid19Orders");
+        configureFakeSettings({
+            datasets: [
+                {
+                    name: "covid19TestResult",
+                    enabled: true,
+                },
+            ],
+        });
+
+        setupStandardFixtures();
+
+        cy.viewport("iphone-6");
+        fakeLogin("/timeline");
+    });
+
+    it("retries COVID-19 results when the initial response requests a refresh", () => {
+        cy.wait("@getCovid19Orders")
+            .its("response.body.resourcePayload")
+            .should((payload) => {
+                expect(payload.loaded).to.be.false;
+                expect(payload.retryin).to.be.greaterThan(0);
+            });
+
+        cy.wait("@getCovid19Orders")
+            .its("response.body.resourcePayload.loaded")
+            .should("be.true");
+
+        cy.checkTimelineHasLoaded();
     });
 });

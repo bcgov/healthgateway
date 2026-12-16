@@ -1,26 +1,27 @@
+import { createServiceTestContext } from "../../../support/functions/serviceTestContext";
+
 describe("Medication Service", () => {
-    beforeEach(() => {
-        cy.readConfig().as("config");
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
-    });
+    const service = createServiceTestContext();
 
     it("Verify Swagger", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Verifying Swagger exists for Medication at Endpoint: ${config.serviceEndpoints.Medication}swagger`
             );
-            cy.visit(`${config.serviceEndpoints.Medication}swagger`).contains(
-                "Health Gateway Medication Services documentation"
-            );
+            cy.request(
+                `${config.serviceEndpoints.Medication}swagger/v1/swagger.json`
+            ).should((response) => {
+                expect(response.status).to.eq(200);
+                expect(response.body.info.title).to.eq(
+                    "Health Gateway Medication Services documentation"
+                );
+            });
         });
     });
 
     it("Verify MedicationStatement Unauthorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
             );
@@ -36,9 +37,8 @@ describe("Medication Service", () => {
 
     it("Verify MedicationStatement Forbidden", () => {
         const HDID = "BOGUSHDID";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
                 );
@@ -61,9 +61,8 @@ describe("Medication Service", () => {
 
     it("Verify MedicationStatement Authorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
                 );
@@ -93,7 +92,7 @@ describe("Medication Service", () => {
 
     it("Verify MedicationRequest Unauthorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
             );
@@ -109,9 +108,8 @@ describe("Medication Service", () => {
 
     it("Verify MedicationRequest Forbidden", () => {
         const HDID = "BOGUSHDID";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
                 );
@@ -134,9 +132,8 @@ describe("Medication Service", () => {
 
     it("Verify MedicationRequest Authorized", () => {
         const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Medication Service Endpoint: ${config.serviceEndpoints.Medication}`
                 );

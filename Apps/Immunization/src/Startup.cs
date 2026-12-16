@@ -19,14 +19,17 @@ namespace HealthGateway.Immunization
     using HealthGateway.AccountDataAccess;
     using HealthGateway.Common.AccessManagement.Authentication;
     using HealthGateway.Common.AspNetConfiguration;
+    using HealthGateway.Common.AspNetConfiguration.Modules;
     using HealthGateway.Common.Models.PHSA;
     using HealthGateway.Immunization.Api;
     using HealthGateway.Immunization.Delegates;
     using HealthGateway.Immunization.Services;
+    using HealthGateway.PatientDataAccess;
     using Microsoft.AspNetCore.Builder;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Extensions.Logging;
     using Refit;
 
     /// <summary>
@@ -69,11 +72,10 @@ namespace HealthGateway.Immunization
             // Add Services
             services.AddTransient<IImmunizationMappingService, ImmunizationMappingService>();
             services.AddTransient<IImmunizationService, ImmunizationService>();
-            services.AddTransient<IVaccineStatusService, VaccineStatusService>();
+            services.AddTransient<IImmunizationServiceV2, ImmunizationServiceV2>();
 
             // Add delegates
             services.AddTransient<IImmunizationDelegate, RestImmunizationDelegate>();
-            services.AddTransient<IVaccineStatusDelegate, RestVaccineStatusDelegate>();
             services.AddTransient<IAuthenticationDelegate, AuthenticationDelegate>();
 
             // Add API Clients
@@ -81,14 +83,18 @@ namespace HealthGateway.Immunization
             this.startupConfig.Configuration.Bind(PhsaConfig.ConfigurationSectionKey, phsaConfig);
             services.AddRefitClient<IImmunizationApi>()
                 .ConfigureHttpClient(c => c.BaseAddress = phsaConfig.BaseUrl);
-            services.AddRefitClient<IImmunizationPublicApi>()
-                .ConfigureHttpClient(c => c.BaseAddress = phsaConfig.BaseUrl);
 
             PhsaConfigV2 phsaConfigV2 = new();
             this.startupConfig.Configuration.Bind(PhsaConfigV2.ConfigurationSectionKey, phsaConfigV2);
 
+            ILogger logger = this.startupConfig.Logger;
+            PatientIdentifier.ConfigurePatientIdentifierAccess(services, logger, this.startupConfig.Configuration);
+
             // Access patient repository
             services.AddPatientRepositoryConfiguration(new AccountDataAccessConfiguration(phsaConfigV2.BaseUrl));
+
+            // Access patient data repository (V2)
+            services.AddPatientDataAccess(new PatientDataAccessConfiguration(phsaConfigV2.BaseUrl));
 
             services.AddAutoMapper(typeof(Startup));
         }

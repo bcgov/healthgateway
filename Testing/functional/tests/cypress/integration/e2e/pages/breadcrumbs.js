@@ -3,19 +3,12 @@ import { AuthMethod } from "../../../support/constants";
 const defaultTimeout = 60000;
 
 function testPageBreadcrumb(url, dataTestId) {
-    cy.intercept("GET", "**/AuthenticatedVaccineStatus?hdid=*").as(
-        "getVaccinationStatus"
-    );
     cy.intercept("GET", "**/UserProfile/*/Dependent*").as("getDependent");
     cy.intercept("GET", "**/UserProfile/termsofservice*").as(
         "getTermsOfService"
     );
 
     cy.visit(url);
-
-    if (url === "/covid19") {
-        cy.wait("@getVaccinationStatus", { timeout: defaultTimeout });
-    }
 
     if (url === "/dependents") {
         cy.wait("@getDependent", { timeout: defaultTimeout });
@@ -26,10 +19,12 @@ function testPageBreadcrumb(url, dataTestId) {
     }
 
     cy.get("[data-testid=breadcrumbs]").should("be.visible");
-    cy.get(`[data-testid='${dataTestId}'].v-breadcrumbs-item--active`).should(
+    cy.get(`[data-testid='${dataTestId}'][aria-current=page]`).should(
         "be.visible"
     );
-    cy.get("[data-testid=breadcrumb-home]").should("be.visible").click();
+    cy.get("[data-testid=breadcrumb-home]")
+        .should("be.visible")
+        .click({ waitForAnimations: false });
     cy.url().should("include", "/home");
 }
 
@@ -40,16 +35,21 @@ describe("Breadcrumbs", () => {
                 enabled: true,
             },
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/timeline",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
     });
     it("Breadcrumbs present on timeline", () =>
         testPageBreadcrumb("/timeline", "breadcrumb-timeline"));
-    it("Breadcrumbs present on covid19", () =>
-        testPageBreadcrumb("/covid19", "breadcrumb-covid-19"));
     it("Breadcrumbs present on dependents", () =>
         testPageBreadcrumb("/dependents", "breadcrumb-dependents"));
     it("Breadcrumbs present on download", () =>

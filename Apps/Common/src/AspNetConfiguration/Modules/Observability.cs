@@ -47,6 +47,7 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
     /// Methods to configure observability dependencies and settings.
     /// </summary>
     [ExcludeFromCodeCoverage]
+    [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Central observability wiring necessarily touches many types")]
     public static class Observability
     {
         /// <summary>
@@ -80,21 +81,20 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
         /// <returns>The app builder.</returns>
         public static IApplicationBuilder UseDefaultHttpRequestLogging(this IApplicationBuilder app, string[]? excludePaths = null)
         {
-            app.UseSerilogRequestLogging(
-                opts =>
-                {
-                    opts.IncludeQueryInRequestPath = true;
+            app.UseSerilogRequestLogging(opts =>
+            {
+                opts.IncludeQueryInRequestPath = true;
 
-                    // ReSharper disable once RedundantDelegateCreation
-                    opts.GetLevel = new Func<HttpContext, double, Exception?, LogEventLevel>((httpCtx, _, exception) => ExcludePaths(httpCtx, exception, excludePaths ?? []));
-                    opts.EnrichDiagnosticContext = (diagCtx, httpCtx) =>
-                    {
-                        diagCtx.Set("Host", httpCtx.Request.Host.Value);
-                        diagCtx.Set("ContentLength", httpCtx.Response.ContentLength?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
-                        diagCtx.Set("Protocol", httpCtx.Request.Protocol);
-                        diagCtx.Set("Scheme", httpCtx.Request.Scheme);
-                    };
-                });
+                // ReSharper disable once RedundantDelegateCreation
+                opts.GetLevel = new Func<HttpContext, double, Exception?, LogEventLevel>((httpCtx, _, exception) => ExcludePaths(httpCtx, exception, excludePaths ?? []));
+                opts.EnrichDiagnosticContext = (diagCtx, httpCtx) =>
+                {
+                    diagCtx.Set("Host", httpCtx.Request.Host.Value);
+                    diagCtx.Set("ContentLength", httpCtx.Response.ContentLength?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
+                    diagCtx.Set("Protocol", httpCtx.Request.Protocol);
+                    diagCtx.Set("Scheme", httpCtx.Request.Scheme);
+                };
+            });
 
             return app;
         }
@@ -119,78 +119,94 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
             }
 
             services.AddOpenTelemetry()
-                .WithTracing(
-                    builder =>
+                .WithTracing(builder =>
+                {
+                    builder.SetSampler(new AlwaysOnSampler());
+
+                    // When a host such as the Aspire AppHost injects OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES,
+                    // the SDK's environment detectors must supply the service identity so telemetry is attributed
+                    // to that host's resource; overriding it here splits each service into two dashboard entries.
+                    if (!OtelServiceNameEnvironmentExists())
                     {
-                        builder
-                            .SetSampler(new AlwaysOnSampler())
-                            .ConfigureResource(resourceBuilder => resourceBuilder.AddService(otlpConfig.ServiceName, serviceVersion: otlpConfig.ServiceVersion))
-                            .AddHttpClientInstrumentation()
-                            .AddAspNetCoreInstrumentation(
-                                options =>
-                                {
-                                    // ReSharper disable once RedundantLambdaParameterType
-                                    options.Filter = (HttpContext httpContext) => !Array.Exists(
-                                        otlpConfig.IgnorePathPrefixes,
-                                        s => httpContext.Request.Path.ToString().StartsWith(s, StringComparison.OrdinalIgnoreCase));
-                                })
-                            .AddRedisInstrumentation()
-                            .AddEntityFrameworkCoreInstrumentation()
-                            .AddNpgsql();
+                        builder.ConfigureResource(resourceBuilder => resourceBuilder.AddService(otlpConfig.ServiceName, serviceVersion: otlpConfig.ServiceVersion));
+                    }
 
-                        foreach (string source in otlpConfig.Sources)
+                    builder
+                        .AddHttpClientInstrumentation()
+                        .AddAspNetCoreInstrumentation(options =>
                         {
-                            builder.AddSource(source);
-                        }
+                            // ReSharper disable once RedundantLambdaParameterType
+                            options.Filter = (HttpContext httpContext) => !Array.Exists(
+                                otlpConfig.IgnorePathPrefixes,
+                                s => httpContext.Request.Path.ToString().StartsWith(s, StringComparison.OrdinalIgnoreCase));
+                        })
+                        .AddRedisInstrumentation()
+                        .AddEntityFrameworkCoreInstrumentation()
+                        .AddNpgsql();
 
-                        if (otlpConfig.TraceConsoleExporterEnabled)
-                        {
-                            builder.AddConsoleExporter();
-                        }
-
-                        if (!string.IsNullOrEmpty(otlpConfig.AzureConnectionString))
-                        {
-                            builder.AddAzureMonitorTraceExporter(options => options.ConnectionString = otlpConfig.AzureConnectionString);
-                        }
-
-                        if (otlpConfig.Endpoint != null)
-                        {
-                            builder.AddOtlpExporter(
-                                config =>
-                                {
-                                    config.Protocol = otlpConfig.ExportProtocol;
-                                    config.Endpoint = otlpConfig.Endpoint;
-                                });
-                        }
-                    })
-                .WithMetrics(
-                    builder =>
+                    foreach (string source in otlpConfig.Sources)
                     {
-                        builder
-                            .AddHttpClientInstrumentation()
-                            .AddAspNetCoreInstrumentation()
-                            .AddRuntimeInstrumentation();
+                        builder.AddSource(source);
+                    }
 
-                        if (otlpConfig.MetricsConsoleExporterEnabled)
-                        {
-                            builder.AddConsoleExporter();
-                        }
+                    if (otlpConfig.TraceConsoleExporterEnabled)
+                    {
+                        builder.AddConsoleExporter();
+                    }
 
-                        if (!string.IsNullOrEmpty(otlpConfig.AzureConnectionString))
-                        {
-                            builder.AddAzureMonitorMetricExporter(options => options.ConnectionString = otlpConfig.AzureConnectionString);
-                        }
+                    if (!string.IsNullOrEmpty(otlpConfig.AzureConnectionString))
+                    {
+                        builder.AddAzureMonitorTraceExporter(options => options.ConnectionString = otlpConfig.AzureConnectionString);
+                    }
 
-                        if (otlpConfig.Endpoint != null)
+                    if (otlpConfig.Endpoint != null)
+                    {
+                        builder.AddOtlpExporter(config =>
                         {
-                            builder.AddOtlpExporter(
-                                config =>
-                                {
-                                    config.Protocol = otlpConfig.ExportProtocol;
-                                    config.Endpoint = otlpConfig.Endpoint;
-                                });
-                        }
-                    })
+                            config.Protocol = otlpConfig.ExportProtocol;
+                            config.Endpoint = otlpConfig.Endpoint;
+                        });
+                    }
+                    else if (OtlpEnvironmentEndpointExists())
+                    {
+                        builder.AddOtlpExporter();
+                    }
+                })
+                .WithMetrics(builder =>
+                {
+                    if (!OtelServiceNameEnvironmentExists())
+                    {
+                        builder.ConfigureResource(resourceBuilder => resourceBuilder.AddService(otlpConfig.ServiceName, serviceVersion: otlpConfig.ServiceVersion));
+                    }
+
+                    builder
+                        .AddHttpClientInstrumentation()
+                        .AddAspNetCoreInstrumentation()
+                        .AddRuntimeInstrumentation();
+
+                    if (otlpConfig.MetricsConsoleExporterEnabled)
+                    {
+                        builder.AddConsoleExporter();
+                    }
+
+                    if (!string.IsNullOrEmpty(otlpConfig.AzureConnectionString))
+                    {
+                        builder.AddAzureMonitorMetricExporter(options => options.ConnectionString = otlpConfig.AzureConnectionString);
+                    }
+
+                    if (otlpConfig.Endpoint != null)
+                    {
+                        builder.AddOtlpExporter(config =>
+                        {
+                            config.Protocol = otlpConfig.ExportProtocol;
+                            config.Endpoint = otlpConfig.Endpoint;
+                        });
+                    }
+                    else if (OtlpEnvironmentEndpointExists())
+                    {
+                        builder.AddOtlpExporter();
+                    }
+                })
                 ;
 
             services.AddSingleton(TracerProvider.Default.GetTracer(otlpConfig.ServiceName));
@@ -210,18 +226,29 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
 
             if (openTelemetryConfig.Enabled)
             {
-                app.Use(
-                    async (context, next) =>
-                    {
-                        string subject = GetRequestHdid(context);
-                        EnrichActivityWithBaggage("Subject", subject, Activity.Current);
+                app.Use(async (context, next) =>
+                {
+                    string subject = GetRequestHdid(context);
+                    EnrichActivityWithBaggage("Subject", subject, Activity.Current);
 
-                        string user = context.User.Identity?.Name ?? string.Empty;
-                        EnrichActivityWithBaggage("User", user, Activity.Current);
+                    string user = context.User.Identity?.Name ?? string.Empty;
+                    EnrichActivityWithBaggage("User", user, Activity.Current);
 
-                        await next();
-                    });
+                    await next();
+                });
             }
+        }
+
+        private static bool OtelServiceNameEnvironmentExists()
+        {
+            return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME"));
+        }
+
+        private static bool OtlpEnvironmentEndpointExists()
+        {
+            // Standard OTLP variable injected by hosts such as the Aspire AppHost; the parameterless
+            // exporter reads the OTEL_EXPORTER_OTLP_* variables (endpoint, protocol, headers) itself.
+            return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT"));
         }
 
         private static string GetRequestHdid(HttpContext context)
@@ -262,6 +289,14 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
                 .Enrich.WithClientIp()
                 .Enrich.WithSpan(new SpanOptions { IncludeBaggage = true, IncludeTags = true, IncludeOperationName = true, IncludeTraceFlags = true })
                 .ReadFrom.Configuration(configuration);
+
+            // Exports structured logs alongside traces and metrics when a host such as the Aspire AppHost
+            // injects the OTLP endpoint; the sink reads the OTEL_EXPORTER_OTLP_* and OTEL_RESOURCE_ATTRIBUTES
+            // variables itself, attributing entries to the same resource as the other signals.
+            if (OtlpEnvironmentEndpointExists())
+            {
+                loggerConfiguration.WriteTo.OpenTelemetry();
+            }
         }
 
         private static LogEventLevel ExcludePaths(HttpContext ctx, Exception? ex, string[] excludedPaths)
@@ -282,14 +317,14 @@ namespace HealthGateway.Common.AspNetConfiguration.Modules
                 return false;
             }
 
-            string requestPathValue = requestPath.Value!;
+            string requestPathValue = requestPath.Value;
 
             return path switch
             {
-                _ when path.EndsWith('*') => requestPathValue.StartsWith(
+                _ when path.EndsWith('*', StringComparison.Ordinal) => requestPathValue.StartsWith(
                     path.TrimEnd('*'),
                     StringComparison.InvariantCultureIgnoreCase),
-                _ when path.StartsWith('*') => requestPathValue.EndsWith(
+                _ when path.StartsWith('*', StringComparison.Ordinal) => requestPathValue.EndsWith(
                     path.TrimStart('*'),
                     StringComparison.InvariantCultureIgnoreCase),
                 _ => requestPath.Equals(path, StringComparison.InvariantCultureIgnoreCase),

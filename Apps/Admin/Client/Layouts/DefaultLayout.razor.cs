@@ -15,11 +15,13 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Layouts
 {
-    using Blazored.LocalStorage;
+    using System.Threading.Tasks;
     using Fluxor;
     using HealthGateway.Admin.Client.Store.Configuration;
     using HealthGateway.Admin.Client.Theme;
+    using HealthGateway.Admin.Client.Utils;
     using Microsoft.AspNetCore.Components;
+    using Microsoft.JSInterop;
     using MudBlazor;
 
     /// <summary>
@@ -27,27 +29,25 @@ namespace HealthGateway.Admin.Client.Layouts
     /// </summary>
     public partial class DefaultLayout
     {
-        private const string DarkThemeKey = "DarkMode";
-
         [Inject]
         private IDispatcher Dispatcher { get; set; } = default!;
 
         [Inject]
-        private ILocalStorageService LocalStorage { get; set; } = default!;
+        private IJSRuntime JsRuntime { get; set; } = default!;
 
         private bool DarkMode { get; set; } = true;
 
         private MudTheme CurrentTheme { get; } = new HgTheme();
 
         /// <inheritdoc/>
-        protected override async void OnInitialized()
+        protected override async Task OnInitializedAsync()
         {
             this.Dispatcher.Dispatch(new ConfigurationActions.LoadAction());
 
-            if (await this.LocalStorage.ContainKeyAsync(DarkThemeKey))
+            bool? darkMode = await LocalStorageUtility.GetDarkModeAsync(this.JsRuntime);
+            if (darkMode != null)
             {
-                this.DarkMode = await this.LocalStorage.GetItemAsync<bool>(DarkThemeKey);
-                this.StateHasChanged();
+                this.DarkMode = darkMode.Value;
             }
         }
     }

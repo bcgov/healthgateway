@@ -17,17 +17,28 @@ steps:
     condition: eq(variables['EnableAzure'], True)
     inputs:
       packageType: sdk
-      version: 10.x
+      version: 11.x
       installationPath: $(Agent.ToolsDirectory)/dotnet
 
+  # Expo 58 / React Native 0.88 need Node ^22.13 or ^24.3; don't rely on the agent image's default Node.
+  - task: UseNode@1
+    displayName: "Use Node.js 24.x"
+    condition: and(eq(variables['EnableAzure'], True), eq(variables['NPMInstall'], true))
+    inputs:
+      version: 24.x
+
+  # The Node major is part of the key so a node_modules cached under another Node version is never restored as a hit.
+  # So are the patch-package patches (postinstall), in the restore prefix too: a node_modules restored with other
+  # patches already applied fails patch-package (half applied, it can neither apply nor reverse), and an exact hit skips
+  # the install, which would keep the old patches.
   - task: Cache@2
     displayName: "Fetch NPM Cache"
     condition: eq(variables['NPMInstall'], true)
     inputs:
-      key: 'npm | "$(Agent.OS)" | $(App.Home)/src/ClientApp/package-lock.json'
+      key: 'npm | "$(Agent.OS)" | node24 | $(App.Home)/src/ClientApp/patches/*.patch | $(App.Home)/src/ClientApp/package-lock.json'
       path: "$(App.Home)/src/ClientApp/node_modules"
       cacheHitVar: "CACHE_RESTORED"
-      restoreKeys: 'npm | "$(Agent.OS)"'
+      restoreKeys: 'npm | "$(Agent.OS)" | node24 | $(App.Home)/src/ClientApp/patches/*.patch'
 
   - task: Npm@1
     displayName: "Installing NPM Packages"
@@ -36,11 +47,56 @@ steps:
       command: "install"
       workingDir: "$(App.Home)/src/ClientApp"
 
+  # The client's Jest tests (web, ios and android projects), before anything builds it. --ci: never writes new snapshots.
+  - script: |
+      npm test -- --ci
+    displayName: "Running client unit tests"
+    condition: and(succeeded(), eq(variables['NPMInstall'], true))
+    workingDirectory: "$(App.Home)/src/ClientApp"
+
+  # Before anything builds the client (the "Build client" step, or dotnet publish's PublishRunWebpack target), so the
+  # bundle carries the version. Major, Minor and Fix come from the BuildVersion variable group. The run is named
+  # major.minor.fix.build with the build zero-padded to 4 digits (2.0.1.0057), plus -custom when not built from dev.
+  # version.json holds major, minor, fix and the build as a plain number: the stores take major.minor.fix as the version
+  # and the build number separately, and the app shows the run's name, "v2.0.1.0057 - Custom". The run name is also the
+  # image tag, which the release scripts (Tools/Pipelines/scripts/azp_importImages.sh, azp_tagImages.sh) read as
+  # RELEASE_ARTIFACTS_<artifact>_BUILDNUMBER, so it must stay tag-safe: no spaces or brackets. Downstream pipelines
+  # (iOS, Android) read the version from resources.pipeline.<alias>.runName.
+  - bash: |
+      set -euo pipefail
+      for pair in Major:MAJOR Minor:MINOR Fix:FIX; do
+        var="${pair#*:}"
+        value="${!var}"
+        if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+          echo "##vso[task.logissue type=error]BuildVersion variable group: ${pair%%:*} must be a whole number of 0 or more, not '$value'."
+          exit 1
+        fi
+      done
+      label=""
+      if [ "$(Build.SourceBranch)" != "refs/heads/dev" ]; then label="Custom"; fi
+      node scripts/bump-version.js set "$MAJOR" "$MINOR" "$FIX" "$BUILD" "$label"
+      name="$MAJOR.$MINOR.$FIX.$(printf '%04d' "$((10#$BUILD))")"
+      if [ -n "$label" ]; then name="$name-custom"; fi
+      echo "Version $name"
+      echo "##vso[build.updatebuildnumber]$name"
+      echo "##vso[task.setvariable variable=AppVersionFix]$FIX"
+    displayName: "Set app version"
+    condition: and(succeeded(), eq(variables['SetAppVersion'], true))
+    workingDirectory: "$(App.Home)/src/ClientApp"
+    env:
+      MAJOR: $(Major)
+      MINOR: $(Minor)
+      FIX: $(Fix)
+      BUILD: $(AppVersionBuild)
+
   - script: |
       npm run build
     displayName: "Build client"
     condition: and(succeeded(), eq(variables['NPMInstall'], true), eq(variables['WebBuild'], true))
     workingDirectory: "$(App.Home)/src/ClientApp"
+    # The client's type-aware lint needs more than Node's default heap on a 7 GB agent (about 1.75 GB).
+    env:
+      NODE_OPTIONS: --max-old-space-size=3072
 
   - task: CopyFiles@2
     displayName: "Copy client build output to artifact staging directory"
@@ -154,6 +210,10 @@ steps:
       projects: "$(App.Home)/src"
       arguments: "-o $(Build.BinariesDirectory)"
       zipAfterPublish: false
+    # WebClient's publish runs the client's `npm run build` (PublishRunWebpack), whose type-aware lint needs more than
+    # Node's default heap on a 7 GB agent (about 1.75 GB).
+    env:
+      NODE_OPTIONS: --max-old-space-size=3072
 
   - task: DotNetCoreCLI@2
     displayName: "Publishing code for Blazor Solution $(App.Name)"

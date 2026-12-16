@@ -1,12 +1,22 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+// Nothing is sent anywhere real, so a fixed address replaces the environment's.
+const emailAddress = "fakeemail@healthgateway.gov.bc.ca";
 
 const fakeSMSNumber = "2506714848";
 const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
 
 describe("User Profile", () => {
     beforeEach(() => {
-        cy.configureSettings({});
+        configureFakeSettings({});
 
         setupStandardFixtures();
 
@@ -14,12 +24,7 @@ describe("User Profile", () => {
             body: true,
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
     });
 
     // AB#16941 - Hide login history as that was not in Sales Force implementation
@@ -49,46 +54,60 @@ describe("User Profile", () => {
             });
     });
 
-    it("Email address", () => {
+    it("shows the loading indicator while saving an email address", () => {
         cy.intercept("PUT", `**/UserProfile/${HDID}/email?api-version=2.0`, {
             statusCode: 200,
             body: true,
+            delay: 500,
         });
 
         cy.log("Edit email address");
         cy.get("[data-testid=editEmailBtn]").click();
-        cy.get("[data-testid=email-input] input")
-            .clear()
-            .type(Cypress.env("emailAddress"));
+        cy.get("[data-testid=email-input]").clear().type(emailAddress);
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
-            data.email = Cypress.env("emailAddress");
+            data.email = emailAddress;
             cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
         });
 
         cy.get("[data-testid=editEmailSaveBtn]").click();
+        cy.get("[data-testid=loadingSpinner]").should("be.visible");
+        cy.get("[data-testid=loadingSpinner]").should("not.exist");
         cy.get("[data-testid=emailStatusNotVerified]").should("be.visible");
         cy.get("[data-testid=resendEmailBtn]").should("be.visible");
+    });
 
-        cy.log("Invalid email address");
+    it("prevents saving an unchanged email address", () => {
+        cy.fixture("UserProfileService/userProfile.json").then((data) => {
+            data.email = emailAddress;
+            cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
+        });
+        cy.reload();
         cy.get("[data-testid=editEmailBtn]").click();
         cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
-        cy.get("[data-testid=email-input]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=email-input-error]").should("not.exist");
+        cy.get("[data-testid=email-input]").clear().type(emailAddress);
+        cy.get("[data-testid=editEmailSaveBtn]").should("be.disabled");
+        cy.get("[data-testid=email-input-error]")
             .contains("New email must be different from the previous one")
             .should("be.visible");
         cy.get("[data-testid=editEmailCancelBtn]").click();
-        cy.get("[data-testid=email-input] input").should(
-            "have.attr",
-            "readonly"
-        );
-        cy.get("[data-testid=email-input] input").should(
-            "have.value",
-            Cypress.env("emailAddress")
-        );
+        cy.get("[data-testid=email-input]").should("have.attr", "readonly");
+        cy.get("[data-testid=email-input]").should("have.value", emailAddress);
+    });
 
-        cy.log("Clear/OptOut email address");
+    it("allows opting out of email notifications", () => {
+        cy.intercept("PUT", `**/UserProfile/${HDID}/email?api-version=2.0`, {
+            statusCode: 200,
+            body: true,
+        });
+        cy.fixture("UserProfileService/userProfile.json").then((data) => {
+            data.email = "existing@example.com";
+            cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
+        });
+        cy.reload();
+
         cy.get("[data-testid=editEmailBtn]").click();
-        cy.get("[data-testid=email-input] input").clear();
+        cy.get("[data-testid=email-input]").clear();
         cy.get("[data-testid=emailOptOutMessage]").should("be.visible");
         cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, {
             fixture: "UserProfileService/userProfile.json",
@@ -122,7 +141,6 @@ describe("User Profile", () => {
 
         cy.get("[data-testid=verifySMSModalCodeInput]")
             .should("be.visible")
-            .find("input")
             .should("have.focus")
             .type("123456");
 
@@ -142,13 +160,10 @@ describe("User Profile", () => {
             cy.intercept("GET", `**/UserProfile/${HDID}?api-version=2.0`, data);
         });
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput]")
-            .find(".v-messages__message")
+        cy.get("[data-testid=smsNumberInput-error]")
             .contains("New SMS number must be different from the previous one")
             .should("be.visible");
-        cy.get("[data-testid=smsNumberInput] input")
-            .clear()
-            .type(fakeSMSNumber);
+        cy.get("[data-testid=smsNumberInput]").clear().type(fakeSMSNumber);
 
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
             data.smsNumber = fakeSMSNumber;
@@ -165,7 +180,7 @@ describe("User Profile", () => {
 
         cy.log("Clear/OptOut SMS number");
         cy.get("[data-testid=editSMSBtn]").click();
-        cy.get("[data-testid=smsNumberInput] input").clear();
+        cy.get("[data-testid=smsNumberInput]").clear();
         cy.get("[data-testid=smsOptOutMessage]").should("be.visible");
         cy.fixture("UserProfileService/userProfile.json").then((data) => {
             data.smsNumber = undefined;
@@ -180,7 +195,7 @@ describe("User Profile", () => {
 
 describe("User Profile - Validate Address", () => {
     beforeEach(() => {
-        cy.configureSettings({});
+        configureFakeSettings({});
 
         cy.intercept("GET", "**/UserProfile/IsValidPhoneNumber/*", {
             body: true,
@@ -189,12 +204,7 @@ describe("User Profile - Validate Address", () => {
 
     it("Verify user has combined address", () => {
         setupStandardFixtures();
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
 
         cy.get("[data-testid=postal-address-label]")
             .should("be.visible")
@@ -206,19 +216,14 @@ describe("User Profile - Validate Address", () => {
             .should("be.visible")
             .contains("CHATHAM, BC, V0G8B8");
 
-        cy.get("[data-testid=physical-address-section").should("not.exist");
+        cy.get("[data-testid=physical-address-section]").should("not.exist");
     });
 
     it("Verify user has different addresses", () => {
         setupStandardFixtures({
             patientFixture: "PatientService/patientDifferentAddress.json",
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
 
         // Postal Address
         cy.get("[data-testid=postal-address-label]")
@@ -245,12 +250,7 @@ describe("User Profile - Validate Address", () => {
         setupStandardFixtures({
             patientFixture: "PatientService/patientNoAddress.json",
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
 
         // Postal Address
         cy.get("[data-testid=postal-address-label]")
@@ -259,19 +259,14 @@ describe("User Profile - Validate Address", () => {
         cy.get("[data-testid=no-postal-address-text]").should("be.visible");
 
         // Physical Address
-        cy.get("[data-testid=physical-address-section").should("not.exist");
+        cy.get("[data-testid=physical-address-section]").should("not.exist");
     });
 
     it("Verify user has only physical address", () => {
         setupStandardFixtures({
             patientFixture: "PatientService/patientOnlyPhysicalAddress.json",
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
 
         // Postal Address
         cy.get("[data-testid=postal-address-label]")
@@ -293,12 +288,7 @@ describe("User Profile - Validate Address", () => {
         setupStandardFixtures({
             patientFixture: "PatientService/patientOnlyPostalAddress.json",
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/profile"
-        );
+        fakeLogin("/profile");
 
         // Postal Address
         cy.get("[data-testid=postal-address-label]")

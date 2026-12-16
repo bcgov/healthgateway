@@ -30,11 +30,13 @@ namespace HealthGateway.Admin.Server.Services
     /// <param name="configuration">The configuration to use.</param>
     /// <param name="dependentDelegate">The dependent delegate to interact with the DB.</param>
     /// <param name="userProfileDelegate">The user profile delegate to interact with the DB.</param>
+    /// <param name="userProfileNotificationSettingsDelegate">The user profile notification settings delegate to interact with the DB.</param>
     /// <param name="ratingDelegate">The rating delegate.</param>
     public class DashboardService(
         IConfiguration configuration,
         IResourceDelegateDelegate dependentDelegate,
         IUserProfileDelegate userProfileDelegate,
+        IUserProfileNotificationSettingDelegate userProfileNotificationSettingsDelegate,
         IRatingDelegate ratingDelegate) : IDashboardService
     {
         /// <inheritdoc/>
@@ -44,11 +46,17 @@ namespace HealthGateway.Admin.Server.Services
             int dependentCount = await dependentDelegate.GetDependentCountAsync(ct);
             int closedUserProfileCount = await userProfileDelegate.GetClosedUserProfileCountAsync(ct);
 
+            NotificationChannelCounts bccsNotificationChannelCounts
+                = await userProfileNotificationSettingsDelegate.GetChannelCountsAsync(ProfileNotificationType.BcCancerScreening, ct);
+
             return new()
             {
                 RegisteredUsers = userProfileCount,
                 Dependents = dependentCount,
                 ClosedAccounts = closedUserProfileCount,
+                BcCancerScreeningEmailOnly = bccsNotificationChannelCounts.EmailOnly,
+                BcCancerScreeningSmsOnly = bccsNotificationChannelCounts.SmsOnly,
+                BcCancerScreeningEmailAndSms = bccsNotificationChannelCounts.EmailAndSms,
             };
         }
 

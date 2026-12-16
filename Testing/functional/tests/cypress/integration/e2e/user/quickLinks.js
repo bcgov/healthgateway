@@ -1,4 +1,5 @@
 import { AuthMethod } from "../../../support/constants";
+import { waitForCovid19Orders } from "../../../support/functions/timeline";
 
 const homePath = "/home";
 
@@ -12,7 +13,7 @@ const laboratoryTitle = "COVID‑19 Tests";
 
 const addQuickLinkButtonSelector = "[data-testid=add-quick-link-button]";
 const addQuickLinkChipSelector =
-    "[data-testid=quick-link-modal-text] span.v-chip";
+    "[data-testid=quick-link-modal-text] [role=checkbox]";
 const addQuickLinkCancelButtonSelector =
     "[data-testid=cancel-add-quick-link-btn]";
 const addQuickLinkSubmitButtonSelector = "[data-testid=add-quick-link-btn]";
@@ -25,7 +26,9 @@ const quickLinkRemoveButtonSelector = "[data-testid=remove-quick-link-button]";
 const defaultTimeout = 60000;
 
 function getQuickLinkChip(module) {
-    return cy.get(`${addQuickLinkChipSelector}[name=${module}-filter]`);
+    return cy.get(
+        `${addQuickLinkModalTextSelector} [data-testid=${module}-filter]`
+    );
 }
 
 function getQuickLinkCard(title) {
@@ -34,28 +37,55 @@ function getQuickLinkCard(title) {
         .parents(quickLinkCardSelector);
 }
 
-function clickRemoveQuickLinkSelector(isPost = false) {
-    if (isPost) {
-        cy.intercept("POST", "**/UserProfile/*/preference*").as(
-            "postUserProfilePreference"
-        );
-    } else {
-        cy.intercept("PUT", "**/UserProfile/*/preference*").as(
-            "putUserProfilePreference"
-        );
-    }
+function clickRemoveQuickLinkSelector(method = "PUT") {
+    cy.intercept(method, "**/UserProfile/*/preference*").as(
+        "setUserProfilePreference"
+    );
 
     cy.get(quickLinkRemoveButtonSelector).should("be.visible").click();
+    cy.wait("@setUserProfilePreference", { timeout: defaultTimeout })
+        .its("response.statusCode")
+        .should("eq", 200);
+}
 
-    if (isPost) {
-        cy.wait("@postUserProfilePreference", { timeout: defaultTimeout });
-    } else {
-        cy.wait("@putUserProfilePreference", { timeout: defaultTimeout });
-    }
+function removeQuickLinksIfPresent(titles) {
+    titles.forEach((title) => {
+        cy.get("body").then(($body) => {
+            const matchingTitles = $body
+                .find(cardButtonTitleSelector)
+                .filter((_, element) => element.textContent.trim() === title);
+
+            if (matchingTitles.length === 0) {
+                return;
+            }
+
+            getQuickLinkCard(title).within(() => {
+                cy.get(quickLinkMenuButtonSelector)
+                    .should("be.visible")
+                    .should("be.enabled")
+                    .click();
+            });
+            clickRemoveQuickLinkSelector();
+            cy.contains(cardButtonTitleSelector, title).should("not.exist");
+        });
+    });
 }
 
 describe("Quick Links", () => {
+    let quickLinkTitlesUnderTest = [];
+
+    afterEach(() => {
+        if (quickLinkTitlesUnderTest.length === 0) {
+            return;
+        }
+
+        cy.visit(homePath);
+        cy.get("[data-testid=health-records-card]").should("be.visible");
+        removeQuickLinksIfPresent(quickLinkTitlesUnderTest);
+    });
+
     it("Add, Verify Timeline Link and Remove Quick Link", () => {
+        quickLinkTitlesUnderTest = [laboratoryTitle];
         cy.configureSettings({
             datasets: [
                 {
@@ -64,15 +94,22 @@ describe("Quick Links", () => {
                 },
             ],
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         // Validate home page has displayed before clicking on quick link.
         cy.get("[data-testid=health-records-card]").should("be.visible");
+        removeQuickLinksIfPresent(quickLinkTitlesUnderTest);
 
         cy.log("Adding a quick link");
         cy.get(addQuickLinkButtonSelector)
@@ -93,7 +130,6 @@ describe("Quick Links", () => {
             .should("not.be.enabled");
 
         cy.log("Verifying quick link card is present and links to timeline");
-        cy.intercept("GET", `**/Communication/*`).as("getCommunication");
         cy.intercept("GET", "**/Laboratory/Covid19Orders*").as(
             "getCovid19Orders"
         );
@@ -102,8 +138,7 @@ describe("Quick Links", () => {
             .should("be.visible", "be.enabled")
             .click();
 
-        cy.wait("@getCommunication", { timeout: defaultTimeout });
-        cy.wait("@getCovid19Orders", { timeout: defaultTimeout });
+        waitForCovid19Orders("@getCovid19Orders");
         cy.checkTimelineHasLoaded();
 
         cy.log("Verifying filter is active");
@@ -113,7 +148,7 @@ describe("Quick Links", () => {
         cy.get("[data-testid=filterContainer]").should("be.visible");
         cy.get("[data-testid=Covid19TestResult-filter]")
             .should("exist")
-            .should("have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "true");
         cy.get("[data-testid=btnFilterCancel]").click();
         cy.get("[data-testid=covid19testresultTitle]").should("be.visible");
 
@@ -141,6 +176,11 @@ describe("Quick Links", () => {
     });
 
     it("Add, Cancel, Add and Remove Multiple Quick Links", () => {
+        quickLinkTitlesUnderTest = [
+            encounterTitle,
+            immunizationTitle,
+            laboratoryTitle,
+        ];
         cy.configureSettings({
             datasets: [
                 {
@@ -157,15 +197,22 @@ describe("Quick Links", () => {
                 },
             ],
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         // Validate home page has displayed before clicking on quick link.
         cy.get("[data-testid=health-records-card]").should("be.visible");
+        removeQuickLinksIfPresent(quickLinkTitlesUnderTest);
 
         cy.log("Opening add quick link modal");
         cy.get(addQuickLinkButtonSelector)
@@ -186,7 +233,7 @@ describe("Quick Links", () => {
         getQuickLinkChip(immunizationModule).should("exist").click();
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         // Cancel
         cy.get(addQuickLinkCancelButtonSelector).click();
@@ -215,13 +262,13 @@ describe("Quick Links", () => {
         // Verify quick links are back in modal
         getQuickLinkChip(encounterModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
         getQuickLinkChip(immunizationModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         // Select quick links again to add
         cy.log("Select quick links again to add");
@@ -229,7 +276,7 @@ describe("Quick Links", () => {
         getQuickLinkChip(immunizationModule).should("exist").click();
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         cy.log("Adding quick links");
         cy.get(addQuickLinkSubmitButtonSelector).click();
@@ -257,7 +304,7 @@ describe("Quick Links", () => {
         cy.get(addQuickLinkChipSelector).should("have.length", 1);
         getQuickLinkChip(laboratoryModule)
             .should("exist")
-            .should("not.have.class", "v-chip--selected");
+            .should("have.attr", "aria-checked", "false");
 
         cy.log("Cancelling add quick link modal");
         cy.get(addQuickLinkCancelButtonSelector)
@@ -319,11 +366,17 @@ describe("Organ Donor Quick Link", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.log("Verifying organ donor quick link card is present");
@@ -338,7 +391,7 @@ describe("Organ Donor Quick Link", () => {
                 .should("be.visible", "be.enabled")
                 .click();
         });
-        clickRemoveQuickLinkSelector(true);
+        clickRemoveQuickLinkSelector("POST");
 
         cy.log("Verifying organ donor quick link no longer exists");
         cy.get(organDonorQuickLinkCardSelector).should("not.exist");
@@ -368,11 +421,17 @@ describe("Organ Donor Quick Link", () => {
 
 describe("Disabling organ donor services", () => {
     const testOrganDonorNotPresent = (cy) => {
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
         cy.log("Verifying organ donor quicklink not present");
         cy.get(organDonorQuickLinkCardSelector).should("not.exist");
@@ -441,11 +500,17 @@ describe("Health Connect Registry Card", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.log("Verifying health connect quick link card is present");
@@ -460,7 +525,7 @@ describe("Health Connect Registry Card", () => {
                 .should("be.visible", "be.enabled")
                 .click();
         });
-        clickRemoveQuickLinkSelector(true);
+        clickRemoveQuickLinkSelector("POST");
 
         cy.log("Verifying health connect quick link no longer exists");
         cy.get(healthConnectQuickLinkCardSelector).should("not.exist");
@@ -491,11 +556,17 @@ describe("Health Connect Registry Card", () => {
 
 describe("Disabling health connect services", () => {
     const testQuickLinkNotPresent = (cy) => {
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    homePath,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
         cy.log("Verifying health connect quicklink not present");
         cy.get(healthConnectQuickLinkCardSelector).should("not.exist");

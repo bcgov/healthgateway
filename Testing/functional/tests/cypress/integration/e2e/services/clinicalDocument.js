@@ -1,29 +1,28 @@
+import { createServiceTestContext } from "../../../support/functions/serviceTestContext";
+
 describe("Clinical Documents Service", () => {
     const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
 
-    beforeEach(() => {
-        cy.readConfig().as("config");
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
-    });
+    const service = createServiceTestContext();
 
     it("Verify Swagger", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Verifying Swagger exists for Clinical Documents at Endpoint: ${config.serviceEndpoints.ClinicalDocument}swagger`
             );
-            cy.visit(
-                `${config.serviceEndpoints.ClinicalDocument}swagger`
-            ).contains(
-                "Health Gateway Clinical Document Services documentation"
-            );
+            cy.request(
+                `${config.serviceEndpoints.ClinicalDocument}swagger/v1/swagger.json`
+            ).should((response) => {
+                expect(response.status).to.eq(200);
+                expect(response.body.info.title).to.eq(
+                    "Health Gateway Clinical Document Services documentation"
+                );
+            });
         });
     });
 
     it("Verify Clinical Document Unauthorized", () => {
-        cy.get("@config").then((config) => {
+        service.getConfig().then((config) => {
             cy.log(
                 `Clinical Document Service Endpoint: ${config.serviceEndpoints.ClinicalDocument}`
             );
@@ -39,9 +38,8 @@ describe("Clinical Documents Service", () => {
 
     it("Verify Clinical Document Forbidden", () => {
         const BOGUSHDID = "BOGUSHDID";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Clinical Document Service Endpoint: ${config.serviceEndpoints.ClinicalDocument}`
                 );
@@ -63,9 +61,8 @@ describe("Clinical Documents Service", () => {
     });
 
     it("Verify Clinical Document Records Authorized", () => {
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Clinical Document Service Endpoint: ${config.serviceEndpoints.ClinicalDocument}`
                 );
@@ -94,9 +91,8 @@ describe("Clinical Documents Service", () => {
 
     it("Verify Clinical Document File Authorized", () => {
         const FILEID = "clinicaldocument_vpp_cer_12345678931";
-        cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
-            cy.get("@config").then((config) => {
+        service.getTokens().then((tokens) => {
+            service.getConfig().then((config) => {
                 cy.log(
                     `Clinical Document Service Endpoint: ${config.serviceEndpoints.ClinicalDocument}`
                 );

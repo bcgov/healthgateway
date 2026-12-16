@@ -1,0 +1,17 @@
+appId: hg.local
+---
+- extendedWaitUntil:
+      visible:
+          id: "onboardingSkipBtn"
+      timeout: 30000
+- tapOn:
+      id: "onboardingSkipBtn"
+- extendedWaitUntil:
+      visible: "Set up device authentication"
+      timeout: 5000
+- tapOn:
+      id: "localAuthNotNowBtn"
+- extendedWaitUntil:
+      visible:
+          id: "btnLogin"
+      timeout: 30000

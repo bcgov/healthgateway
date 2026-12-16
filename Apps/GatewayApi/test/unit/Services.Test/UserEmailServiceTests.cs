@@ -74,12 +74,14 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                 Validated = false,
                 Email = new Email
                 {
+                    From = string.Empty,
                     To = email,
                 },
             };
 
             UserProfile userProfileMock = new()
             {
+                HdId = HdIdMock,
                 Email = email,
             };
 
@@ -114,7 +116,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
 
             userProfileNotificationSettingServiceMock.Verify(
                 v => v.UpdateAsync(
-                    HdIdMock,
+                    userProfileMock,
                     It.Is<IReadOnlyCollection<UserProfileNotificationSettingModel>>(models =>
                         models.Single().Type == ProfileNotificationType.BcCancerScreening &&
                         models.Single().EmailEnabled == true &&
@@ -278,6 +280,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                 InviteKey = Guid.NewGuid(),
                 Email = new Email
                 {
+                    From = string.Empty,
                     To = "old@healthgateway.gov.bc.ca",
                 },
             };
@@ -295,7 +298,13 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                 .Setup(s => s.GetEmailTemplateAsync(
                     It.IsAny<string>(),
                     It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new EmailTemplate());
+                .ReturnsAsync(new EmailTemplate
+                {
+                    Name = string.Empty,
+                    From = string.Empty,
+                    Subject = string.Empty,
+                    Body = string.Empty,
+                });
 
             emailQueueServiceMock
                 .Setup(s => s.ProcessTemplate(
@@ -305,6 +314,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                 .Returns((string to, EmailTemplate _, Dictionary<string, string> _) => new Email
                 {
                     Id = Guid.NewGuid(),
+                    From = string.Empty,
                     To = to,
                 });
 
@@ -318,7 +328,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
             Mock<IUserProfileNotificationSettingService> userProfileNotificationSettingServiceMock = new();
             userProfileNotificationSettingServiceMock
                 .Setup(s => s.UpdateAsync(
-                    It.IsAny<string>(),
+                    It.IsAny<UserProfile>(),
                     It.IsAny<IReadOnlyCollection<UserProfileNotificationSettingModel>>(),
                     false,
                     It.IsAny<CancellationToken>()))
@@ -352,7 +362,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
 
             userProfileNotificationSettingServiceMock.Verify(
                 v => v.UpdateAsync(
-                    HdIdMock,
+                    userProfile,
                     It.Is<IReadOnlyCollection<UserProfileNotificationSettingModel>>(models =>
                         models.Single().Type == ProfileNotificationType.BcCancerScreening &&
                         models.Single().EmailEnabled == false &&

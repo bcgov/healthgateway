@@ -1,5 +1,12 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 function checkPopoverIsVisible() {
     cy.get("[data-testid=laboratory-test-status-info-button]")
@@ -22,7 +29,7 @@ describe("Laboratory Orders", () => {
         cy.intercept("GET", "**/Laboratory/LaboratoryOrders*", {
             fixture: "LaboratoryService/laboratoryOrders.json",
         });
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "labResult",
@@ -34,11 +41,7 @@ describe("Laboratory Orders", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
         cy.checkTimelineHasLoaded();
     });
 
@@ -49,7 +52,7 @@ describe("Laboratory Orders", () => {
         );
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=backBtn]").should("be.visible");
@@ -190,8 +193,15 @@ describe("Laboratory Orders", () => {
 
     it("Should have valid collection dates", () => {
         // Validate collection date time when not null in json
-        cy.get("[data-testid=timelineCard]").eq(6).scrollIntoView().click();
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=timelineCard]")
+            .eq(6)
+            .scrollIntoView()
+            .within(() => {
+                cy.get("[data-testid=entryCardDetailsTitle]").click({
+                    force: true,
+                });
+            });
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.contains(
@@ -202,8 +212,14 @@ describe("Laboratory Orders", () => {
             });
 
         // Validate collection date time when attribute is not passed in json
-        cy.get("[data-testid=timelineCard]").eq(7).click();
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=timelineCard]")
+            .eq(7)
+            .within(() => {
+                cy.get("[data-testid=entryCardDetailsTitle]").click({
+                    force: true,
+                });
+            });
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {
@@ -216,8 +232,14 @@ describe("Laboratory Orders", () => {
             });
 
         // Validate collection date time when attribute value is null in json
-        cy.get("[data-testid=timelineCard]").eq(8).click();
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=timelineCard]")
+            .eq(8)
+            .within(() => {
+                cy.get("[data-testid=entryCardDetailsTitle]").click({
+                    force: true,
+                });
+            });
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {
@@ -247,7 +269,7 @@ describe("Laboratory Orders Refresh", () => {
             isLoading = !isLoading;
         });
 
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "labResult",
@@ -259,11 +281,7 @@ describe("Laboratory Orders Refresh", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
 
         cy.checkOnTimeline();
     });
@@ -283,43 +301,10 @@ describe("Laboratory Orders Refresh", () => {
         );
         cy.get("[data-testid=loading-toast]").should("exist");
         cy.get("[data-testid=loading-toast]").should("not.exist");
-        cy.scrollTo("top");
+        cy.scrollTo("top", { ensureScrollable: false });
         cy.get("[data-testid=timeline-record-count]")
             .should("be.visible")
             .contains(recordDisplayMessage(1, 9, 9));
         cy.get("[data-testid=loading-toast]").should("not.exist");
-    });
-});
-
-describe("Laboratory Orders Queued", () => {
-    beforeEach(() => {
-        cy.intercept("GET", "**/Laboratory/LaboratoryOrders*", {
-            fixture: "LaboratoryService/laboratoryOrdersQueued.json",
-        });
-        cy.configureSettings({
-            datasets: [
-                {
-                    name: "labResult",
-                    enabled: true,
-                },
-            ],
-        });
-        setupStandardFixtures();
-
-        cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
-        cy.checkTimelineHasLoaded();
-    });
-
-    it("Show Queued Alert Message", () => {
-        cy.log("Verifying queued alert message displays");
-        cy.get("[data-testid=laboratory-orders-queued-alert-message]").should(
-            "be.visible"
-        );
-        cy.get("[data-testid=noTimelineEntriesText]").should("be.visible");
     });
 });

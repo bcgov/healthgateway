@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: c8055e-test
+# test-mobileenvironment-deployment, test-mobileenvironment-svc (the name Kong points at), test-mobileenvironment-pdb
+namePrefix: test-
+resources:
+  - ../../base
+images:
+  - name: docker.io/healthopenshift/mobileenvironment
+    newTag: 1.0.0.6

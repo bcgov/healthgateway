@@ -1,11 +1,18 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("Clinical Document", () => {
     beforeEach(() => {
         cy.intercept("GET", "**/ClinicalDocument/*", {
             fixture: "ClinicalDocumentService/clinicalDocument.json",
-        });
+        }).as("getClinicalDocuments");
         cy.intercept(
             "GET",
             "**/ClinicalDocument/*/file/14bac0b6-9e95-4a1b-b6fd-d354edfce4e7-710b28fa980440fd93c426e25c0ce52f",
@@ -13,7 +20,7 @@ describe("Clinical Document", () => {
                 fixture: "ClinicalDocumentService/clinicalDocumentPdf.json",
             }
         );
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "clinicalDocument",
@@ -25,19 +32,35 @@ describe("Clinical Document", () => {
         setupStandardFixtures();
 
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak
-        );
+        fakeLogin("/timeline");
+        cy.wait("@getClinicalDocuments");
         cy.checkTimelineHasLoaded();
+    });
+
+    it("Validate Card Details for Mobile", () => {
+        cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
+
+        cy.get("[data-testid=entryDetailsCard]")
+            .should("be.visible")
+            .within(() => {
+                cy.get("[data-testid=entryCardDetailsTitle]").should(
+                    "be.visible"
+                );
+                cy.get("[data-testid=entryCardDate]").should("be.visible");
+                cy.get("[data-testid=clinical-document-discipline]").should(
+                    "be.visible"
+                );
+                cy.get("[data-testid=clinical-document-facility]").should(
+                    "be.visible"
+                );
+            });
     });
 
     it("Validate Download", () => {
         cy.log("Verifying Clinical Document PDF download");
         cy.get("[data-testid=timelineCard]").last().scrollIntoView().click();
 
-        cy.get("#entry-details-modal")
+        cy.get("[data-testid=entryDetailsModal]")
             .should("be.visible")
             .within(() => {
                 cy.get("[data-testid=clinical-document-download-button]")

@@ -18,11 +18,13 @@ function getTableRows(tableSelector) {
 
 describe("Delegation Search", () => {
     beforeEach(() => {
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/delegation"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/delegation"
+            );
+        });
     });
 
     it("Verify response when searching for dependent without delegate.", () => {
@@ -106,7 +108,7 @@ describe("Delegation Search", () => {
         performSearch(dependentWithAudit);
 
         // Click delegation change header to show dependent audit
-        cy.get("[data-testid=delegation-changes-header")
+        cy.get("[data-testid=delegation-changes-header]")
             .should("be.visible")
             .click();
 
@@ -147,7 +149,7 @@ describe("Delegation Search", () => {
             });
 
         // Click delegation change header to not show dependent audit
-        cy.get("[data-testid=delegation-changes-header").click();
+        cy.get("[data-testid=delegation-changes-header]").click();
 
         cy.get("[data-testid=delegation-change-0]").should("not.be.visible");
         cy.get("[data-testid=delegation-change-1]").should("not.be.visible");

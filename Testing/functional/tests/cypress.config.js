@@ -2,6 +2,7 @@ const { defineConfig } = require("cypress");
 const { verifyDownloadTasks } = require("cy-verify-downloads");
 
 module.exports = defineConfig({
+    defaultBrowser: "chrome",
     defaultCommandTimeout: 30000,
     blockHosts: ["spt.apps.gov.bc.ca"],
     retries: {
@@ -10,17 +11,20 @@ module.exports = defineConfig({
     },
     viewportWidth: 1920,
     viewportHeight: 1080,
-    reporter: "mocha-junit-reporter",
+    // Keep Azure reporting; local runs can opt in with --reporter mocha-junit-reporter.
+    reporter:
+        process.env.TF_BUILD?.toLowerCase() === "true"
+            ? "mocha-junit-reporter"
+            : "spec",
     reporterOptions: {
         mochaFile: "reports/junit/test-results.[hash].xml",
         testsuitesTitle: false,
     },
-    env: {
+    expose: {
+        loginDiagnostics: false,
         baseWebClientUrl: "",
         "bcsc.username": "hthgtwy11",
-        "bcsc.password": "",
         "keycloak.username": "healthgateway",
-        "keycloak.password": "",
         "keycloak.accept.tos.username": "hthgtwy04",
         "keycloak.accountclosure.username": "AccountClosure",
         "keycloak.deceased.username": "hthgtwy19",
@@ -33,6 +37,14 @@ module.exports = defineConfig({
         "keycloak.protected.username": "protected",
         "keycloak.unregistered.username": "hthgtwy02",
         "idir.username": "hgateway",
+        // The Immunization API version the ClientApp calls ("1" or "2"); see `useV1` in
+        // Apps/WebClient/src/ClientApp/src/services/immunization.service.ts and
+        // cypress/support/functions/immunization.js. Override with --env immunizationApiVersion=2.
+        immunizationApiVersion: "1",
+    },
+    env: {
+        "bcsc.password": "",
+        "keycloak.password": "",
         "idir.password": "",
         "keycloak.phsa.client": "",
         "keycloak.phsa.secret": "",
@@ -45,8 +57,15 @@ module.exports = defineConfig({
     projectId: "ofnepc",
     trashAssetsBeforeRuns: true,
     e2e: {
-        setupNodeEvents(on, _config) {
+        setupNodeEvents(on, config) {
             on("task", verifyDownloadTasks);
+            // Public browser-side values must retain environment overrides.
+            for (const key of Object.keys(config.expose)) {
+                if (Object.hasOwn(config.env, key)) {
+                    config.expose[key] = config.env[key];
+                }
+            }
+            return config;
         },
         baseUrl: "https://dev.healthgateway.gov.bc.ca",
         specPattern: "cypress/integration/**/*.{js,jsx,ts,tsx}",

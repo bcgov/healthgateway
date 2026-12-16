@@ -1,0 +1,49 @@
+import { StringISODate } from "@/models/dateWrapper";
+
+export interface Immunization {
+    name: string;
+    immunizationAgents: ImmunizationAgent[];
+}
+
+export interface ImmunizationAgent {
+    code: string;
+    name: string;
+    lotNumber: string;
+    productName: string;
+}
+
+export interface ImmunizationEvent {
+    id: string;
+    immunization: Immunization;
+    status: string;
+    dateOfImmunization: StringISODate;
+    providerOrClinic: string;
+    forecast?: Forecast;
+}
+
+export interface Recommendation {
+    recommendedVaccinations: string;
+    recommendationSetId: string;
+    diseaseEligibleDate?: StringISODate;
+    diseaseDueDate?: StringISODate;
+    agentEligibleDate?: StringISODate;
+    agentDueDate?: StringISODate;
+
+    status: string;
+    targetDiseases: TargetDisease[];
+
+    immunization: Immunization;
+}
+
+export interface TargetDisease {
+    code: string;
+    name: string;
+}
+
+export interface Forecast {
+    createDate: StringISODate;
+    status: string;
+    displayName: string;
+    eligibleDate: StringISODate;
+    dueDate: StringISODate;
+}

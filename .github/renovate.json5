@@ -1,0 +1,99 @@
+{
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    extends: ["config:best-practices"],
+
+    // config:best-practices pulls in docker:pinDigests, which opens a "Pin <image> Docker
+    // tag to <digest>" PR for every image and then a digest bump PR every time the tag is
+    // republished. Too much churn for the value; keep images on plain tags.
+    ignorePresets: ["docker:pinDigests"],
+
+    // Default is 2 new PRs per hour; prConcurrentLimit is left at its default of 10.
+    prHourlyLimit: 10,
+
+    // config:recommended (via config:best-practices) pulls in :ignoreModulesAndTests, which ignores **/test/** and
+    // **/tests/**. That would silently drop Testing/functional/tests and the unit-test
+    // projects. We want those covered, so only ignore node_modules.
+    // ClientApp.old is the retired Vue client, kept for reference only; don't raise updates for it.
+    ignorePaths: ["**/node_modules/**", "Apps/WebClient/src/ClientApp.old/**"],
+
+    ignoreDeps: [
+        // Deliberately pinned to a beta in Apps/Directory.Build.props; see comment there.
+        "StyleCop.Analyzers",
+    ],
+
+    // PRs into dev are squash-merged; have Renovate do the same when it automerges.
+    automergeStrategy: "squash",
+
+    // The azure-pipelines manager (disabled by default) is intentionally left off. When
+    // pointed at Build/ and Tools/Pipelines/ it only proposes pinning task refs such as
+    // Bash@3 to Bash@3.279.1, which is not how ADO tasks are normally versioned.
+
+    packageRules: [
+        {
+            // Keep container image bumps out of the nuget "dotnet monorepo" groups so a
+            // mcr.microsoft.com/dotnet/aspnet major does not ride along with package updates.
+            matchDatasources: ["docker"],
+            groupName: null,
+            additionalBranchPrefix: "docker-",
+        },
+        {
+            // Test-only tooling: group so one PR touches all 16 test csproj files.
+            matchDatasources: ["nuget"],
+            matchPackageNames: ["Moq", "xunit.v3.mtp-off", "xunit.runner.visualstudio", "coverlet.collector", "coverlet.msbuild", "Shouldly", "FluentAssertions", "Microsoft.NET.Test.Sdk"],
+            groupName: "dotnet test tooling",
+        },
+        {
+            // Tools/Postgres builds a legacy postgres:11 image; a jump to 18 is not a
+            // routine dependency update. Review this one manually.
+            matchFileNames: ["Tools/Postgres/**"],
+            matchDepNames: ["postgres"],
+            enabled: false,
+        },
+        {
+            // Majors are breaking by definition. List them on the Dependency Dashboard
+            // issue and only open a PR once the checkbox is ticked there.
+            matchUpdateTypes: ["major"],
+            dependencyDashboardApproval: true,
+        },
+        {
+            // The Expo SDK dictates these versions (exact react, ~ range for the types). Bump them
+            // with `npx expo install --fix` during an SDK upgrade instead. Otherwise Renovate opens an
+            // immortal "Pin dependencies" PR for @types/react* that drags react past the SDK version.
+            matchFileNames: ["Apps/WebClient/src/ClientApp/package.json"],
+            matchPackageNames: ["react", "react-dom", "react-native", "@types/react", "@types/react-dom"],
+            enabled: false,
+        },
+        {
+            // .NET SDK
+            matchDatasources: ["dotnet-version"],
+            matchUpdateTypes: ["patch"],
+            automerge: true,
+        },
+        {
+            // Non-breaking nuget and npm updates: automerge once the branch is green.
+            // Renovate only automerges when status checks exist and pass, so the ADO
+            // pipeline must run on renovate/* branches for this to take effect.
+            // 0.x packages are excluded because their minors are routinely breaking.
+            matchDatasources: ["nuget", "npm"],
+            matchUpdateTypes: ["minor", "patch"],
+            matchCurrentVersion: "!/^[~^]?0\\./",
+            automerge: true,
+            // Let a release sit before automerging it; main defence against a
+            // compromised/yanked package being pulled in without a human looking.
+            minimumReleaseAge: "3 days",
+        },
+        {
+            // Lock file maintenance has no datasource or currentVersion
+            matchUpdateTypes: ["lockFileMaintenance"],
+            automerge: true,
+        },
+        {
+            // androidx.* is published only to Google's Maven repository. The repositories Gradle uses come from the
+            // generated (git-ignored) android/ project, so Renovate can't see them and only searches Maven Central,
+            // e.g. for modules/hg-secure-vault/android/build.gradle.
+            matchDatasources: ["maven"],
+            matchPackageNames: ["/^androidx\\./"],
+            registryUrls: ["https://dl.google.com/android/maven2/"],
+        },
+    ],
+}

@@ -21,7 +21,6 @@ using Alba;
 using Alba.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit.Abstractions;
 
 [CollectionDefinition("WebAppScenario")]
 public class ScenarioCollection : ICollectionFixture<WebAppFixture>;
@@ -40,6 +39,12 @@ public abstract class ScenarioContextBase<TProgram> : IAsyncLifetime
 
     protected ITestOutputHelper Output { get; }
 
+    protected virtual IEnumerable<KeyValuePair<string, string?>> ConfigurationSettings => [];
+
+    protected virtual void ConfigureServices(IServiceCollection services)
+    {
+    }
+
     protected ScenarioContextBase(ITestOutputHelper output, string configSectionName, WebAppFixture fixture)
     {
         this.Output = output;
@@ -54,17 +59,25 @@ public abstract class ScenarioContextBase<TProgram> : IAsyncLifetime
         this.testConfiguration = configBuilder.Build().GetSection(configSectionName).Get<TestConfiguration>()!;
     }
 
-    public virtual async Task InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         IAlbaExtension authentication = this.CreateClientCredentials(this.testConfiguration.DefaultUserName);
-        this.Host = await this.fixture.CreateHost<TProgram>(this.Output, extensions: new[] { authentication });
+        this.Host = await this.fixture.CreateHost<TProgram>(
+            this.Output,
+            this.ConfigurationSettings,
+            new[] { authentication },
+            this.ConfigureServices);
         this.testServicesScope = Host.Services.CreateScope();
     }
 
-    public virtual async Task DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
-        this.testServicesScope.Dispose();
-        await this.Host.DisposeAsync();
+        this.testServicesScope?.Dispose();
+        if (this.Host != null)
+        {
+            await this.Host.DisposeAsync();
+        }
+        GC.SuppressFinalize(this);
     }
 
     public TestUser GetTestUser(string userName)

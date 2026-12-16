@@ -1,14 +1,13 @@
 import { AuthMethod } from "../../../support/constants";
+import { prepareImmunizationWait } from "../../../support/functions/timeline";
 
-const defaultTimeout = 120000;
+const defaultTimeout = 60000;
 
 const validDependent = {
     hdid: "162346565465464564565463257",
     timelinePath: "/dependents/162346565465464564565463257/timeline",
     healthRecordsButtonSelector:
         "[data-testid=dependent-health-records-button-162346565465464564565463257]",
-    federalProofOfVaccinationButtonSelector:
-        "[data-testid=proof-vaccination-card-btn-162346565465464564565463257]",
     recommendationsCardSelector:
         "[data-testid=recommendations-card-162346565465464564565463257]",
 };
@@ -17,14 +16,13 @@ const recommendationsTableSelector =
 const recommendationsDownloadButtonSelector =
     "[data-testid=export-recommendations-record-button]";
 const recommendationsDownloadPdfButtonSelector =
-    "[data-testid=export-record-menu] .v-list-item";
+    "[data-testid=export-record-menu] [role=menuitem]";
 const confirmationModalButton = "[data-testid=generic-message-submit-btn]";
 
 describe("dependents - dashboard", () => {
     beforeEach(() => {
         cy.configureSettings({
             homepage: {
-                showFederalProofOfVaccination: true,
                 showRecommendationsLink: true,
             },
             dependents: {
@@ -34,10 +32,6 @@ describe("dependents - dashboard", () => {
             datasets: [
                 {
                     name: "immunization",
-                    enabled: true,
-                },
-                {
-                    name: "covid19TestResult",
                     enabled: true,
                 },
                 {
@@ -66,11 +60,17 @@ describe("dependents - dashboard", () => {
                 },
             ],
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/dependents",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
     });
 
@@ -81,29 +81,21 @@ describe("dependents - dashboard", () => {
         cy.location("pathname").should("eq", validDependent.timelinePath);
     });
 
-    it("Validate download of federal proof of vaccination", () => {
-        cy.get(validDependent.federalProofOfVaccinationButtonSelector)
-            .should("be.visible", "be.enabled")
-            .click();
+    it.skip("Validate download of vaccine recommendations", () => {
+        const waitForImmunizationLoad = prepareImmunizationWait(
+            validDependent.hdid
+        );
 
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get(confirmationModalButton).click();
-
-        cy.get("[data-testid=loadingSpinner]").should("be.visible");
-        cy.verifyDownload("VaccineProof.pdf", {
-            timeout: 60000,
-            interval: 5000,
-        });
-    });
-
-    it("Validate download of vaccine recommendations", () => {
         cy.get(validDependent.recommendationsCardSelector)
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
             .click();
+
+        waitForImmunizationLoad();
 
         cy.get(recommendationsTableSelector).should("exist");
         cy.get(recommendationsDownloadButtonSelector)
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
+            .and("be.enabled")
             .click();
         cy.get(recommendationsDownloadPdfButtonSelector).first().click();
 

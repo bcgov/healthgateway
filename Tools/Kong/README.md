@@ -2,7 +2,15 @@
 
 ## Enabling Access to OpenShift
 
-The Helm chart contains network policies to allow Kong access to the API services.
+The Helm chart contains network policies to allow Kong access to the API services. `aps-netpol.yaml` admits Kong to any pod labelled `role: api`, which includes `Apps/MobileEnvironment`, deployed outside Helm. `aps-webclient-netpol.yaml` admits it to the WebClient pods (`role: app`) as well, for the mobile app's routes there.
+
+## Templates
+
+- `config.tmpl`: one Kong service per Helm API service, with its JWT-protected routes under `/api/<service>service`.
+- `routes-<service>.tmpl`: extra routes for one of those services, such as gatewayapi's public routes.
+- `mobileservice.tmpl`: the mobile app's public routes, read before anyone signs in, so without the JWT plugin. Neither service is one `generate.sh` loops over, so it adds the template once per environment, after the services loop.
+    - `GET /api/mobileservice/environment` on `$ENVIRONMENT-mobileenvironment-svc-$KONG_NAMESPACE`, served by `Apps/MobileEnvironment`.
+    - `GET /api/mobileservice/configuration` and `GET /api/mobileservice/ota` on `$ENVIRONMENT-mobilewebclient-svc-$KONG_NAMESPACE`, served by the WebClient (`ConfigurationController`, the same answer as its `/configuration`, and `MobileOtaController`). Each route has its own rate limits. Nothing else on the WebClient is routed through Kong.
 
 ## Publishing
 

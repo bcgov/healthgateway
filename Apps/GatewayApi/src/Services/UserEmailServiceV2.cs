@@ -132,7 +132,7 @@ namespace HealthGateway.GatewayApi.Services
             if (this.notificationsChangeFeedEnabled)
             {
                 // Store an event indicating email was verified.
-                await this.outboxStoreService.QueueEmailVerificationEventAsync(hdid, matchingVerification.Email!.To, false, ct);
+                await this.outboxStoreService.QueueEmailVerificationEventAsync(hdid, matchingVerification.Email.To, false, ct);
             }
 
             // Enable default user profile notification settings after successful verification
@@ -147,7 +147,7 @@ namespace HealthGateway.GatewayApi.Services
             ];
 
             // Store an event indicating user profile notification settings have been defaulted.
-            await this.profileNotificationSettingService.UpdateAsync(hdid, notificationSettingModels, false, ct);
+            await this.profileNotificationSettingService.UpdateAsync(userProfile, notificationSettingModels, false, ct);
 
             // Persist changes within transaction
             await this.transactionProvider.SaveChangesAsync(ct);
@@ -217,7 +217,7 @@ namespace HealthGateway.GatewayApi.Services
             ];
 
             // Store an event indicating user profile notification settings have been defaulted.
-            await this.profileNotificationSettingService.UpdateAsync(hdid, notificationSettingModels, false, ct);
+            await this.profileNotificationSettingService.UpdateAsync(userProfile, notificationSettingModels, false, ct);
 
             if (messagingVerification != null)
             {

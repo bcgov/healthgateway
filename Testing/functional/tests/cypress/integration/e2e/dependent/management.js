@@ -1,8 +1,4 @@
 const { AuthMethod } = require("../../../support/constants");
-import {
-    getCardSelector,
-    getTabButtonSelector,
-} from "../../../support/functions/dependent";
 
 const validDependent = {
     firstName: "Sam ", // Append space to ensure field is trimmed
@@ -22,17 +18,9 @@ const noHdidDependent = {
     phn: "9879187222",
 };
 
-const agedOutDependentHdid = "232434345442257";
-const agedOutDependentDivId = `[data-testid=dependent-is-expired-div-${agedOutDependentHdid}]`;
-const agedOutDependentName = "John T";
-const agedOutDependentRemoveButtonId = `[data-testid=remove-dependent-btn-${agedOutDependentHdid}]`;
-
 describe("dependents - dashboard", () => {
     beforeEach(() => {
         cy.configureSettings({
-            homepage: {
-                showFederalProofOfVaccination: true,
-            },
             dependents: {
                 enabled: true,
                 timelineEnabled: true,
@@ -56,40 +44,18 @@ describe("dependents - dashboard", () => {
                 },
             ],
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/dependents",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
-    });
-
-    it("Validate and remove aged out dependent", () => {
-        const hdid = agedOutDependentHdid;
-
-        cy.get(getCardSelector(hdid))
-            .as("agedOutDependentCard")
-            .within(() => {
-                cy.get("[data-testid=dependentName]").contains(
-                    agedOutDependentName
-                );
-                cy.get(agedOutDependentDivId).should("be.visible");
-
-                const profileTabButtonSelector = getTabButtonSelector(
-                    hdid,
-                    "profile"
-                );
-                cy.get(profileTabButtonSelector).should(
-                    "be.visible",
-                    "be.disabled"
-                );
-            });
-
-        cy.get("@agedOutDependentCard").within(() => {
-            cy.get(agedOutDependentRemoveButtonId).click();
-        });
-
-        cy.get("@agedOutDependentCard").should("not.exist");
     });
 
     // test should be skipped until the similar test for the old dependent page is removed
@@ -104,35 +70,38 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
         //Validate First Name
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .should("be.enabled")
             .clear()
             .blur();
         cy.get("[data-testid=dependent-first-name-input]").should(
-            "have.class",
-            "v-input--error"
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         // Validate Last Name
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .should("be.enabled")
             .clear()
             .blur();
         cy.get("[data-testid=dependent-last-name-input]").should(
-            "have.class",
-            "v-input--error"
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
         //Validate Date of Birth
-        cy.get("[data-testid=dependent-date-of-birth-input] input").should(
+        cy.get("[data-testid=dependent-date-of-birth-input]").should(
             "be.enabled"
         );
         // Validate PHN input
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .should("be.enabled")
             .clear()
             .blur();
         cy.get("[data-testid=dependent-phn-input]").should(
-            "have.class",
-            "v-input--error"
+            "have.attr",
+            "aria-invalid",
+            "true"
         );
 
         // Validate Cancel out of the form
@@ -151,21 +120,17 @@ describe("dependents - dashboard", () => {
             "exist",
             "be.visible"
         );
-        cy.get("[data-testid=dependent-first-name-input] input").type(
+        cy.get("[data-testid=dependent-first-name-input]").type(
             validDependent.firstName
         );
-        cy.get("[data-testid=dependent-last-name-input] input").type(
+        cy.get("[data-testid=dependent-last-name-input]").type(
             validDependent.lastName
         );
-        cy.get("[data-testid=dependent-date-of-birth-input] input").type(
+        cy.get("[data-testid=dependent-date-of-birth-input]").type(
             validDependent.invalidDoB
         );
-        cy.get("[data-testid=dependent-phn-input] input").type(
-            validDependent.phn
-        );
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.get("[data-testid=dependent-phn-input]").type(validDependent.phn);
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").should("be.disabled");
         cy.get("[data-testid=cancel-dependent-registration-btn]").click();
@@ -180,21 +145,19 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.wrongLastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -217,21 +180,19 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(noHdidDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(noHdidDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(noHdidDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(noHdidDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -255,21 +216,19 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -295,7 +254,7 @@ describe("dependents - dashboard", () => {
             "exist",
             "be.visible"
         );
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn)
             .blur();
@@ -307,11 +266,17 @@ describe("dependents - dashboard", () => {
 
         cy.log("Adding same dependent as another user");
 
-        cy.login(
-            Cypress.env("keycloak.protected.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.protected.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/dependents",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
         cy.get("[data-testid=add-dependent-button]").click();
 
@@ -320,21 +285,19 @@ describe("dependents - dashboard", () => {
             "be.visible"
         );
 
-        cy.get("[data-testid=dependent-first-name-input] input")
+        cy.get("[data-testid=dependent-first-name-input]")
             .clear()
             .type(validDependent.firstName);
-        cy.get("[data-testid=dependent-last-name-input] input")
+        cy.get("[data-testid=dependent-last-name-input]")
             .clear()
             .type(validDependent.lastName);
-        cy.get("[data-testid=dependent-date-of-birth-input] input")
+        cy.get("[data-testid=dependent-date-of-birth-input]")
             .clear()
             .type(validDependent.doB);
-        cy.get("[data-testid=dependent-phn-input] input")
+        cy.get("[data-testid=dependent-phn-input]")
             .clear()
             .type(validDependent.phn);
-        cy.get("[data-testid=dependent-terms-checkbox] input").check({
-            force: true,
-        });
+        cy.setChecked("[data-testid=dependent-terms-checkbox]");
 
         cy.get("[data-testid=register-dependent-btn]").click();
 
@@ -375,11 +338,17 @@ describe("dependents - dashboard", () => {
                 },
             ],
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    "/dependents",
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.get("@newDependentCard").within(() => {

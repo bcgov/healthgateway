@@ -81,11 +81,13 @@ describe("Dashboard", () => {
 
         setupAppLoginCountsFixtures();
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/analytics"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/analytics"
+            );
+        });
 
         // changing the date must be done after logging in
         cy.clock(localDate, ["Date"]);
@@ -98,6 +100,16 @@ describe("Dashboard", () => {
         cy.log("Dashboard test started.");
         cy.get("[data-testid=total-registered-users]").contains(6);
         cy.get("[data-testid=total-dependents]").contains(2);
+        cy.get("[data-testid=total-closed-accounts]").contains(1);
+        cy.get(
+            "[data-testid=total-bc-cancer-notifications-both-channels]"
+        ).contains(3);
+        cy.get(
+            "[data-testid=total-bc-cancer-notifications-email-only]"
+        ).contains(4);
+        cy.get("[data-testid=total-bc-cancer-notifications-sms-only]").contains(
+            5
+        );
         cy.get("[data-testid=average-rating]").contains("4.00");
         cy.get("[data-testid=recurring-user-count]").contains(2);
         cy.get("[data-testid=total-mobile-users]").contains(defaultMobileCount);
@@ -182,11 +194,13 @@ describe("Dashboard Mobile Login Count Tooltip", () => {
 
         setupAppLoginCountsFixtures(mobileCount, androidCount, iosCount);
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/dashboard"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/dashboard"
+            );
+        });
 
         cy.get("[data-testid=total-mobile-users]").contains(mobileCount);
 
@@ -211,11 +225,13 @@ describe("Dashboard Mobile Login Count Tooltip", () => {
 
         setupAppLoginCountsFixtures(mobileCount, androidCount, iosCount);
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/dashboard"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/dashboard"
+            );
+        });
 
         cy.get("[data-testid=total-mobile-users]").contains(mobileCount);
 
@@ -240,11 +256,13 @@ describe("Dashboard Mobile Login Count Tooltip", () => {
 
         setupAppLoginCountsFixtures(mobileCount, androidCount, iosCount);
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/dashboard"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/dashboard"
+            );
+        });
 
         cy.get("[data-testid=total-mobile-users]").contains(mobileCount);
 
@@ -269,11 +287,13 @@ describe("Dashboard Mobile Login Count Tooltip", () => {
 
         setupAppLoginCountsFixtures(mobileCount, androidCount, iosCount);
 
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/dashboard"
-        );
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/dashboard"
+            );
+        });
 
         cy.get("[data-testid=total-mobile-users]").contains(mobileCount);
 

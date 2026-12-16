@@ -2,11 +2,23 @@ describe("GatewayApi Dependent Service", () => {
     const BASEURL = "UserProfile/";
     const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
     const BOGUSHDID = "BOGUSHDID";
+    let tokens;
+
+    before(() => {
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.getTokens(
+                    Cypress.expose("keycloak.username"),
+                    password
+                ).then((result) => {
+                    tokens = result;
+                });
+            }
+        );
+    });
+
     beforeEach(() => {
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
+        cy.wrap(tokens).as("tokens");
     });
 
     it("Verify Get Dependents Unauthorized", () => {
@@ -23,7 +35,6 @@ describe("GatewayApi Dependent Service", () => {
 
     it("Verify Get Dependents Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.readConfig().then((config) => {
                 cy.request({
                     url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${BOGUSHDID}/Dependent`,
@@ -44,7 +55,6 @@ describe("GatewayApi Dependent Service", () => {
 
     it("Verify Get Dependents Authorized", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.readConfig().then((config) => {
                 cy.request({
                     url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${HDID}/Dependent`,
@@ -78,7 +88,6 @@ describe("GatewayApi Dependent Service", () => {
 
     it("Verify Post Dependent Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.readConfig().then((config) => {
                 cy.request({
                     method: "POST",
@@ -113,7 +122,6 @@ describe("GatewayApi Dependent Service", () => {
 
     it("Verify Delete Dependent Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.readConfig().then((config) => {
                 cy.request({
                     method: "DELETE",

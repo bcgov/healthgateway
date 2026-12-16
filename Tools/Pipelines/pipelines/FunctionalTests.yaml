@@ -11,7 +11,19 @@ parameters:
       - WebClient
       - Admin
       - Both
+      - Admin Auth
+      - Admin UI
+      - Admin Read
+      - Admin Write
+      - HG Auth
+      - HG UI
+      - HG E2E
     default: WebClient
+
+  - name: loginDiagnostics
+    displayName: "Enable HG login failure diagnostics"
+    type: boolean
+    default: false
 
 # Build variables
 variables:
@@ -23,13 +35,64 @@ variables:
     value: ${{ or(eq(parameters.appType, 'WebClient'), eq(parameters.appType, 'Both')) }}
   - name: Admin
     value: ${{ or(eq(parameters.appType, 'Admin'), eq(parameters.appType, 'Both')) }}
+  - name: AdminAuth
+    value: ${{ eq(parameters.appType, 'Admin Auth') }}
+  - name: AdminUi
+    value: ${{ eq(parameters.appType, 'Admin UI') }}
+  - name: AdminRead
+    value: ${{ eq(parameters.appType, 'Admin Read') }}
+  - name: AdminWrite
+    value: ${{ eq(parameters.appType, 'Admin Write') }}
+  - name: HgAuth
+    value: ${{ eq(parameters.appType, 'HG Auth') }}
+  - name: HgUi
+    value: ${{ eq(parameters.appType, 'HG UI') }}
+  - name: HgE2e
+    value: ${{ eq(parameters.appType, 'HG E2E') }}
 
 jobs:
+  # Azure rolling image update issue.
+  #
+  # The first agent establishes the environment for the parallel Cypress run.
+  # All other agents must match its OS version, browser major version, and spec list.
+  # During an Azure image rollout, agents may receive different OS versions,
+  # causing Cypress to reject workers with a mismatched environment.
+  #
+  # Resolve cypress/browsers:latest to a digest once per pipeline run,
+  # so all Cypress workers use the same container OS and browser versions.
+  - job: "Resolve_Cypress_Image"
+    displayName: "Resolve Cypress browser image"
+    pool:
+      vmImage: "ubuntu-latest"
+    timeoutInMinutes: 5
+    steps:
+      - checkout: none
+      - task: Bash@3
+        name: resolveImage
+        displayName: "Resolve current Linux AMD64 image digest"
+        inputs:
+          targetType: inline
+          script: |
+            set -euo pipefail
+            digest=$(curl --fail --silent --show-error --retry 3 \
+              --connect-timeout 15 --max-time 60 \
+              'https://hub.docker.com/v2/repositories/cypress/browsers/tags/latest' | \
+              jq -er '[.images[] | select(.os == "linux" and .architecture == "amd64") | .digest] | unique | if length == 1 then .[0] else error("Expected one Linux AMD64 image digest") end')
+
+            if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+              echo "##vso[task.logissue type=error]Invalid Cypress image digest."
+              exit 1
+            fi
+
+            image="cypress/browsers@$digest"
+            echo "Cypress image for this run: $image"
+            echo "##vso[task.setvariable variable=image;isOutput=true]$image"
+
   - job: "Admin_Seed"
     displayName: "Re-seed DB and PHSA data for Admin"
     pool:
       name: "HGGoldDev"
-    condition: eq(variables['Admin'], true)
+    condition: or(eq(variables['Admin'], true), eq(variables['AdminAuth'], true), eq(variables['AdminUi'], true), eq(variables['AdminRead'], true), eq(variables['AdminWrite'], true))
     timeoutInMinutes: 5
     steps:
       - task: Bash@3
@@ -44,62 +107,37 @@ jobs:
           PHSA_KEYCLOAK_DEVTOOLS_SECRET: $(phsa.keycloak.devtools.secret)
           REDIS_PASSWORD: $(redis.pw)
           REDIS_ENV: $(redis.env)
-  - job: "Admin_Unauthorized_Tests"
-    displayName: "Admin Unauthorized Functional Tests"
+  - job: "Admin_Auth_Tests"
+    displayName: "Admin Auth Functional Tests"
     pool:
       vmImage: "ubuntu-latest"
-    condition: and(succeeded(), eq(variables['Admin'], true))
-    dependsOn: "Admin_Seed"
-    timeoutInMinutes: 10
-    steps:
-      - checkout: self
-        fetchDepth: 1
-        clean: true
-      - task: Cache@2
-        displayName: Cache npm (Admin Unauthorized Functional)
-        inputs:
-          key: 'npm | "$(Agent.OS)" | Apps/Admin/Tests/Functional/package-lock.json'
-          restoreKeys: |
-            npm | "$(Agent.OS)"
-          path: $(Pipeline.Workspace)/.npm
-      - task: Bash@3
-        displayName: "Run Admin Unauthorized Functional Tests"
-        inputs:
-          targetType: filePath
-          filePath: "./Tools/Pipelines/scripts/azp_runAdminUnauthorizedFunctionalTests.sh"
-          arguments: Apps/Admin/Tests/Functional $(Build.BuildNumber)-$(System.JobAttempt) "dev,$(Build.Reason)"
-        env: # Required environment settings and secrets for admin tests
-          TERM: xterm
-          CYPRESS_ADMIN_KEY: $(cypress.admin.key)
-          KEYCLOAK_PW: $(keycloak.pw)
-          IDIR_PASSWORD: $(idir.password)
-          KEYCLOAK_ADMIN_SECRET: $(keycloak.admin.secret)
-          npm_config_cache: $(Pipeline.Workspace)/.npm
-  - job: "Admin_Authentication_Tests"
-    displayName: "Admin Authentication Functional Tests"
-    pool:
-      vmImage: "ubuntu-latest"
-    condition: and(succeeded('Admin_Seed'), eq(variables['Admin'], true))
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('Admin_Seed'), or(eq(variables['Admin'], true), eq(variables['AdminAuth'], true)))
     dependsOn:
+      - "Resolve_Cypress_Image"
       - "Admin_Seed"
-      - "Admin_Unauthorized_Tests"
     timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 1
         clean: true
       - task: Cache@2
-        displayName: Cache npm (Admin Authentication Functional)
+        displayName: Cache npm (Admin Auth Functional)
         inputs:
           key: 'npm | "$(Agent.OS)" | Apps/Admin/Tests/Functional/package-lock.json'
           restoreKeys: |
             npm | "$(Agent.OS)"
           path: $(Pipeline.Workspace)/.npm
       - task: Bash@3
-        displayName: "Run Admin Authentication Functional Tests"
+        displayName: "Run Admin Auth Functional Tests"
         inputs:
           targetType: filePath
-          filePath: "./Tools/Pipelines/scripts/azp_runAdminAuthenticationFunctionalTests.sh"
+          filePath: "./Tools/Pipelines/scripts/azp_runAdminAuthFunctionalTests.sh"
           arguments: Apps/Admin/Tests/Functional $(Build.BuildNumber)-$(System.JobAttempt) "dev,$(Build.Reason)"
         env: # Required environment settings and secrets for admin tests
           TERM: xterm
@@ -108,16 +146,66 @@ jobs:
           IDIR_PASSWORD: $(idir.password)
           KEYCLOAK_ADMIN_SECRET: $(keycloak.admin.secret)
           npm_config_cache: $(Pipeline.Workspace)/.npm
+  - job: "Admin_Ui_Tests"
+    displayName: "Admin Ui Functional Tests"
+    pool:
+      vmImage: "ubuntu-latest"
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('Admin_Seed'), or(eq(variables['Admin'], true), eq(variables['AdminUi'], true)))
+    dependsOn:
+      - "Resolve_Cypress_Image"
+      - "Admin_Seed"
+      - "Admin_Auth_Tests"
+    strategy:
+      parallel: 4
+    timeoutInMinutes: 15
+    steps:
+      - checkout: self
+        fetchDepth: 1
+        clean: true
+      - task: Cache@2
+        displayName: Cache npm (Admin Ui Functional)
+        inputs:
+          key: 'npm | "$(Agent.OS)" | Apps/Admin/Tests/Functional/package-lock.json'
+          restoreKeys: |
+            npm | "$(Agent.OS)"
+          path: $(Pipeline.Workspace)/.npm
+      - task: Bash@3
+        displayName: "Run Admin Ui Functional Tests"
+        inputs:
+          targetType: filePath
+          filePath: "./Tools/Pipelines/scripts/azp_runAdminUiFunctionalTests.sh"
+          arguments: Apps/Admin/Tests/Functional $(Build.BuildNumber)-$(System.JobAttempt) "dev,$(Build.Reason)"
+        env: # Required environment settings and secrets for admin tests
+          TERM: xterm
+          CYPRESS_ADMIN_KEY: $(cypress.admin.key)
+          KEYCLOAK_PW: $(keycloak.pw)
+          IDIR_PASSWORD: $(idir.password)
+          KEYCLOAK_ADMIN_SECRET: $(keycloak.admin.secret)
+          npm_config_cache: $(Pipeline.Workspace)/.npm
+
   - job: "Admin_Read_Tests"
     displayName: "Admin Read Functional Tests"
     pool:
       vmImage: "ubuntu-latest"
-    condition: and(succeeded('Admin_Seed'), eq(variables['Admin'], true))
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('Admin_Seed'), or(eq(variables['Admin'], true), eq(variables['AdminRead'], true)))
     dependsOn:
+      - "Resolve_Cypress_Image"
       - "Admin_Seed"
-      - "Admin_Authentication_Tests"
+      - "Admin_Ui_Tests"
     strategy:
-      parallel: 9
+      parallel: 4
     timeoutInMinutes: 15
     steps:
       - checkout: self
@@ -148,12 +236,19 @@ jobs:
     displayName: "Admin Write Functional Tests"
     pool:
       vmImage: "ubuntu-latest"
-    condition: and(succeeded('Admin_Seed'), eq(variables['Admin'], true))
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('Admin_Seed'), or(eq(variables['Admin'], true), eq(variables['AdminWrite'], true)))
     dependsOn:
+      - "Resolve_Cypress_Image"
       - "Admin_Seed"
       - "Admin_Read_Tests"
     strategy:
-      parallel: 5
+      parallel: 4
     timeoutInMinutes: 15
     steps:
       - checkout: self
@@ -184,7 +279,8 @@ jobs:
     displayName: "Re-seed DB and PHSA data for Functional Tests"
     pool:
       name: "HGGoldDev"
-    condition: eq(variables['WebClient'], true)
+    # HG UI tests run against a fake environment and need no seeded data.
+    condition: or(eq(variables['WebClient'], true), eq(variables['HgAuth'], true), eq(variables['HgE2e'], true))
     dependsOn: "Admin_Write_Tests"
     timeoutInMinutes: 5
     steps:
@@ -205,8 +301,16 @@ jobs:
     displayName: "HG Auth Functional Tests"
     pool:
       vmImage: "ubuntu-latest"
-    condition: and(succeeded('HG_Seed'), eq(variables['WebClient'], true))
-    dependsOn: "HG_Seed"
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('HG_Seed'), or(eq(variables['WebClient'], true), eq(variables['HgAuth'], true)))
+    dependsOn:
+      - "Resolve_Cypress_Image"
+      - "HG_Seed"
     timeoutInMinutes: 10
     steps:
       - checkout: self
@@ -238,35 +342,83 @@ jobs:
           KEYCLOAK_PHSA_SECRET: $(keycloak.phsa.secret)
           npm_config_cache: $(Pipeline.Workspace)/.npm
 
-  - job: "HG_Functional_Tests"
-    displayName: "HG Functional Tests"
+  - job: "HG_UI_Functional_Tests"
+    displayName: "HG UI Functional Tests"
     pool:
       vmImage: "ubuntu-latest"
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    # No HG_Seed dependency: UI tests stub every API call, so they run even when seeding is skipped.
     dependsOn:
-      - "HG_Seed"
+      - "Resolve_Cypress_Image"
       - "HG_Auth_Functional_Tests"
-    condition: and(succeeded('HG_Seed'), eq(variables['WebClient'], true))
+    condition: and(succeeded('Resolve_Cypress_Image'), or(eq(variables['WebClient'], true), eq(variables['HgUi'], true)))
     strategy:
-      parallel: 9
+      parallel: 8
     timeoutInMinutes: 15
     steps:
       - checkout: self
         fetchDepth: 1
         clean: true
       - task: Cache@2
-        displayName: Cache npm (HG Functional)
+        displayName: Cache npm (HG UI Functional)
         inputs:
           key: 'npm | "$(Agent.OS)" | Testing/functional/tests/package-lock.json'
           restoreKeys: |
             npm | "$(Agent.OS)"
           path: $(Pipeline.Workspace)/.npm
       - task: Bash@3
-        displayName: "Run HG Functional Tests"
+        displayName: "Run HG UI Functional Tests"
         inputs:
           targetType: filePath
-          filePath: "./Tools/Pipelines/scripts/azp_runFunctionalTests.sh"
+          filePath: "./Tools/Pipelines/scripts/azp_runUiFunctionalTests.sh"
+          arguments: Testing/functional/tests $(Build.BuildNumber)-$(System.JobAttempt) "dev,$(Build.Reason)"
+        env: # UI tests use a fake Keycloak and stubbed APIs; only the Cypress Cloud key is needed
+          TERM: xterm
+          CYPRESS_KEY: $(cypress.key)
+          npm_config_cache: $(Pipeline.Workspace)/.npm
+
+  - job: "HG_E2E_Functional_Tests"
+    displayName: "HG E2E Functional Tests"
+    pool:
+      vmImage: "ubuntu-latest"
+    variables:
+      cypressImage: $[ dependencies.Resolve_Cypress_Image.outputs['resolveImage.image'] ]
+    container:
+      image: $(cypressImage)
+      endpoint: DockerHub-Cypress
+      options: --shm-size=2g
+    dependsOn:
+      - "Resolve_Cypress_Image"
+      - "HG_Seed"
+      - "HG_UI_Functional_Tests"
+    condition: and(succeeded('Resolve_Cypress_Image'), succeeded('HG_Seed'), or(eq(variables['WebClient'], true), eq(variables['HgE2e'], true)))
+    strategy:
+      parallel: 8
+    timeoutInMinutes: 15
+    steps:
+      - checkout: self
+        fetchDepth: 1
+        clean: true
+      - task: Cache@2
+        displayName: Cache npm (HG E2E Functional)
+        inputs:
+          key: 'npm | "$(Agent.OS)" | Testing/functional/tests/package-lock.json'
+          restoreKeys: |
+            npm | "$(Agent.OS)"
+          path: $(Pipeline.Workspace)/.npm
+      - task: Bash@3
+        displayName: "Run HG E2E Functional Tests"
+        inputs:
+          targetType: filePath
+          filePath: "./Tools/Pipelines/scripts/azp_runE2eFunctionalTests.sh"
           arguments: Testing/functional/tests $(Build.BuildNumber)-$(System.JobAttempt) "dev,$(Build.Reason)"
         env: # Required environment settings and secrets for HG tests
+          LOGIN_DIAGNOSTICS: ${{ parameters.loginDiagnostics }}
           TERM: xterm
           CYPRESS_KEY: $(cypress.key)
           BCSC_PW: $(bcsc.pw)

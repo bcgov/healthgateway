@@ -1,4 +1,14 @@
-name: 1.0.0$(Rev:.r) #Build number
+name: $(Date:yyyyMMdd)$(Rev:.r) # Until the "Set app version" step names the run major.minor.fix.build[-custom]
+
+# The app version: Major, Minor and Fix from the BuildVersion variable group in Pipelines > Library, the build from a
+# pipeline counter (Build/hg.yaml), zero-padded to 4 digits in the run name. The app shows the run name (v3.0.0.0057);
+# the stores get major.minor.fix as the version and the build as the build number. Changing the group needs no other
+# change. BuildSeed only ever goes up: set it to the next build number the stores will accept (above the highest iOS
+# and Android upload) and the count continues from there.
+parameters:
+  - name: BuildSeed
+    type: number
+    default: 268 # the first React Native store build; Google Play's highest versionCode was 256, from the old app
 
 pr: none
 
@@ -18,6 +28,11 @@ trigger:
   paths:
     include:
       - Apps/WebClient
+    # The mobile pipeline (mobile.yaml and its template) builds from a WebClient run, not the other way round: changing
+    # it needs no new WebClient build.
+    exclude:
+      - Apps/WebClient/azure/mobile.yaml
+      - Apps/WebClient/azure/github-workflow-job.yaml
 
 extends:
   template: /Build/hg.yaml
@@ -25,3 +40,5 @@ extends:
     Application: WebClient
     DotNetTests: true
     NPMInstall: true
+    SetAppVersion: true
+    BuildSeed: ${{ parameters.BuildSeed }}

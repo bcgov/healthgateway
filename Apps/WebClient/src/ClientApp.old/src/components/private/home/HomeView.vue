@@ -1,0 +1,696 @@
+﻿<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
+
+import HgAlertComponent from "@/components/common/HgAlertComponent.vue";
+import HgCardComponent from "@/components/common/HgCardComponent.vue";
+import PageTitleComponent from "@/components/common/PageTitleComponent.vue";
+import AddQuickLinkComponent from "@/components/private/home/AddQuickLinkComponent.vue";
+import RecommendationsDialogComponent from "@/components/private/reports/RecommendationsDialogComponent.vue";
+import {
+    EntryType,
+    EntryTypeDetails,
+    entryTypeMap,
+    getEntryTypeByModule,
+} from "@/constants/entryType";
+import { ErrorSourceType, ErrorType } from "@/constants/errorType";
+import { ServiceName } from "@/constants/serviceName";
+import UserPreferenceType from "@/constants/userPreferenceType";
+import { container } from "@/ioc/container";
+import { SERVICE_IDENTIFIER } from "@/ioc/identifier";
+import { DateWrapper } from "@/models/dateWrapper";
+import { QuickLink } from "@/models/quickLink";
+import { TimelineFilterBuilder } from "@/models/timeline/timelineFilter";
+import {
+    Action,
+    Dataset,
+    Destination,
+    ExternalUrl,
+    InternalUrl,
+    Origin,
+    Text,
+    Type,
+} from "@/plugins/extensions";
+import { ILogger, ITrackingService } from "@/services/interfaces";
+import { useConfigStore } from "@/stores/config";
+import { useErrorStore } from "@/stores/error";
+import { useTimelineStore } from "@/stores/timeline";
+import { useUserStore } from "@/stores/user";
+import ConfigUtil from "@/utility/configUtil";
+import EventDataUtility from "@/utility/eventDataUtility";
+import { useGrid } from "@/utility/useGrid";
+
+interface QuickLinkCard {
+    index: number;
+    title: string;
+    description: string;
+    logoUri?: string;
+    icon: string;
+}
+
+const logger = container.get<ILogger>(SERVICE_IDENTIFIER.Logger);
+const trackingService = container.get<ITrackingService>(
+    SERVICE_IDENTIFIER.TrackingService
+);
+const router = useRouter();
+const configStore = useConfigStore();
+const userStore = useUserStore();
+const errorStore = useErrorStore();
+const timelineStore = useTimelineStore();
+const { columns } = useGrid();
+
+const showSmsRemoved = ref<boolean>(false);
+
+const recommendationsDialogComponent =
+    ref<InstanceType<typeof RecommendationsDialogComponent>>();
+
+const user = computed(() => userStore.user);
+const quickLinks = computed(() => userStore.quickLinks);
+const unverifiedEmail = computed(
+    () => !user.value.verifiedEmail && user.value.hasEmail
+);
+const unverifiedSms = computed(
+    () => !user.value.verifiedSms && user.value.hasSms
+);
+const preferenceOrganDonorHidden = computed(
+    () =>
+        user.value.preferences[UserPreferenceType.HideOrganDonorQuickLink]
+            ?.value === "true"
+);
+const preferenceImmunizationRecordHidden = computed(
+    () =>
+        user.value.preferences[
+            UserPreferenceType.HideImmunizationRecordQuickLink
+        ]?.value === "true"
+);
+const preferenceRecommendationsLinkHidden = computed(
+    () =>
+        user.value.preferences[UserPreferenceType.HideRecommendationsQuickLink]
+            ?.value === "true"
+);
+const preferenceHealthConnectHidden = computed(
+    () =>
+        user.value.preferences[
+            UserPreferenceType.HideHealthConnectRegistryQuickLink
+        ]?.value === "true"
+);
+const preferenceShowSmsRemoved = computed(
+    () =>
+        user.value.preferences[UserPreferenceType.ShowSmsRemoved]?.value ===
+        "true"
+);
+const showBcCancerNotificationsAlert = computed(
+    () =>
+        userStore.lastLoginDateTime != undefined &&
+        DateWrapper.fromIso(userStore.lastLoginDateTime).isBefore(
+            DateWrapper.fromIso("2026-05-19T09:00")
+        )
+);
+const showRecommendationsCardButton = computed(
+    () =>
+        configStore.webConfig.featureToggleConfiguration.homepage
+            .showRecommendationsLink &&
+        ConfigUtil.isDatasetEnabled(EntryType.Immunization) &&
+        !preferenceRecommendationsLinkHidden.value
+);
+const showOrganDonorCardButton = computed(
+    () =>
+        ConfigUtil.isServiceEnabled(ServiceName.OrganDonorRegistration) &&
+        !preferenceOrganDonorHidden.value
+);
+const showHealthConnectCardButton = computed(
+    () =>
+        ConfigUtil.isServiceEnabled(ServiceName.HealthConnectRegistry) &&
+        !preferenceHealthConnectHidden.value
+);
+const showOtherRecordSourcesCardButton = computed(() =>
+    ConfigUtil.isOtherRecordSourcesFeatureEnabled()
+);
+const showImmunizationRecordCardButton = computed(
+    () =>
+        ConfigUtil.isImmunizationRecordLinkEnabled() &&
+        ConfigUtil.isDatasetEnabled(EntryType.Immunization) &&
+        !preferenceImmunizationRecordHidden.value
+);
+
+const enabledQuickLinks = computed(
+    () =>
+        quickLinks.value?.filter((quickLink) =>
+            quickLink.filter.modules.every((module) => {
+                const entryType = getEntryTypeByModule(module)?.type;
+                return (
+                    entryType !== undefined &&
+                    ConfigUtil.isDatasetEnabled(entryType)
+                );
+            })
+        ) ?? []
+);
+const quickLinkCards = computed(() =>
+    enabledQuickLinks.value.map((quickLink, index) => {
+        const card: QuickLinkCard = {
+            index,
+            title: quickLink.name,
+            description: "View your filtered health records.",
+            icon: "search",
+        };
+
+        const modules = quickLink.filter.modules;
+        if (quickLink.filter.modules.length === 1) {
+            const details = getEntryTypeByModule(modules[0]);
+            if (details) {
+                card.description = details.description;
+                card.icon = details.icon;
+                card.logoUri = details.logoUri;
+            }
+        }
+
+        return card;
+    })
+);
+const isAddQuickLinkButtonDisabled = computed(
+    () =>
+        [...entryTypeMap.values()].filter(
+            (details) =>
+                ConfigUtil.isDatasetEnabled(details.type) &&
+                !enabledQuickLinks.value.some(
+                    (existingLink) =>
+                        existingLink.filter.modules.length === 1 &&
+                        existingLink.filter.modules[0] === details.moduleName
+                )
+        ).length === 0 &&
+        !preferenceImmunizationRecordHidden.value &&
+        !preferenceOrganDonorHidden.value &&
+        !preferenceHealthConnectHidden.value &&
+        !preferenceRecommendationsLinkHidden.value
+);
+
+function removeQuickLink(targetQuickLink: QuickLink): Promise<void> {
+    const updatedLinks =
+        quickLinks.value?.filter(
+            (quickLink) => quickLink !== targetQuickLink
+        ) ?? [];
+
+    return userStore
+        .updateQuickLinks(user.value.hdid, updatedLinks)
+        .catch((error) => {
+            logger.error(error);
+            if (error.statusCode === 429) {
+                errorStore.setTooManyRequestsError("page");
+            } else {
+                errorStore.addError(
+                    ErrorType.Update,
+                    ErrorSourceType.Profile,
+                    undefined
+                );
+            }
+        });
+}
+
+function handleClickHealthRecords(): void {
+    trackingService.trackEvent({
+        action: Action.InternalLink,
+        text: Text.HealthRecords,
+        origin: Origin.Home,
+        destination: Destination.HealthRecords,
+        type: Type.HomeTile,
+        url: InternalUrl.Timeline,
+    });
+    router.push({ path: "/timeline" });
+}
+
+function handleClickImmunizationRecord(): void {
+    trackingService.trackEvent({
+        action: Action.InternalLink,
+        text: Text.ImmunizationRecord,
+        origin: Origin.Home,
+        destination: Destination.Download,
+        dataset: Dataset.Immunizations,
+        type: Type.HomeTile,
+        url: InternalUrl.Reports,
+    });
+    router.push({
+        path: "/reports",
+        query: { defaultEntryType: EntryType.Immunization },
+    });
+}
+
+function handleClickOrganDonorCard(): void {
+    trackingService.trackEvent({
+        action: Action.InternalLink,
+        text: Text.OrganDonor,
+        origin: Origin.Home,
+        destination: Destination.Services,
+        type: Type.HomeTile,
+        url: InternalUrl.Services,
+    });
+    router.push({ path: "/services" });
+}
+
+function handleClickOtherRecordSources(): void {
+    trackingService.trackEvent({
+        action: Action.InternalLink,
+        text: Text.OtherRecordSources,
+        origin: Origin.Home,
+        destination: Destination.RecordSources,
+        type: Type.HomeTile,
+        url: InternalUrl.OtherRecordSources,
+    });
+    router.push({ path: "/otherRecordSources" });
+}
+
+function showRecommendationsDialog(): void {
+    trackingService.trackEvent({
+        action: Action.ButtonClick,
+        text: Text.ViewRecommendedImmunizations,
+        origin: Origin.Home,
+        dataset: Dataset.Immunizations,
+        type: Type.HomeTile,
+    });
+    recommendationsDialogComponent.value?.showDialog();
+}
+
+function handleClickHealthConnectCard(): void {
+    trackingService.trackEvent({
+        action: Action.ExternalLink,
+        text: Text.HealthLinkBC,
+        destination: Destination.HealthConnectRegistry,
+        origin: Origin.Home,
+        type: Type.HomeTile,
+        url: ExternalUrl.HealthConnectRegistry,
+    });
+    window.open(ExternalUrl.HealthConnectRegistry, undefined, "noopener");
+}
+
+function handleClickRemoveQuickLink(index: number): void {
+    logger.debug("Removing quick link");
+    const quickLink = enabledQuickLinks.value[index];
+    removeQuickLink(quickLink);
+}
+
+function handleClickRemoveOrganDonorQuickLink(): void {
+    logger.debug("Removing organ donor card quick link");
+    setPreferenceValue(UserPreferenceType.HideOrganDonorQuickLink, "true");
+}
+
+function handleClickRemoveHealthConnectCard(): void {
+    logger.debug("Removing health connect card");
+    setPreferenceValue(
+        UserPreferenceType.HideHealthConnectRegistryQuickLink,
+        "true"
+    );
+}
+
+function handleClickRemoveRecommendations(): void {
+    logger.debug("Removing Immunize BC card");
+    setPreferenceValue(UserPreferenceType.HideRecommendationsQuickLink, "true");
+}
+
+function handleClickRemoveImmunizationRecord(): void {
+    logger.debug("Removing Immunization Record card");
+    setPreferenceValue(
+        UserPreferenceType.HideImmunizationRecordQuickLink,
+        "true"
+    );
+}
+
+function setPreferenceValue(preferenceType: string, value: string) {
+    const preference = {
+        ...user.value.preferences[preferenceType],
+        value,
+    };
+
+    userStore.setUserPreference(preference).catch((error) => {
+        logger.error(error);
+        if (error.statusCode === 429) {
+            errorStore.setTooManyRequestsError("page");
+        } else {
+            errorStore.addError(
+                ErrorType.Update,
+                ErrorSourceType.Profile,
+                undefined
+            );
+        }
+    });
+}
+
+function handleClickQuickLink(index: number): void {
+    const quickLink = enabledQuickLinks.value[index];
+
+    const detailsCollection = quickLink.filter.modules
+        .map((module) => getEntryTypeByModule(module))
+        .filter((d): d is EntryTypeDetails => d !== undefined);
+
+    if (detailsCollection.length === 1) {
+        trackingService.trackEvent({
+            action: Action.InternalLink,
+            text: Text.QuickLink,
+            origin: Origin.Home,
+            dataset: EventDataUtility.getDataset(detailsCollection[0].type),
+            destination: `${EventDataUtility.getDataset(
+                detailsCollection[0].type
+            )} Timeline`,
+            url: InternalUrl.Timeline,
+        });
+    }
+
+    const entryTypes = detailsCollection.map((d) => d.type);
+    const builder = TimelineFilterBuilder.create().withEntryTypes(entryTypes);
+
+    timelineStore.setFilter(builder);
+    router.push({ path: "/timeline" });
+}
+
+if (preferenceShowSmsRemoved.value) {
+    showSmsRemoved.value = true;
+    setPreferenceValue(UserPreferenceType.ShowSmsRemoved, "false");
+}
+</script>
+
+<template>
+    <HgAlertComponent
+        v-if="showBcCancerNotificationsAlert"
+        data-testid="bc-cancer-notifications-banner"
+        type="info"
+        variant="outlined"
+    >
+        <template #default>
+            <p class="text-body-1">
+                Email and text notifications are now being sent for BC Cancer
+                Screening program letters. Review your preferences in your
+                <router-link
+                    id="profileNotificationsLink"
+                    data-testid="profile-notifications-link"
+                    class="text-link"
+                    to="/profile"
+                    >profile</router-link
+                >.
+            </p>
+        </template>
+    </HgAlertComponent>
+    <HgAlertComponent
+        v-if="unverifiedEmail || unverifiedSms || showSmsRemoved"
+        data-testid="incomplete-profile-banner"
+        closable
+        type="info"
+        title="Verify Contact Information"
+        variant="outlined"
+    >
+        <template #default>
+            <p
+                v-if="showSmsRemoved"
+                class="text-body-large"
+                data-testid="sms-removed-message"
+            >
+                You have not logged in for a while. Please verify your contact
+                information in your
+                <router-link
+                    id="profilePreferencesLink"
+                    data-testid="profile-preferences-link"
+                    class="text-link"
+                    to="/profile"
+                    @click="
+                        trackingService.trackEvent({
+                            action: Action.InternalLink,
+                            text: Text.VerifyContactInformation,
+                            origin: Origin.Home,
+                            destination: Destination.Profile,
+                            type: Type.InfoBanner,
+                            url: InternalUrl.Profile,
+                        })
+                    "
+                    >profile</router-link
+                >.
+            </p>
+            <p
+                v-else
+                class="text-body-large"
+                data-testid="unverified-email-sms-message"
+            >
+                Your email or cell phone number has not been verified. Visit
+                your
+                <router-link
+                    id="profilePageLink"
+                    data-testid="profile-page-link"
+                    class="text-link"
+                    to="/profile"
+                    @click="
+                        trackingService.trackEvent({
+                            action: Action.InternalLink,
+                            text: Text.VerifyContactInformation,
+                            origin: Origin.Home,
+                            destination: Destination.Profile,
+                            type: Type.InfoBanner,
+                            url: InternalUrl.Profile,
+                        })
+                    "
+                    >profile</router-link
+                >
+                to verify your contact information.
+            </p>
+        </template>
+    </HgAlertComponent>
+    <PageTitleComponent title="Home">
+        <template #append>
+            <AddQuickLinkComponent :disabled="isAddQuickLinkButtonDisabled" />
+        </template>
+    </PageTitleComponent>
+    <v-row>
+        <v-col :cols="columns" class="d-flex">
+            <HgCardComponent
+                title="Health Records"
+                data-testid="health-records-card"
+                class="flex-grow-1"
+                @click="handleClickHealthRecords()"
+            >
+                <template #icon>
+                    <img
+                        class="quick-link-icon"
+                        src="@/assets/images/home/health-records-icon.svg"
+                        alt="Health Gateway Logo"
+                    />
+                </template>
+                <p class="text-body-large">
+                    View your available health records, including dispensed
+                    medications, health visits, lab results, immunizations, and
+                    more.
+                </p>
+            </HgCardComponent>
+        </v-col>
+        <v-col
+            v-if="showImmunizationRecordCardButton"
+            :cols="columns"
+            class="d-flex"
+        >
+            <HgCardComponent
+                title="Immunization Record"
+                data-testid="immunization-record-card-button"
+                class="flex-grow-1"
+                @click="handleClickImmunizationRecord()"
+            >
+                <template #icon>
+                    <v-icon
+                        icon="cloud-download"
+                        class="quick-link-icon"
+                        aria-label="Download icon"
+                        color="primary"
+                        size="small"
+                    />
+                </template>
+                <template #menu-items>
+                    <v-list-item
+                        data-testid="remove-quick-link-button"
+                        title="Remove"
+                        @click.stop="handleClickRemoveImmunizationRecord()"
+                    />
+                </template>
+                <p class="text-body-large">
+                    Download a record of your immunizations, including
+                    recommended vaccines.
+                </p>
+            </HgCardComponent>
+        </v-col>
+        <v-col
+            v-if="showRecommendationsCardButton"
+            :cols="columns"
+            class="d-flex"
+        >
+            <HgCardComponent
+                title="Immunizations"
+                data-testid="recommendations-card-button"
+                class="flex-grow-1"
+                @click="showRecommendationsDialog()"
+            >
+                <template #icon>
+                    <v-icon
+                        icon="syringe"
+                        class="quick-link-icon"
+                        aria-label="Syringe icon"
+                        color="primary"
+                        size="small"
+                    />
+                </template>
+                <template #menu-items>
+                    <v-list-item
+                        data-testid="remove-quick-link-button"
+                        title="Remove"
+                        @click.stop="handleClickRemoveRecommendations()"
+                    />
+                </template>
+                <p class="text-body-large">
+                    View immunizations you received from community pharmacies or
+                    public health, including vaccine recommendations.
+                </p>
+            </HgCardComponent>
+        </v-col>
+        <v-col
+            v-if="showHealthConnectCardButton"
+            :cols="columns"
+            class="d-flex"
+        >
+            <HgCardComponent
+                data-testid="health-connect-registry-card"
+                class="flex-grow-1"
+                @click="handleClickHealthConnectCard()"
+            >
+                <template #icon>
+                    <img
+                        class="quick-link-icon-large"
+                        src="@/assets/images/services/health-link-logo.svg"
+                        alt="Health Connect Registry Logo"
+                    />
+                </template>
+                <template #menu-items>
+                    <v-list-item
+                        data-testid="remove-quick-link-button"
+                        title="Remove"
+                        @click.stop="handleClickRemoveHealthConnectCard()"
+                    />
+                </template>
+                <p class="text-body-large">
+                    Register for the Health Connect Registry and get matched
+                    with a family doctor or nurse practitioner in your
+                    community.
+                </p>
+            </HgCardComponent>
+        </v-col>
+        <v-col v-if="showOrganDonorCardButton" :cols="columns" class="d-flex">
+            <HgCardComponent
+                title="Organ Donor Registration"
+                data-testid="organ-donor-registration-card"
+                class="flex-grow-1"
+                @click="handleClickOrganDonorCard()"
+            >
+                <template #icon>
+                    <img
+                        class="quick-link-icon"
+                        src="@/assets/images/services/odr-logo.svg"
+                        alt="Organ Donor Registry Logo"
+                    />
+                </template>
+                <template #menu-items>
+                    <v-list-item
+                        data-testid="remove-quick-link-button"
+                        title="Remove"
+                        @click.stop="handleClickRemoveOrganDonorQuickLink()"
+                    />
+                </template>
+                <p class="text-body-large">
+                    Check whether you have registered your decision on organ
+                    donation with BC Transplant. If you have registered your
+                    decision, you can review the details here.
+                </p>
+            </HgCardComponent>
+        </v-col>
+        <v-col
+            v-for="card in quickLinkCards"
+            :key="card.title"
+            :cols="columns"
+            class="d-flex"
+        >
+            <HgCardComponent
+                :title="card.title"
+                data-testid="quick-link-card"
+                class="flex-grow-1"
+                @click="handleClickQuickLink(card.index)"
+            >
+                <template #icon>
+                    <img
+                        v-if="card.logoUri"
+                        class="quick-link-icon"
+                        :alt="`${card.title ?? 'dataset'} Logo`"
+                        :src="card.logoUri"
+                    />
+                    <v-icon
+                        v-else
+                        :icon="card.icon"
+                        class="quick-link-icon"
+                        color="primary"
+                        size="small"
+                    />
+                </template>
+                <template #menu-items>
+                    <v-list-item
+                        data-testid="remove-quick-link-button"
+                        title="Remove"
+                        @click.stop="handleClickRemoveQuickLink(card.index)"
+                    />
+                </template>
+                <p class="text-body-large">{{ card.description }}</p>
+            </HgCardComponent>
+        </v-col>
+    </v-row>
+    <v-row>
+        <v-col v-if="showOtherRecordSourcesCardButton" cols="12" class="d-flex">
+            <HgCardComponent
+                density="compact"
+                class="flex-grow-1 w-100"
+                data-testid="other-record-sources-card"
+                @click="handleClickOtherRecordSources()"
+            >
+                <template #default>
+                    <div class="d-flex align-start">
+                        <img
+                            src="@/assets/images/home/other-record-sources.svg"
+                            alt="Other record sources illustration"
+                            class="other-record-sources-img mr-4 mr-md-6"
+                        />
+                        <div>
+                            <div
+                                class="text-title-large font-weight-bold text-high-emphasis mb-1 mb-md-2"
+                            >
+                                Other record sources
+                            </div>
+                            <p class="text-body-large mb-0">
+                                Some health records may not appear in Health
+                                Gateway. Learn about other trusted regional
+                                patient websites to help you find your health
+                                records.
+                            </p>
+                        </div>
+                    </div>
+                </template>
+            </HgCardComponent>
+        </v-col>
+    </v-row>
+    <RecommendationsDialogComponent
+        ref="recommendationsDialogComponent"
+        :hdid="user.hdid"
+    />
+</template>
+
+<style lang="scss" scoped>
+.other-record-sources-img {
+    height: 3.5rem;
+    @media (max-width: 960px) {
+        height: 3rem;
+    }
+}
+.quick-link-icon {
+    font-size: 1.25em;
+    width: 1.25em;
+    height: 1.25em;
+}
+.quick-link-icon-large {
+    height: 2.1em;
+}
+</style>

@@ -46,6 +46,11 @@ namespace HealthGateway.Admin.Common.Models
         public OpenIdConnectConfiguration OpenIdConnect { get; set; } = new();
 
         /// <summary>
+        /// Gets or sets the Keycloak configuration.
+        /// </summary>
+        public KeycloakConfiguration Keycloak { get; set; } = new();
+
+        /// <summary>
         /// Gets the ClientLoggingConfiguration configuration.
         /// </summary>
         public ClientLoggingConfiguration ClientLogging { get; init; } = new();

@@ -38,11 +38,17 @@ describe("Other Record Sources Page", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            PATH
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    PATH,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.location("pathname", { timeout: 10000 }).should(
@@ -61,11 +67,17 @@ describe("Other Record Sources Page", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            PATH
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    PATH,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         // We stub window.open so Cypress can intercept and assert that a new tab would have opened,
@@ -133,11 +145,17 @@ describe("Other Record Sources Page", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            PATH
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    PATH,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.window().then((win) => {
@@ -187,11 +205,17 @@ describe("Other Record Sources Page", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            PATH
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    PATH,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         // Stub window.open to ensure it is NOT called
@@ -227,11 +251,17 @@ describe("Other Record Sources Page", () => {
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            PATH
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.login(
+                    Cypress.expose("keycloak.username"),
+                    password,
+                    AuthMethod.KeyCloak,
+                    PATH,
+                    "default",
+                    { cacheAcrossSpecs: true }
+                );
+            }
         );
 
         cy.get(selectors("AccessMyHealth").card).should("not.exist");

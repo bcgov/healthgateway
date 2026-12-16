@@ -1,10 +1,17 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("Services - Organ Donor Registration Card", () => {
     beforeEach(() => {
         setupStandardFixtures();
-        cy.configureSettings({
+        configureFakeSettings({
             services: {
                 enabled: true,
                 services: [
@@ -26,12 +33,7 @@ describe("Services - Organ Donor Registration Card", () => {
             }
         );
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/services"
-        );
+        fakeLogin("/services");
 
         cy.get("[data-testid=organ-donor-registration-status]")
             .should("be.visible")
@@ -59,12 +61,7 @@ describe("Services - Organ Donor Registration Card", () => {
             }
         );
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/services"
-        );
+        fakeLogin("/services");
 
         cy.get("[data-testid=organ-donor-registration-status]")
             .should("be.visible")
@@ -105,12 +102,7 @@ describe("Services - Organ Donor Registration Card", () => {
             }
         );
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/services"
-        );
+        fakeLogin("/services");
 
         cy.get("[data-testid=organ-donor-registration-status]")
             .should("be.visible")
@@ -132,7 +124,7 @@ describe("Services - Organ Donor Registration Card - ODR Dataset Blocked", () =>
             userProfileFixture:
                 "UserProfileService/userProfileOrganDonorRegistrationDatasetBlocked.json",
         });
-        cy.configureSettings({
+        configureFakeSettings({
             services: {
                 enabled: true,
                 services: [
@@ -144,12 +136,7 @@ describe("Services - Organ Donor Registration Card - ODR Dataset Blocked", () =>
             },
         });
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/services"
-        );
+        fakeLogin("/services");
 
         cy.get("[data-testid=organ-donor-registration-card]").should(
             "not.exist"

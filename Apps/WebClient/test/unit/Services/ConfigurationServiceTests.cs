@@ -204,15 +204,52 @@ namespace HealthGateway.WebClientTests.Services
                     FeatureToggleFilePath = featureToggleConfigurationPath,
                     FeatureToggleConfiguration = showFeatureToggleConfiguration
                         ? new FeatureToggleConfiguration(
-                            new HomepageSettings(true, true, true, new OtherRecordSourcesSettings(true, [new("accessMyHealth", false)])),
+                            new HomepageSettings(true, true, new OtherRecordSourcesSettings(true, [new("accessMyHealth", false)]), true),
                             new NotificationCentreSettings(true),
                             new TimelineSettings(true),
                             GetFeatureDatasetSettings(),
-                            new Covid19Settings(true, new PublicCovid19Settings(true, true), new ProofOfVaccinationSettings(false)),
                             new DependentsSettings(true, true, [new("note", false)]),
                             new ServicesSettings(true, [new("organDonorRegistration", true), new("healthConnectRegistry", true)]),
-                            GetDefaultProfileSettings())
+                            GetDefaultProfileSettings(),
+                            new DarkModeSettings(true))
                         : null,
+                    Cache = new CacheConfiguration
+                    {
+                        Default = 3600,
+                        Services = new Dictionary<string, int>
+                        {
+                            { "Medication", 21600 },
+                        },
+                    },
+                    Mobile = new MobileAppConfiguration
+                    {
+                        MinimumBuild = 300,
+                        Timeouts = new MobileAppTimeoutsConfiguration
+                        {
+                            Idle = 1200000,
+                        },
+                        Authentication = new MobileAppAuthenticationConfiguration
+                        {
+                            Endpoint = new Uri("https://loginproxy.gov.bc.ca/auth/realms/health-gateway-gold"),
+                            ClientIdPrefix = "hg-mobile",
+                            Scope = "openid profile web-origins email offline_access",
+                            IdentityProviders =
+                            [
+                                new IdentityProviderConfiguration
+                                {
+                                    Id = "BCSC",
+                                    Name = "BC Services Card",
+                                    Icon = "address-card",
+                                    Hint = "bcsc-mobile",
+                                    Disabled = false,
+                                },
+                            ],
+                        },
+                        Cache = new CacheConfiguration
+                        {
+                            Default = 600,
+                        },
+                    },
                 },
                 ServiceEndpoints = new Dictionary<string, Uri>
                 {

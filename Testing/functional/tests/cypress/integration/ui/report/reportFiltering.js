@@ -1,8 +1,15 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
-const startDateId = "[data-testid=start-date-input] input";
-const endDateId = "[data-testid=end-date-input] input";
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+const startDateId = "[data-testid=start-date-input]";
+const endDateId = "[data-testid=end-date-input]";
 
 function enterDate(selector, currentDate, newDate) {
     cy.get(selector)
@@ -42,7 +49,7 @@ function replaceSpaceWithDash(source) {
 
 describe("Report Filtering", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "medication",
@@ -56,12 +63,7 @@ describe("Report Filtering", () => {
         cy.intercept("GET", "**/MedicationStatement/*", {
             fixture: "MedicationService/medicationStatement.json",
         });
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
+        fakeLogin("/reports");
     });
 
     it("Validate Dates, Cancel and Apply", () => {
@@ -80,7 +82,7 @@ describe("Report Filtering", () => {
         verifyDateRange("From 2020-Feb-03 Up To 2020-Feb-05");
 
         // Validate filters - Cancel  button
-        cy.get("[data-testid=clear-btn").click();
+        cy.get("[data-testid=clear-btn]").click();
         verifyAdvancedFiltersVisible(false);
 
         // Click on Advanced button see advanced filter options
@@ -155,10 +157,10 @@ describe("Report Filtering", () => {
                 cy.get("[data-testid=advanced-btn]").click();
                 cy.get(excludedFilterId).contains(brandText);
 
-                const clearExcludedFilterId = `[data-testid='${replaceSpaceWithDash(
+                const clearExcludedFilterCloseId = `[data-testid='${replaceSpaceWithDash(
                     brandText
-                )}-clear-filter']`;
-                cy.get(`${clearExcludedFilterId} .v-chip__close`).click();
+                )}-clear-filter-close']`;
+                cy.get(clearExcludedFilterCloseId).click();
 
                 cy.get("[data-testid=medicationReportBrandNameItem]")
                     .not(':contains("Pharmacist Assessment")')

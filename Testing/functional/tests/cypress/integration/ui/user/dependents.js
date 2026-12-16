@@ -1,170 +1,23 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
-const sensitiveDocMessage =
-    "The file that you are downloading contains personal information. If you are on a public computer, please ensure that the file is deleted before you log off.";
-const validHdid = "645645767756756767";
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
+const dependentPhn = "9874307168";
 
 function getDate(value) {
     return new Date(value && value.trim().length !== 0 ? value.trim() : 0);
 }
 
-describe("COVID-19", () => {
-    beforeEach(() => {
-        cy.intercept("GET", "**/Laboratory/Covid19Orders*", {
-            fixture: "LaboratoryService/covid19Orders.json",
-        });
-        cy.intercept("GET", "**/UserProfile/*/Dependent", {
-            fixture: "UserProfileService/dependent.json",
-        });
-        cy.configureSettings({
-            dependents: {
-                enabled: true,
-            },
-            datasets: [
-                {
-                    name: "covid19TestResult",
-                    enabled: true,
-                },
-                {
-                    name: "immunization",
-                    enabled: true,
-                },
-            ],
-        });
-
-        setupStandardFixtures();
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
-        );
-    });
-
-    it("Validate Covid Tab with Results", () => {
-        // Validate the tab and elements are present
-        cy.get("[data-testid=covid19TabTitle]").click();
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .first()
-            .contains(/\d{4}-[A-Z]{1}[a-z]{2}-\d{2}/);
-        cy.get("[data-testid=dependentCovidReportDownloadBtn]").first().click();
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get("[data-testid=generic-message-text]").should(
-            "have.text",
-            sensitiveDocMessage
-        );
-        cy.get("[data-testid=generic-message-submit-btn]").click();
-        cy.get("[data-testid=generic-message-modal]").should("not.exist");
-
-        cy.get("[data-testid=covid19TabTitle]").click();
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .last()
-            .contains(/\d{4}-[A-Z]{1}[a-z]{2}-\d{2}/);
-        cy.get("[data-testid=dependentCovidTestStatus]")
-            .last()
-            .should("not.be.empty");
-        cy.get("[data-testid=dependentCovidTestLabResult]")
-            .last()
-            .should("not.be.empty");
-        cy.get("[data-testid=dependentCovidReportDownloadBtn]").last().click();
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get("[data-testid=generic-message-text]").should(
-            "have.text",
-            sensitiveDocMessage
-        );
-        cy.get("[data-testid=generic-message-submit-btn]").click();
-        cy.get("[data-testid=generic-message-modal]").should("not.exist");
-    });
-
-    it("Validate Covid with multiple results", () => {
-        cy.get("[data-testid=covid19TabTitle]").click();
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .contains("td", "2020-Oct-06")
-            .siblings("[data-testid=dependentCovidTestLabResult]")
-            .contains("Negative")
-            .siblings("[data-testid=dependent-covid-test-info-button]")
-            .click();
-        cy.get("[data-testid=dependent-covid-test-info-popover]").should(
-            "be.visible"
-        );
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .contains("td", "2020-Oct-04")
-            .siblings("[data-testid=dependentCovidTestLabResult]")
-            .contains("Negative");
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .contains("td", "2020-Oct-03")
-            .siblings("[data-testid=dependentCovidTestStatus]")
-            .contains("SomeOtherState");
-        cy.get("[data-testid=dependentCovidTestDate]")
-            .contains("td", "2020-Oct-02")
-            .siblings("[data-testid=dependentCovidTestStatus]")
-            .contains("SomeOtherState");
-    });
-
-    it("Validate successful vaccine proof download", () => {
-        let isLoading = false;
-        cy.intercept(
-            "GET",
-            "**/AuthenticatedVaccineStatus/pdf?hdid*",
-            (req) => {
-                if (!isLoading) {
-                    req.reply({
-                        fixture:
-                            "ImmunizationService/vaccineProofNotLoaded.json",
-                    });
-                } else {
-                    req.reply({
-                        fixture: "ImmunizationService/vaccineProofLoaded.json",
-                    });
-                }
-                isLoading = !isLoading;
-            }
-        );
-
-        cy.get("[data-testid=covid19TabTitle]").click();
-        cy.get(
-            `[data-testid=download-proof-of-vaccination-btn-${validHdid}]`
-        ).click({ force: true });
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get("[data-testid=generic-message-submit-btn]").click();
-        cy.verifyDownload("VaccineProof.pdf");
-    });
-
-    it("Validate no records found modal", () => {
-        let isLoading = false;
-        cy.intercept(
-            "GET",
-            "**/AuthenticatedVaccineStatus/pdf?hdid=*",
-            (req) => {
-                if (!isLoading) {
-                    req.reply({
-                        fixture:
-                            "ImmunizationService/vaccineProofNotLoaded.json",
-                    });
-                } else {
-                    req.reply({
-                        fixture:
-                            "ImmunizationService/vaccineProofNotAvailable.json",
-                    });
-                }
-                isLoading = !isLoading;
-            }
-        );
-
-        cy.get("[data-testid=covid19TabTitle]").click();
-        cy.get(
-            `[data-testid=download-proof-of-vaccination-btn-${validHdid}]`
-        ).click({ force: true });
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get("[data-testid=generic-message-submit-btn]").click();
-        cy.get("[data-testid=loadingSpinner]").should("be.visible");
-        cy.get("[data-testid=generic-message-modal]").should("be.visible");
-        cy.get("[data-testid=generic-message-ok-btn]")
-            .should("be.visible")
-            .click({ force: true });
-    });
-});
+function checkDependentsPageHasLoaded() {
+    cy.get(`[data-testid=dependent-card-${dependentPhn}]`).should("be.visible");
+}
 
 describe("Dependents - Immunization Tab - Enabled", () => {
     const dependentHdid = "645645767756756767";
@@ -173,7 +26,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
             fixture: "UserProfileService/dependent.json",
         });
 
-        cy.configureSettings({
+        configureFakeSettings({
             dependents: {
                 enabled: true,
             },
@@ -187,18 +40,12 @@ describe("Dependents - Immunization Tab - Enabled", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
-        );
+        fakeLogin("/dependents");
+        checkDependentsPageHasLoaded();
     });
 
     it("Immunization - History Tab - Verify sort", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/dependentImmunization.json",
-        });
+        stubImmunizations("ImmunizationService/dependentImmunization.json");
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -232,9 +79,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization - Schedule Tab - Verify sort", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/dependentImmunization.json",
-        });
+        stubImmunizations("ImmunizationService/dependentImmunization.json");
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -275,9 +120,7 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization Tab - No Data Found", () => {
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationNoRecords.json",
-        });
+        stubImmunizations("ImmunizationService/immunizationNoRecords.json");
 
         cy.log("Validating Immunization Tab - No Data Found");
 
@@ -309,7 +152,7 @@ describe("Dependents - Lab Results Tab - Enabled", () => {
             fixture: "UserProfileService/dependent.json",
         });
 
-        cy.configureSettings({
+        configureFakeSettings({
             dependents: {
                 enabled: true,
             },
@@ -323,12 +166,8 @@ describe("Dependents - Lab Results Tab - Enabled", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
-        );
+        fakeLogin("/dependents");
+        checkDependentsPageHasLoaded();
     });
 
     it("Lab Results Tab - Verify result and sort", () => {
@@ -383,7 +222,7 @@ describe("Dependents - Clinical Document Tab - Enabled", () => {
             fixture: "UserProfileService/dependent.json",
         });
 
-        cy.configureSettings({
+        configureFakeSettings({
             dependents: {
                 enabled: true,
             },
@@ -397,12 +236,8 @@ describe("Dependents - Clinical Document Tab - Enabled", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
-        );
+        fakeLogin("/dependents");
+        checkDependentsPageHasLoaded();
     });
 
     it("Clinical Document Tab - Verify result and sort", () => {
@@ -462,7 +297,7 @@ describe("Dependents - Tabs Disabled", () => {
             fixture: "UserProfileService/dependent.json",
         });
 
-        cy.configureSettings({
+        configureFakeSettings({
             dependents: {
                 enabled: true,
             },
@@ -470,22 +305,18 @@ describe("Dependents - Tabs Disabled", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/dependents"
-        );
+        fakeLogin("/dependents");
+        checkDependentsPageHasLoaded();
     });
 
     it("Immunization and Clinical Documents Tabs - Configuration Disabled", () => {
         cy.log("Validating Immunization Tab - configuration disabled");
         cy.get(`[data-testid=immunization-tab-${dependentHdid}]`).should(
-            "not.be.visible"
+            "not.exist"
         );
         cy.log("Validating Clinical Documents Tab - configuration disabled");
         cy.get(`[data-testid=clinical-document-tab-${dependentHdid}]`).should(
-            "not.be.visible"
+            "not.exist"
         );
     });
 });

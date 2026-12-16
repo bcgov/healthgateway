@@ -22,4 +22,7 @@ EOF
       MSYS_NO_PATHCONV=1 envsubst < "$FILE" >> config-$environment.yaml
     fi
   done
+
+  # the mobile app's public routes, whose services aren't in the loop above
+  MSYS_NO_PATHCONV=1 envsubst < mobileservice.tmpl >> config-$environment.yaml
 done

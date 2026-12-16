@@ -1,8 +1,15 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
 
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
+
 function login(isMobile) {
-    cy.configureSettings({
+    configureFakeSettings({
         dependents: {
             enabled: true,
         },
@@ -27,11 +34,7 @@ function login(isMobile) {
         fixture: "UserProfileService/dependent.json",
     });
 
-    cy.login(
-        Cypress.env("keycloak.username"),
-        Cypress.env("keycloak.password"),
-        AuthMethod.KeyCloak
-    );
+    fakeLogin("/timeline");
     cy.checkTimelineHasLoaded();
 }
 
@@ -49,14 +52,16 @@ describe("Menu System", () => {
         );
 
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "false"
         );
         cy.get("[data-testid=navbar-toggle-button]").click();
-        cy.get("[data-testid=sidenavbar]").should(
-            "not.have.class",
-            "v-navigation-drawer--rail"
+        cy.get("[data-testid=navbar-toggle-button]").should(
+            "have.attr",
+            "aria-expanded",
+            "true"
         );
     });
 
@@ -98,7 +103,9 @@ describe("Menu System", () => {
 
     it("Side bar does not expand on login for mobile", () => {
         login(true);
-        cy.get("[data-testid=sidenavbar]").should("not.be.visible");
+        cy.get("[data-testid=sidenavbar]").should(($drawer) => {
+            expect($drawer[0].getBoundingClientRect().right).to.be.lessThan(0);
+        });
     });
 
     it("Side bar contains nav items", () => {
@@ -121,7 +128,23 @@ describe("Menu System", () => {
             "Download"
         );
         cy.get("[data-testid=navbar-toggle-button]").should("be.visible");
-        cy.get("[data-testid=menu-btn-feedback-link]").should("be.visible");
+        // The standard user-profile fixture has no verified email. Exercise
+        // that presentation branch here while the sidebar is already loaded;
+        // one verified-email submission remains covered by E2E.
+        cy.intercept("POST", "**/UserFeedback/*", { statusCode: 200 }).as(
+            "postUserFeedback"
+        );
+        cy.get("[data-testid=menu-btn-feedback-link]")
+            .should("be.visible")
+            .click();
+        cy.get("[data-testid=feedback-comment-input]").type("Great job team!");
+        cy.get("[data-testid=send-feedback-message-btn]").click();
+        cy.wait("@postUserFeedback");
+        cy.get("[data-testid=feedback-got-it-btn]").should("not.exist");
+        cy.get("[data-testid=feedback-no-need-btn]").should("be.visible");
+        cy.get("[data-testid=feedback-update-my-email-btn]").should(
+            "be.visible"
+        );
     });
 
     it("Validate Side bar Timeline link", () => {

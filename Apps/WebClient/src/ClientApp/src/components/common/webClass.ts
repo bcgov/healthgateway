@@ -1,0 +1,22 @@
+import { Platform } from "react-native";
+
+/**
+ * Web only: a callback ref that sets one HTML attribute on the DOM node (e.g. `inert`), or removes it
+ * when `value` is false.
+ */
+export function webAttributeRef(name: string, value: string | false) {
+    return (node: unknown) => {
+        if (Platform.OS !== "web" || !node) {
+            return;
+        }
+        const element = node as {
+            setAttribute?: (n: string, v: string) => void;
+            removeAttribute?: (n: string) => void;
+        };
+        if (value === false) {
+            element.removeAttribute?.(name);
+        } else {
+            element.setAttribute?.(name, value);
+        }
+    };
+}

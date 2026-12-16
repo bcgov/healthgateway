@@ -2,12 +2,29 @@ describe("GatewayApi Comment Service", () => {
     const BASEURL = "UserProfile/";
     const HDID = "P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A";
     const BOGUSHDID = "BOGUSHDID";
+    let tokens;
+    let config;
+
+    before(() => {
+        // Read once per spec: dev requests can stall, and a stalled read in beforeEach skips the rest of the suite.
+        cy.readConfig().then((result) => {
+            config = result;
+        });
+        cy.env(["keycloak.password"]).then(
+            ({ "keycloak.password": password }) => {
+                cy.getTokens(
+                    Cypress.expose("keycloak.username"),
+                    password
+                ).then((result) => {
+                    tokens = result;
+                });
+            }
+        );
+    });
+
     beforeEach(() => {
-        cy.readConfig().as("config");
-        cy.getTokens(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password")
-        ).as("tokens");
+        cy.wrap(config).as("config");
+        cy.wrap(tokens).as("tokens");
     });
 
     it("Verify Get Comment Unauthorized", () => {
@@ -24,7 +41,6 @@ describe("GatewayApi Comment Service", () => {
 
     it("Verify Get Comment Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.get("@config").then((config) => {
                 cy.request({
                     url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${BOGUSHDID}/Comment/`,
@@ -45,7 +61,6 @@ describe("GatewayApi Comment Service", () => {
 
     it("Verify Get Comment Authorized", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.get("@config").then((config) => {
                 cy.request({
                     url: `${config.serviceEndpoints.GatewayApi}${BASEURL}${HDID}/Comment/`,
@@ -59,9 +74,17 @@ describe("GatewayApi Comment Service", () => {
                 }).should((response) => {
                     expect(response.status).to.eq(200);
                     expect(response.body).to.not.be.null;
-                    expect(response.body.resourcePayload).to.be.an("object")
-                        .that.is.empty;
-                    expect(response.body.totalResultCount).to.eq(0);
+
+                    // Other specs may create comments for this shared user, so
+                    // validate the response contract instead of assuming it is empty.
+                    const payload = response.body.resourcePayload;
+                    expect(payload).to.be.an("object");
+                    expect(response.body.totalResultCount).to.eq(
+                        Object.keys(payload).length
+                    );
+                    Object.values(payload).forEach((comments) => {
+                        expect(comments).to.be.an("array").and.not.be.empty;
+                    });
                     expect(response.body.resultStatus).to.eq(1);
                     expect(response.body.resultError).to.eq(null);
                 });
@@ -84,7 +107,6 @@ describe("GatewayApi Comment Service", () => {
 
     it("Verify Post Comment Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.get("@config").then((config) => {
                 cy.request({
                     method: "POST",
@@ -119,7 +141,6 @@ describe("GatewayApi Comment Service", () => {
 
     it("Verify Put Comment Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.get("@config").then((config) => {
                 cy.request({
                     method: "PUT",
@@ -154,7 +175,6 @@ describe("GatewayApi Comment Service", () => {
 
     it("Verify Delete Comment Forbidden", () => {
         cy.get("@tokens").then((tokens) => {
-            cy.log("Tokens", tokens);
             cy.get("@config").then((config) => {
                 cy.request({
                     method: "DELETE",

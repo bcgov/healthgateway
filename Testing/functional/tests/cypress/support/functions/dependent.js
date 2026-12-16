@@ -3,5 +3,5 @@ export function getCardSelector(hdid) {
 }
 
 export function getTabButtonSelector(hdid, tab) {
-    return `#${tab}-tab-button-${hdid}`;
+    return `[data-testid=${tab}-tab-button-${hdid}]`;
 }

@@ -1,5 +1,13 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { stubImmunizations } from "../../../support/functions/immunization";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 describe("Immunization History Report", () => {
     let sensitiveDocText =
@@ -7,8 +15,7 @@ describe("Immunization History Report", () => {
 
     beforeEach(() => {
         cy.setupDownloads();
-        let isLoading = false;
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -16,36 +23,34 @@ describe("Immunization History Report", () => {
                 },
             ],
         });
-        cy.intercept("GET", "**/Immunization?hdid=*", (req) => {
-            if (!isLoading) {
-                req.reply({
-                    fixture: "ImmunizationService/immunizationrefresh.json",
-                });
-            } else {
-                req.reply({
-                    fixture: "ImmunizationService/immunization.json",
+        stubImmunizations("ImmunizationService/immunization.json");
+        // Any PDF will do for the download; the API wraps it as a Report.
+        cy.fixture("LaboratoryService/laboratoryReportPdf.json").then(
+            ({ resourcePayload }) => {
+                cy.intercept("POST", "**/Report", {
+                    statusCode: 200,
+                    body: {
+                        resourcePayload: {
+                            fileName: "HealthGatewayImmunizationReport.pdf",
+                            data: resourcePayload.data,
+                        },
+                        totalResultCount: 1,
+                        pageIndex: null,
+                        pageSize: null,
+                        resultStatus: 1,
+                        resultError: null,
+                    },
                 });
             }
-            isLoading = !isLoading;
-        });
+        );
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
+        fakeLogin("/reports");
     });
 
     it("Validate Immunization History Report", () => {
         cy.vSelect("[data-testid=report-type]", "Immunizations");
-
-        // Test refresh by checking if skeleton is displayed or not
-        cy.get("[data-testid=table-skeleton-loader]").should("be.visible");
-
-        cy.get("[data-testid=table-skeleton-loader]").should("not.exist");
 
         cy.get("[data-testid=report-sample]").scrollTo("bottom", {
             ensureScrollable: false,
@@ -83,7 +88,9 @@ describe("Immunization History Report", () => {
             .should("be.enabled", "be.visible")
             .click();
 
-        cy.get("[data-testid=export-record-menu] .v-list-item").first().click();
+        cy.get("[data-testid=export-record-menu] [role=menuitem]")
+            .first()
+            .click();
 
         cy.get("[data-testid=generic-message-modal]").should("be.visible");
 
@@ -103,10 +110,8 @@ describe("Export Reports - Immunizations - Invalid Doses", () => {
         const validDoseDate1 = "2021-Jul-14";
         const invalidDoseDate1 = "2021-Mar-30";
 
-        cy.intercept("GET", "**/Immunization?hdid=*", {
-            fixture: "ImmunizationService/immunizationInvalidDoses.json",
-        });
-        cy.configureSettings({
+        stubImmunizations("ImmunizationService/immunizationInvalidDoses.json");
+        configureFakeSettings({
             datasets: [
                 {
                     name: "immunization",
@@ -117,12 +122,7 @@ describe("Export Reports - Immunizations - Invalid Doses", () => {
 
         setupStandardFixtures();
 
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/reports"
-        );
+        fakeLogin("/reports");
 
         cy.vSelect("[data-testid=report-type]", "Immunizations");
 

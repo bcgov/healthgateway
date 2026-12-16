@@ -1,5 +1,13 @@
-import { AuthMethod } from "../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../support/functions/fakeEnvironment";
+import { FakeUser } from "../../../support/functions/fakeKeycloak";
 import { setupStandardFixtures } from "../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 const logoutCompletePath = "/logoutComplete";
 const registrationPath = "/registration";
@@ -29,40 +37,35 @@ describe("Registration Page", () => {
                 "UserProfileService/userProfileUnregisteredRegistered.json",
         });
 
-        cy.configureSettings({});
-        cy.login(
-            Cypress.env("keycloak.unregistered.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
-        );
+        configureFakeSettings({});
+        fakeLogin(homePath, { user: FakeUser.Unregistered });
 
-        cy.contains("#subject", "Registration").should("be.visible");
+        cy.contains("[data-testid=subject]", "Registration").should(
+            "be.visible"
+        );
         cy.location("pathname").should("eq", registrationPath);
 
         cy.get("[data-testid=sidebar]").should("not.exist");
         cy.get("[data-testid=footer]").should("not.exist");
 
-        cy.get("[data-testid=emailCheckbox] input")
-            .uncheck()
-            .should("not.be.checked");
+        cy.setChecked("[data-testid=emailCheckbox]", false);
         cy.get("[data-testid=emailInput]")
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
+            .should("be.disabled")
             .should("have.value", "");
         cy.get("[data-testid=emailConfirmationInput]")
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
+            .should("be.disabled")
             .should("have.value", "");
-        cy.get("[data-testid=sms-checkbox] input")
-            .uncheck()
-            .should("not.be.checked");
+        cy.setChecked("[data-testid=sms-checkbox]", false);
         cy.get("[data-testid=smsNumberInput]")
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
+            .should("be.disabled")
             .should("have.value", "");
-        cy.get("[data-testid=acceptCheckbox] input")
-            .should("be.enabled")
-            .check();
+        cy.setChecked("[data-testid=acceptCheckbox]");
         cy.get("[data-testid=registerButton]")
-            .should("be.visible", "be.enabled")
+            .should("be.visible")
+            .and("be.enabled")
             .click();
         cy.location("pathname").should("eq", homePath);
     });
@@ -84,13 +87,8 @@ describe("Registration Page", () => {
             statusCode: 500,
         });
 
-        cy.configureSettings({});
-        cy.login(
-            Cypress.env("keycloak.unregistered.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            homePath
-        );
+        configureFakeSettings({});
+        fakeLogin(homePath, { user: FakeUser.Unregistered });
 
         cy.get("[data-testid=clientRegistryErrorText]").should("be.visible");
         cy.location("pathname").should("eq", registrationPath);

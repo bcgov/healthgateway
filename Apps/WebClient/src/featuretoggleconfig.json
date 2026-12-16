@@ -1,8 +1,8 @@
 {
     "homepage": {
-        "showFederalProofOfVaccination": true,
         "showRecommendationsLink": false,
         "showImmunizationRecordLink": true,
+        "showGetTheAppLink": true,
         "otherRecordSources": {
             "enabled": true,
             "sources": [
@@ -14,6 +14,9 @@
         }
     },
     "notificationCentre": {
+        "enabled": true
+    },
+    "darkMode": {
         "enabled": true
     },
     "timeline": {
@@ -65,16 +68,6 @@
             "enabled": true
         }
     ],
-    "covid19": {
-        "pcrTestEnabled": false,
-        "publicCovid19": {
-            "vaccineCardEnabled": true,
-            "showFederalProofOfVaccination": true
-        },
-        "proofOfVaccination": {
-            "exportPdf": false
-        }
-    },
     "dependents": {
         "enabled": true,
         "timelineEnabled": false,

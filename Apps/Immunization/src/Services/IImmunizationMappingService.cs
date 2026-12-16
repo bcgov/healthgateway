@@ -16,11 +16,11 @@
 namespace HealthGateway.Immunization.Services
 {
     using System.Collections.Generic;
-    using HealthGateway.Common.Data.Models.PHSA;
     using HealthGateway.Common.Models.Immunization;
     using HealthGateway.Common.Models.PHSA;
     using HealthGateway.Common.Models.PHSA.Recommendation;
     using HealthGateway.Immunization.Models;
+    using PatientDataImmunizationRecord = HealthGateway.PatientDataAccess.ImmunizationRecord;
 
     /// <summary>
     /// Service to map between models at different layers.
@@ -32,6 +32,11 @@ namespace HealthGateway.Immunization.Services
         /// <returns>The destination object.</returns>
         ImmunizationEvent MapToImmunizationEvent(ImmunizationViewResponse source);
 
+        /// <summary>Maps a PatientDataAccess ImmunizationRecord to an ImmunizationEvent.</summary>
+        /// <param name="source">The source object to transform.</param>
+        /// <returns>The destination object.</returns>
+        ImmunizationEvent MapToImmunizationEvent(PatientDataImmunizationRecord source);
+
         /// <summary>Maps model.</summary>
         /// <param name="source">The source object to transform.</param>
         /// <returns>The destination object.</returns>
@@ -41,11 +46,5 @@ namespace HealthGateway.Immunization.Services
         /// <param name="source">The source object to transform.</param>
         /// <returns>The destination object.</returns>
         LoadStateModel MapToLoadStateModel(PhsaLoadState source);
-
-        /// <summary>Maps model.</summary>
-        /// <param name="source">The source object to transform.</param>
-        /// <param name="personalHealthNumber">The patient's personal health number.</param>
-        /// <returns>The destination object.</returns>
-        VaccineStatus MapToVaccineStatus(VaccineStatusResult source, string? personalHealthNumber);
     }
 }

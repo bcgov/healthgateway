@@ -28,12 +28,17 @@ describe("System Analytics", () => {
         cy.intercept("GET", "**/CsvExport/GetUserFeedback").as(
             "getUserFeedback"
         );
-
-        cy.login(
-            Cypress.env("keycloak_username"),
-            Cypress.env("keycloak_password"),
-            "/analytics"
+        cy.intercept("GET", "**/CsvExport/GetYearOfBirthCounts*").as(
+            "getYearOfBirthCounts"
         );
+
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_username"),
+                keycloak_password,
+                "/analytics"
+            );
+        });
     });
 
     it("Verify system analytics stats downloads.", () => {
@@ -79,6 +84,7 @@ describe("System Analytics", () => {
         cy.get("[data-testid=year-of-birth-download-btn]")
             .should("be.visible")
             .click();
+        cy.wait("@getYearOfBirthCounts", { timeout });
 
         const fromDate = getTodayPlusDaysDate(-30);
         const toDate = getTodayPlusDaysDate(0);

@@ -28,7 +28,7 @@ function generateRandomString(length) {
 
 function loginWithKeycloakUI(username, password, path = "/dashboard") {
     let defaultPath =
-        username === Cypress.env("keycloak_support_username")
+        username === Cypress.expose("keycloak_support_username")
             ? "/support"
             : "/dashboard";
 
@@ -96,6 +96,13 @@ Cypress.on("uncaught:exception", (err) => {
     if (err.message.includes(resizeObserverLoopErr)) {
         return false;
     }
+    // Prevent the known service-worker.js registration failure from failing the test.
+    if (
+        err.message.includes("Failed to register a ServiceWorker") &&
+        err.message.includes("service-worker.js")
+    ) {
+        return false;
+    }
 });
 
 Cypress.Commands.add("logout", () => {
@@ -134,7 +141,6 @@ Cypress.Commands.add("login", (username, password, path) => {
 
                 cy.log("Creating OIDC StateStore in local storage.");
                 cy.log(`State ID:  ${stateId}`);
-                cy.log(`Generated Code Verifier: ${codeVerifier}`);
                 window.sessionStorage.setItem(
                     `oidc.${stateStore.id}`,
                     JSON.stringify(stateStore)
@@ -214,13 +220,25 @@ Cypress.Commands.add("validateTableLoad", (tableSelector) => {
 
 Cypress.Commands.add("disableServiceWorker", () => {
     cy.log("Unregistering ServiceWorker.");
-    cy.window().then((_win) => {
-        if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.getRegistrations().then((registrations) => {
-                registrations.forEach((registration) => {
-                    registration.unregister();
-                });
-            });
+    // Use the app's window, not the spec iframe's navigator, and cap the wait: getRegistrations()
+    // can stay pending, which would otherwise time out the calling hook. Before the first visit
+    // (the token login against deployed environments) the app frame is a blank page, where
+    // getRegistrations() rejects with InvalidStateError; that page has no service worker to remove.
+    cy.window().then((win) => {
+        if (!("serviceWorker" in win.navigator)) {
+            return;
         }
+        const unregister = win.navigator.serviceWorker
+            .getRegistrations()
+            .then((registrations) =>
+                Promise.all(
+                    registrations.map((registration) =>
+                        registration.unregister()
+                    )
+                )
+            )
+            .catch(() => undefined);
+        const giveUp = new Promise((resolve) => setTimeout(resolve, 5000));
+        return Promise.race([unregister, giveUp]).then(() => undefined);
     });
 });

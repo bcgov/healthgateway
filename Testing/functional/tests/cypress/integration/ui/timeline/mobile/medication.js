@@ -1,5 +1,12 @@
-import { AuthMethod } from "../../../../support/constants";
+import {
+    configureFakeSettings,
+    fakeLogin,
+    useFakeEnvironment,
+} from "../../../../support/functions/fakeEnvironment";
 import { setupStandardFixtures } from "../../../../support/functions/intercept";
+
+// Runs against the SPA alone: fixture configuration, fake Keycloak, every API call stubbed.
+useFakeEnvironment();
 
 function selectCardByDate(date) {
     cy.contains("[data-testid=entryCardDate]", date)
@@ -7,12 +14,13 @@ function selectCardByDate(date) {
         .scrollIntoView()
         .should("be.visible")
         .parents("[data-testid=timelineCard]")
-        .click();
+        .find("[data-testid=entryCardDetailsTitle]")
+        .click({ force: true });
 }
 
 describe("Medication", () => {
     beforeEach(() => {
-        cy.configureSettings({
+        configureFakeSettings({
             datasets: [
                 {
                     name: "medication",
@@ -27,12 +35,7 @@ describe("Medication", () => {
             fixture: "MedicationService/medicationStatement.json",
         });
         cy.viewport("iphone-6");
-        cy.login(
-            Cypress.env("keycloak.username"),
-            Cypress.env("keycloak.password"),
-            AuthMethod.KeyCloak,
-            "/timeline"
-        );
+        fakeLogin("/timeline");
     });
 
     it("Validate Card Details for Mobile", () => {

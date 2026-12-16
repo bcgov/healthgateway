@@ -24,7 +24,6 @@ namespace HealthGateway.PatientTests.Services
     using System.Threading.Tasks;
     using HealthGateway.AccountDataAccess.Patient;
     using HealthGateway.Common.Data.Constants;
-    using HealthGateway.Common.Models.PHSA;
     using HealthGateway.Common.Services;
     using HealthGateway.Patient.Constants;
     using HealthGateway.Patient.Services;
@@ -45,6 +44,7 @@ namespace HealthGateway.PatientTests.Services
         HealthGateway.Patient.Services.BcCancerScreening;
     using ServiceBcCancerScreeningType =
         HealthGateway.Patient.Models.BcCancerScreeningType;
+    using ServiceImmunizationRecord = HealthGateway.Patient.Services.ImmunizationRecord;
 
     public class PatientDataServiceTests
     {
@@ -205,6 +205,34 @@ namespace HealthGateway.PatientTests.Services
                 hospitalVisit.Provider);
         }
 
+        [Fact]
+        public void CanSerializeImmunization()
+        {
+            ServiceImmunizationRecord immunization = new()
+            {
+                ImmunizationId = "imms_123",
+                VaccineName = "Influenza",
+                Status = "Completed",
+                OccurrenceDateTime = DateTime.UtcNow,
+                ProviderOrClinic = "Vancouver Clinic",
+            };
+
+            PatientData[] data = [immunization];
+            PatientDataResponse response = new(data);
+
+            string serialized = JsonSerializer.Serialize(response);
+            serialized.ShouldNotBeNullOrEmpty();
+
+            PatientDataResponse deserialized = JsonSerializer.Deserialize<PatientDataResponse>(serialized).ShouldNotBeNull();
+
+            ServiceImmunizationRecord actual = deserialized.Items.ShouldHaveSingleItem().ShouldBeOfType<ServiceImmunizationRecord>();
+            actual.ImmunizationId.ShouldBe(immunization.ImmunizationId);
+            actual.VaccineName.ShouldBe(immunization.VaccineName);
+            actual.Status.ShouldBe(immunization.Status);
+            actual.OccurrenceDateTime.ShouldBe(immunization.OccurrenceDateTime);
+            actual.ProviderOrClinic.ShouldBe(immunization.ProviderOrClinic);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -222,12 +250,12 @@ namespace HealthGateway.PatientTests.Services
                 q => q.Pid == this.pid && q.Categories.Any(c => c == HealthCategory.OrganDonorRegistrationStatus),
                 expected);
 
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(canAccessDataSource);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientDataResponse result = await sut.QueryAsync(new PatientDataQuery(this.hdid, [PatientDataType.OrganDonorRegistrationStatus]), CancellationToken.None)
                 ;
@@ -264,12 +292,12 @@ namespace HealthGateway.PatientTests.Services
             patientDataRepository.AttachMockQuery<HealthQuery>(
                 q => q.Pid == this.pid && q.Categories.Any(c => c == HealthCategory.BcCancerScreening),
                 expected);
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(canAccessDataSource);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientDataResponse result = await sut.QueryAsync(new PatientDataQuery(this.hdid, [PatientDataType.BcCancerScreening]), CancellationToken.None)
                 ;
@@ -310,12 +338,12 @@ namespace HealthGateway.PatientTests.Services
             patientDataRepository.AttachMockQuery<HealthQuery>(
                 q => q.Pid == this.pid && q.Categories.Any(c => c == HealthCategory.DiagnosticImaging),
                 expected);
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(canAccessDataSource);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientDataResponse result = await sut.QueryAsync(new PatientDataQuery(this.hdid, [PatientDataType.DiagnosticImaging]), CancellationToken.None);
 
@@ -351,19 +379,19 @@ namespace HealthGateway.PatientTests.Services
                 HealthAuthority = "Provincial Health Services Authority",
                 AdmitDateTime = new DateTime(2022, 5, 2, 13, 42, 59, DateTimeKind.Unspecified),
                 EndDateTime = new DateTime(2022, 5, 2, 14, 27, 0, DateTimeKind.Unspecified),
-                Provider = "Plisvci, B",
+                Clinicians = [new() { DisplayName = "Plisvci, B" }],
             };
 
             Mock<IPatientDataRepository> patientDataRepository = new();
             patientDataRepository.AttachMockQuery<HealthQuery>(
                 q => q.Pid == this.pid && q.Categories.Any(c => c == HealthCategory.HospitalVisits),
                 expected);
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(canAccessDataSource);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientDataResponse result = await sut.QueryAsync(new PatientDataQuery(this.hdid, [PatientDataType.HospitalVisits]), CancellationToken.None);
 
@@ -377,7 +405,62 @@ namespace HealthGateway.PatientTests.Services
                 actual.HealthAuthority.ShouldBe(expected.HealthAuthority);
                 actual.AdmitDateTime.ShouldBe(expected.AdmitDateTime);
                 actual.EndDateTime.ShouldBe(expected.EndDateTime);
-                actual.Provider.ShouldBe(expected.Provider);
+                actual.Provider.ShouldBe(expected.Clinicians!.First().DisplayName);
+            }
+            else
+            {
+                result.Items.ShouldBeEmpty();
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task CanGetImmunizationData(bool canAccessDataSource)
+        {
+            PatientDataAccess.ImmunizationRecord expected = new()
+            {
+                Id = "imms_7202674_93701284",
+                ImmunizationId = "imms_7202674_93701284",
+                VaccineName = "Influenza",
+                Status = "Completed",
+                OccurrenceDateTime = new DateTime(2023, 1, 10, 12, 0, 0, DateTimeKind.Unspecified),
+                ProviderOrClinic = "Vancouver Clinic",
+                Agents =
+                [
+                    new PatientDataAccess.ImmunizationAgent
+                    {
+                        Code = "FLU",
+                        Name = "Influenza Agent",
+                        LotNumber = "LOT123",
+                        ProductName = "FluShield",
+                    },
+                ],
+            };
+
+            Mock<IPatientDataRepository> patientDataRepository = new();
+            patientDataRepository.AttachMockQuery<HealthQuery>(
+                q => q.Pid == this.pid && q.Categories.Any(c => c == HealthCategory.Immunization),
+                expected);
+
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
+
+            Mock<IPatientRepository> patientRepository = new();
+            patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(canAccessDataSource);
+
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
+
+            PatientDataResponse result = await sut.QueryAsync(new PatientDataQuery(this.hdid, [PatientDataType.Immunization]), CancellationToken.None);
+
+            if (canAccessDataSource)
+            {
+                ServiceImmunizationRecord actual = result.Items.ShouldHaveSingleItem().ShouldBeOfType<ServiceImmunizationRecord>();
+                actual.ImmunizationId.ShouldBe(expected.ImmunizationId);
+                actual.VaccineName.ShouldBe(expected.VaccineName);
+                actual.Status.ShouldBe(expected.Status);
+                actual.OccurrenceDateTime.ShouldBe(expected.OccurrenceDateTime);
+                actual.ProviderOrClinic.ShouldBe(expected.ProviderOrClinic);
+                actual.Agents.ShouldNotBeNull().ShouldHaveSingleItem().Code.ShouldBe("FLU");
             }
             else
             {
@@ -395,12 +478,12 @@ namespace HealthGateway.PatientTests.Services
                 q => q.Pid == this.pid && q.FileId == expected.FileId,
                 expected);
 
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientFileResponse? result = await sut.QueryAsync(new Patient.Services.PatientFileQuery(this.hdid, expected.FileId), CancellationToken.None);
 
@@ -417,30 +500,25 @@ namespace HealthGateway.PatientTests.Services
             Mock<IPatientDataRepository> patientDataRepository = new();
             patientDataRepository.AttachMockQuery<PatientFileQuery>(q => q.Pid == this.pid && q.FileId == fileId);
 
-            Mock<IPersonalAccountsService> personalAccountService = this.GetMockPersonalAccountService();
+            Mock<IPatientIdentifierService> patientIdentifierService = this.GetMockPatientIdentifierService();
 
             Mock<IPatientRepository> patientRepository = new();
             patientRepository.Setup(p => p.CanAccessDataSourceAsync(It.IsAny<string>(), It.IsAny<DataSource>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, personalAccountService.Object, MappingService);
+            PatientDataService sut = new(patientDataRepository.Object, patientRepository.Object, patientIdentifierService.Object, MappingService);
 
             PatientFileResponse? result = await sut.QueryAsync(new Patient.Services.PatientFileQuery(this.hdid, fileId), CancellationToken.None);
 
             result.ShouldBeNull();
         }
 
-        private Mock<IPersonalAccountsService> GetMockPersonalAccountService()
+        private Mock<IPatientIdentifierService> GetMockPatientIdentifierService()
         {
-            Mock<IPersonalAccountsService> personalAccountService = new();
-            personalAccountService.Setup(o => o.GetPersonalAccountAsync(this.hdid, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(
-                    new PersonalAccount
-                    {
-                        Id = Guid.NewGuid(),
-                        PatientIdentity = new PatientIdentity { Pid = this.pid },
-                    });
+            Mock<IPatientIdentifierService> patientIdentifierService = new();
+            patientIdentifierService.Setup(o => o.GetPatientIdentifierAsync(this.hdid, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(this.pid);
 
-            return personalAccountService;
+            return patientIdentifierService;
         }
     }
 }
