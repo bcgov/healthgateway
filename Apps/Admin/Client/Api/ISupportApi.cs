@@ -64,14 +64,6 @@ public interface ISupportApi
     Task BlockAccessAsync(string hdid, BlockAccessRequest request);
 
     /// <summary>
-    /// Requests a refresh of cached health data for a specified personal health number (PHN) and system source.
-    /// </summary>
-    /// <param name="request">The request containing the PHN and source system.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [Post("/Patient/RefreshHealthData")]
-    Task RequestHealthDataRefreshAsync(HealthDataStatusRequest request);
-
-    /// <summary>
     /// Schedules an overnight check and repair of health data for a specified personal health number (PHN) and system source.
     /// </summary>
     /// <param name="request">The request containing the PHN and source system.</param>

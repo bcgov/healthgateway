@@ -57,21 +57,6 @@ namespace HealthGateway.Admin.Server.Api
         Task<HealthDataResponse> HealthDataStatusAsync([Body] HealthDataStatusRequest request, CancellationToken ct = default);
 
         /// <summary>
-        /// Queues a request to refresh cached health data for a specified personal health number (PHN) and system source.
-        /// </summary>
-        /// <param name="request">
-        /// The request containing the personal health number (PHN) and the source system identifier to refresh data from.
-        /// </param>
-        /// <param name="ct">
-        /// A <see cref="CancellationToken"/> that can be used to cancel the asynchronous operation.
-        /// </param>
-        /// <returns>
-        /// A task that represents the asynchronous operation.
-        /// </returns>
-        [Post("/patient/health-data/queue-refresh")]
-        Task HealthDataQueueRefreshAsync([Body] HealthDataStatusRequest request, CancellationToken ct = default);
-
-        /// <summary>
         /// Creates a refresh request for the specified personal health number (PHN) and system source.
         /// </summary>
         /// <param name="request">
