@@ -1,41 +1,28 @@
 # Disabled Cypress tests
 
-Cypress tests that are switched off on purpose, why, and how to switch them back on. This covers the
-Web Client suite (`Testing/functional/tests`) and the Admin suite (`Apps/Admin/Tests/Functional`).
+Cypress tests that are switched off on purpose, why, and how to switch them back on. This covers the Web Client suite (`Testing/functional/tests`) and the Admin suite (`Apps/Admin/Tests/Functional`).
 
-To re-enable a test, change `it.skip(` back to `it(`, delete the comment above it, run the spec, and
-remove its entry here. List every skipped test in both suites with:
+To re-enable a test, change `it.skip(` back to `it(`, delete the comment above it, run the spec, and remove its entry here. List every skipped test in both suites with:
 
 ```bash
 grep -rn -B1 "it\\.skip(" Testing/functional/tests/cypress/integration Apps/Admin/Tests/Functional/cypress/integration
 ```
 
-Tests disabled from 2026-12-04 on have a comment ending `See Testing/functional/tests/disabled.md`
-(find them with `grep -rn "disabled.md"` over the same folders). Older skips have their own comment, or none; they are listed under
-[Disabled before 2026-12-04](#disabled-before-2026-12-04).
+Tests disabled from 2026-12-04 on have a comment ending `See Testing/functional/tests/disabled.md` (find them with `grep -rn "disabled.md"` over the same folders). Older skips have their own comment, or none; they are listed under [Disabled before 2026-12-04](#disabled-before-2026-12-04).
 
 ## Admin: PHSA dev admin API returns 500 (disabled 2026-12-04)
 
 ### Why
 
-`Apps/Admin/Tests/Functional/cypress/integration/e2e/patient-details-write.cy.js` › Patient details
-page as admin user › Verify profile, account, dataset access and manage tab details.
+`Apps/Admin/Tests/Functional/cypress/integration/e2e/patient-details-write.cy.js` › Patient details page as admin user › Verify profile, account, dataset access and manage tab details.
 
-The PHSA admin API in dev (`https://phsa-ccd-dev.azure-api.net/healthgatewayadmin`) returns
-500 after about 13 seconds for `POST personal-accounts/status` and
-`POST patient/health-data/queue-refresh`. The Admin server turns those into 502 for
-`GET /v1/api/Support/PatientSupportDetails` and `POST /v1/api/Support/Patient/RefreshHealthData`.
-After a failed refresh the Account tab does not reload the patient details, so the test cannot
-continue. This failed in dev runs 8672, 8676 and 8680 (Cypress Cloud project `rccf87`) and fails the
-same way against a local Admin. The PHSA team is looking at it.
+The PHSA admin API in dev (`https://phsa-ccd-dev.azure-api.net/healthgatewayadmin`) returns 500 after about 13 seconds for `POST personal-accounts/status` and `POST patient/health-data/queue-refresh`. The Admin server turns those into 502 for `GET /v1/api/Support/PatientSupportDetails` and `POST /v1/api/Support/Patient/RefreshHealthData`. After a failed refresh the Account tab does not reload the patient details, so the test cannot continue. This failed in dev runs 8672, 8676 and 8680 (Cypress Cloud project `rccf87`) and fails the same way against a local Admin. The PHSA team is looking at it.
 
-The spec checks that each refresh returns 200, so while PHSA is still failing it stops at the
-refresh with `expected 502 to equal 200` instead of timing out.
+The spec checks that each refresh returns 200, so while PHSA is still failing it stops at the refresh with `expected 502 to equal 200` instead of timing out.
 
 ### How to re-enable
 
-1. In `patient-details-write.cy.js`, delete the `// Disabled: ...` comment and change `it.skip(`
-   back to `it(`.
+1. In `patient-details-write.cy.js`, delete the `// Disabled: ...` comment and change `it.skip(` back to `it(`.
 2. Run it:
 
 ```bash
@@ -50,33 +37,20 @@ npm run lint
 
 ### Why
 
-`Testing/functional/tests/cypress/integration/e2e/pages/home.js` › Home Page › Home - Link should open
-recommendations dialog.
+`Testing/functional/tests/cypress/integration/e2e/pages/home.js` › Home Page › Home - Link should open recommendations dialog.
 
-The ClientApp calls Immunization V1 while Test and Production serve V1 only (`useV1` in
-`Apps/WebClient/src/ClientApp/src/services/immunization.service.ts`). The suite follows the
-`immunizationApiVersion` setting in `cypress.config.js` (`expose`, default `"1"`); see
-`cypress/support/functions/immunization.js`. Stubbed (`ui/`) specs use the V2-shaped fixtures, wrapped in
-the V1 envelope when the setting is 1, so they pass on either version.
+The ClientApp calls Immunization V1 while Test and Production serve V1 only (`useV1` in `Apps/WebClient/src/ClientApp/src/services/immunization.service.ts`). The suite follows the `immunizationApiVersion` setting in `cypress.config.js` (`expose`, default `"1"`); see `cypress/support/functions/immunization.js`. Stubbed (`ui/`) specs use the V2-shaped fixtures, wrapped in the V1 envelope when the setting is 1, so they pass on either version.
 
-This e2e test reads real data for the `keycloak.username` user. On 2026-12-04, V1 returned
-10 immunizations and **no recommendations** for that user, and V2 returned 8 immunizations and
-11 recommendations. So the test runs only when `immunizationApiVersion` is 2 and is reported as
-pending on V1.
+This e2e test reads real data for the `keycloak.username` user. On 2026-12-04, V1 returned 10 immunizations and **no recommendations** for that user, and V2 returned 8 immunizations and 11 recommendations. So the test runs only when `immunizationApiVersion` is 2 and is reported as pending on V1.
 
 ### How to re-enable
 
-- **When the ClientApp moves back to V2:** set `useV1 = false` in the client and
-  `immunizationApiVersion: "2"` in `cypress.config.js`. The test runs again with no spec change.
-  Setting only the Cypress value is not enough while the client still calls V1.
-- **To run it on V1:** pick a test user whose V1 data has recommendations, then replace
-  `itOnImmunizationV2(` with `it(` and delete `itOnImmunizationV2` and its comment.
+- **When the ClientApp moves back to V2:** set `useV1 = false` in the client and `immunizationApiVersion: "2"` in `cypress.config.js`. The test runs again with no spec change. Setting only the Cypress value is not enough while the client still calls V1.
+- **To run it on V1:** pick a test user whose V1 data has recommendations, then replace `itOnImmunizationV2(` with `it(` and delete `itOnImmunizationV2` and its comment.
 
 ## Disabled before 2026-12-04
 
-These Web Client tests were already skipped before the 2026-12-04 review. The reason is the
-comment above each test, or the commit that skipped it. Check with the ticket's owner before
-re-enabling: several depend on a feature or test data that may still be missing.
+These Web Client tests were already skipped before the 2026-12-04 review. The reason is the comment above each test, or the commit that skipped it. Check with the ticket's owner before re-enabling: several depend on a feature or test data that may still be missing.
 
 | Spec (`Testing/functional/tests/cypress/integration/`) | Test | Skipped by | Reason |
 | --- | --- | --- | --- |

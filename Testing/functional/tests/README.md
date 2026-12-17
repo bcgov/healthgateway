@@ -6,8 +6,7 @@ Implements functional tests for Health Gateway using Cypress.io tooling.
 
 A Developer should have gone through the Health Gateway installation and configuration.
 
-The developer should re-seed his/her database by connecting to the DB using PGAdmin or another client tool and running
-cypress/db/seed.sql
+The developer should re-seed his/her database by connecting to the DB using PGAdmin or another client tool and running cypress/db/seed.sql
 
 ## Cypress
 
@@ -34,12 +33,9 @@ Create a cypress.env.json and update with passwords or any other environment var
 
 #### Cypress 16 environment values
 
-Keep passwords, client secrets, and other sensitive values in the ignored
-`cypress.env.json` file or provide them through the CI `--env` option. Retrieve
-sensitive values in tests with `cy.env()`; do not use `Cypress.env()`.
+Keep passwords, client secrets, and other sensitive values in the ignored `cypress.env.json` file or provide them through the CI `--env` option. Retrieve sensitive values in tests with `cy.env()`; do not use `Cypress.env()`.
 
-Use `Cypress.expose()` only for public values that browser-side test code must
-read. Do not expose passwords, secrets, access tokens, or client credentials.
+Use `Cypress.expose()` only for public values that browser-side test code must read. Do not expose passwords, secrets, access tokens, or client credentials.
 
 ### Running Interactively
 
