@@ -19,6 +19,7 @@ namespace HealthGateway.Admin.Tests.Services
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
     using AutoMapper;
@@ -41,6 +42,7 @@ namespace HealthGateway.Admin.Tests.Services
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Logging;
     using Moq;
+    using Refit;
     using Xunit;
     using Address = HealthGateway.AccountDataAccess.Patient.Address;
     using Name = HealthGateway.Admin.Common.Models.Name;
@@ -624,7 +626,6 @@ namespace HealthGateway.Admin.Tests.Services
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
         [Theory]
         [InlineData(SystemSource.DiagnosticImaging)]
-        [InlineData(SystemSource.Laboratory)]
         public async Task ShouldRequestHealthDataRefresh(SystemSource system)
         {
             // Arrange
@@ -641,6 +642,63 @@ namespace HealthGateway.Admin.Tests.Services
                     It.Is<HealthDataStatusRequest>(x => x.Phn == Phn && x.System == system),
                     It.IsAny<CancellationToken>()),
                 Times.Once());
+        }
+
+        /// <summary>
+        /// ScheduleHealthDataRefreshAsync - Happy Path.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task ShouldScheduleHealthDataRefresh()
+        {
+            // Arrange
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            hgAdminApiMock
+                .Setup(s => s.HealthDataRefreshRequestAsync(It.IsAny<HealthDataStatusRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(
+                    new HealthDataRefreshRequestResponse
+                    {
+                        RequestId = Guid.NewGuid(),
+                        System = SystemSource.Laboratory,
+                        Status = RefreshRequestStatus.Queued,
+                        RequestedDateTime = DateTime.UtcNow,
+                    });
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            HealthDataStatusRequest request = new() { Phn = Phn, System = SystemSource.Laboratory };
+
+            // Act
+            await service.ScheduleHealthDataRefreshAsync(request);
+
+            // Verify
+            hgAdminApiMock.Verify(
+                v => v.HealthDataRefreshRequestAsync(
+                    It.Is<HealthDataStatusRequest>(x => x.Phn == Phn && x.System == SystemSource.Laboratory),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            hgAdminApiMock.Verify(
+                v => v.HealthDataQueueRefreshAsync(It.IsAny<HealthDataStatusRequest>(), It.IsAny<CancellationToken>()),
+                Times.Never());
+        }
+
+        /// <summary>
+        /// ScheduleHealthDataRefreshAsync - Upstream failure is not caught.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task ShouldThrowApiExceptionWhenScheduleHealthDataRefreshFails()
+        {
+            // Arrange
+            ApiException apiException = await RefitExceptionUtil.CreateApiException(HttpStatusCode.InternalServerError);
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            hgAdminApiMock
+                .Setup(s => s.HealthDataRefreshRequestAsync(It.IsAny<HealthDataStatusRequest>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(apiException);
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            HealthDataStatusRequest request = new() { Phn = Phn, System = SystemSource.Laboratory };
+
+            // Act and Assert
+            ApiException actualException = await Assert.ThrowsAsync<ApiException>(() => service.ScheduleHealthDataRefreshAsync(request));
+            Assert.Same(apiException, actualException);
         }
 
         private static PatientSupportResult GetExpectedPatientSupportDetails(PatientModel? patient, UserProfile? profile)

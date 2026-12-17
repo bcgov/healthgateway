@@ -133,6 +133,53 @@ describe("Patient details as admin", () => {
         );
     });
 
+    it("Verify labs overnight check and repair", () => {
+        cy.intercept("POST", "**/Support/Patient/ScheduleHealthDataRefresh*", {
+            statusCode: 200,
+        }).as("scheduleHealthDataRefresh");
+
+        performSearch("PHN", phn);
+
+        selectPatientTab("Account");
+
+        cy.get("[data-testid=labs-cache-refresh-button]")
+            .should("contain.text", "Schedule overnight check and repair")
+            .click();
+
+        cy.wait("@scheduleHealthDataRefresh");
+        cy.contains(
+            ".mud-snackbar",
+            "Overnight check and repair scheduled successfully."
+        ).should("be.visible");
+    });
+
+    it("Verify labs overnight check and repair error", () => {
+        cy.intercept("POST", "**/Support/Patient/ScheduleHealthDataRefresh*", {
+            statusCode: 502,
+            body: {
+                type: "Health Gateway Exception",
+                title: "Error during processing",
+                status: 502,
+                detail: "Communication error",
+            },
+        }).as("scheduleHealthDataRefresh");
+
+        performSearch("PHN", phn);
+
+        selectPatientTab("Account");
+
+        cy.get("[data-testid=labs-cache-refresh-button]").click();
+
+        cy.wait("@scheduleHealthDataRefresh");
+        cy.contains(
+            ".mud-snackbar",
+            "Unable to schedule overnight check and repair. Please try again later."
+        ).should("be.visible");
+        cy.get("[data-testid=labs-cache-refresh-button]").should(
+            "not.be.disabled"
+        );
+    });
+
     it("Verify patient deceased", () => {
         performSearch("PHN", phnPatientDeceased);
 

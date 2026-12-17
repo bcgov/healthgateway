@@ -107,6 +107,7 @@ namespace HealthGateway.Admin.Client.Components.Details
             this.ResetHealthDataState();
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshImagingCacheSuccessAction>(this, this.DisplayRefreshImagingCacheSuccessful);
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheSuccessAction>(this, this.DisplayRefreshLabsCacheSuccessful);
+            this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheFailureAction>(this, this.DisplayRefreshLabsCacheFailed);
         }
 
         private void ResetHealthDataState()
@@ -138,7 +139,7 @@ namespace HealthGateway.Admin.Client.Components.Details
 
         private void DisplayRefreshLabsCacheSuccessful(HealthDataActions.RefreshLabsCacheSuccessAction action)
         {
-            this.Snackbar.Add("Labs data refresh submitted successfully.", Severity.Success);
+            this.Snackbar.Add("Overnight check and repair scheduled successfully.", Severity.Success);
 
             this.Dispatcher.Dispatch(
                 new PatientDetailsActions.LoadAction
@@ -146,6 +147,11 @@ namespace HealthGateway.Admin.Client.Components.Details
                     QueryType = ClientRegistryType.Phn,
                     QueryString = this.Phn,
                 });
+        }
+
+        private void DisplayRefreshLabsCacheFailed(HealthDataActions.RefreshLabsCacheFailureAction action)
+        {
+            this.Snackbar.Add("Unable to schedule overnight check and repair. Please try again later.", Severity.Error);
         }
     }
 }

@@ -70,6 +70,22 @@ namespace HealthGateway.Admin.Server.Api
         /// </returns>
         [Post("/patient/health-data/queue-refresh")]
         Task HealthDataQueueRefreshAsync([Body] HealthDataStatusRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Creates a refresh request for the specified personal health number (PHN) and system source.
+        /// </summary>
+        /// <param name="request">
+        /// The request containing the personal health number (PHN) and the source system identifier to refresh data from.
+        /// </param>
+        /// <param name="ct">
+        /// A <see cref="CancellationToken"/> that can be used to cancel the asynchronous operation.
+        /// </param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. The task result contains a
+        /// <see cref="HealthDataRefreshRequestResponse"/> describing the created refresh request.
+        /// </returns>
+        [Post("/patient/health-data/refresh-requests")]
+        Task<HealthDataRefreshRequestResponse> HealthDataRefreshRequestAsync([Body] HealthDataStatusRequest request, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -120,6 +136,55 @@ namespace HealthGateway.Admin.Server.Api
         /// </returns>
         [JsonPropertyName("system")]
         public SystemSource System { get; init; }
+    }
+
+    /// <summary>
+    /// Represents the response describing a health data refresh request.
+    /// </summary>
+    [ExcludeFromCodeCoverage]
+    public record HealthDataRefreshRequestResponse
+    {
+        /// <summary>
+        /// Gets the unique identifier of the refresh request.
+        /// </summary>
+        [JsonPropertyName("requestId")]
+        public Guid RequestId { get; init; }
+
+        /// <summary>
+        /// Gets the system source the refresh request is for.
+        /// </summary>
+        [JsonPropertyName("system")]
+        public SystemSource System { get; init; }
+
+        /// <summary>
+        /// Gets the status of the refresh request.
+        /// </summary>
+        [JsonPropertyName("status")]
+        public RefreshRequestStatus Status { get; init; }
+
+        /// <summary>
+        /// Gets the date and time the refresh was requested.
+        /// </summary>
+        [JsonPropertyName("requestedDateTime")]
+        public DateTime RequestedDateTime { get; init; }
+
+        /// <summary>
+        /// Gets the date and time the refresh request completed, if it has.
+        /// </summary>
+        [JsonPropertyName("completedDateTime")]
+        public DateTime? CompletedDateTime { get; init; }
+
+        /// <summary>
+        /// Gets the date and time the refresh request failed, if it has.
+        /// </summary>
+        [JsonPropertyName("failedDateTime")]
+        public DateTime? FailedDateTime { get; init; }
+
+        /// <summary>
+        /// Gets the reason the refresh request failed, if it has.
+        /// </summary>
+        [JsonPropertyName("failureReason")]
+        public string? FailureReason { get; init; }
     }
 
     /// <summary>
