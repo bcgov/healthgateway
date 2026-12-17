@@ -40,7 +40,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                     System = SystemSource.DiagnosticImaging,
                 };
 
-                await supportApi.RequestHealthDataRefreshAsync(request);
+                await supportApi.ScheduleHealthDataRefreshAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.RefreshImagingCacheSuccessAction());
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)

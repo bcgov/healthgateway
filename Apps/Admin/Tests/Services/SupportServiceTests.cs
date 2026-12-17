@@ -620,36 +620,14 @@ namespace HealthGateway.Admin.Tests.Services
         }
 
         /// <summary>
-        /// RequestHealthDataRefreshAsync - Happy Path.
-        /// </summary>
-        /// <param name="system">The value to identify which patient's refresh status should be queried.</param>
-        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Theory]
-        [InlineData(SystemSource.DiagnosticImaging)]
-        public async Task ShouldRequestHealthDataRefresh(SystemSource system)
-        {
-            // Arrange
-            Mock<IHgAdminApi> hgAdminApiMock = new();
-            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
-            HealthDataStatusRequest request = new() { Phn = Phn, System = system };
-
-            // Act
-            await service.RequestHealthDataRefreshAsync(request);
-
-            // Verify
-            hgAdminApiMock.Verify(
-                v => v.HealthDataQueueRefreshAsync(
-                    It.Is<HealthDataStatusRequest>(x => x.Phn == Phn && x.System == system),
-                    It.IsAny<CancellationToken>()),
-                Times.Once());
-        }
-
-        /// <summary>
         /// ScheduleHealthDataRefreshAsync - Happy Path.
         /// </summary>
+        /// <param name="system">The value to identify which system's refresh should be scheduled.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-        [Fact]
-        public async Task ShouldScheduleHealthDataRefresh()
+        [Theory]
+        [InlineData(SystemSource.Laboratory)]
+        [InlineData(SystemSource.DiagnosticImaging)]
+        public async Task ShouldScheduleHealthDataRefresh(SystemSource system)
         {
             // Arrange
             Mock<IHgAdminApi> hgAdminApiMock = new();
@@ -659,12 +637,12 @@ namespace HealthGateway.Admin.Tests.Services
                     new HealthDataRefreshRequestResponse
                     {
                         RequestId = Guid.NewGuid(),
-                        System = SystemSource.Laboratory,
+                        System = system,
                         Status = RefreshRequestStatus.Queued,
                         RequestedDateTime = DateTime.UtcNow,
                     });
             ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
-            HealthDataStatusRequest request = new() { Phn = Phn, System = SystemSource.Laboratory };
+            HealthDataStatusRequest request = new() { Phn = Phn, System = system };
 
             // Act
             await service.ScheduleHealthDataRefreshAsync(request);
@@ -672,12 +650,9 @@ namespace HealthGateway.Admin.Tests.Services
             // Verify
             hgAdminApiMock.Verify(
                 v => v.HealthDataRefreshRequestAsync(
-                    It.Is<HealthDataStatusRequest>(x => x.Phn == Phn && x.System == SystemSource.Laboratory),
+                    It.Is<HealthDataStatusRequest>(x => x.Phn == Phn && x.System == system),
                     It.IsAny<CancellationToken>()),
                 Times.Once());
-            hgAdminApiMock.Verify(
-                v => v.HealthDataQueueRefreshAsync(It.IsAny<HealthDataStatusRequest>(), It.IsAny<CancellationToken>()),
-                Times.Never());
         }
 
         /// <summary>
