@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This repository is a multi-app .NET + React Native client monorepo. Use this guide to
-find build/lint/test commands and to follow the local code style. All paths below are
-relative to the repo root.
+This repository is a multi-app .NET + React Native client monorepo. Use this guide to find build/lint/test commands and to follow the local code style. All paths below are relative to the repo root.
 
 If you are an agent, read these files first:
 - `.editorconfig`
@@ -58,8 +56,7 @@ Notes:
 - For a specific test project, pass its `.csproj` path instead of the `.sln`.
 
 ### ClientApp
-See `Apps/WebClient/src/ClientApp/AGENTS.md` for its build, lint, unit test, and
-Maestro commands.
+See `Apps/WebClient/src/ClientApp/AGENTS.md` for its build, lint, unit test, and Maestro commands.
 
 ### Cypress functional tests (ClientApp web)
 ```bash
@@ -129,8 +126,7 @@ Source of truth:
 Key points:
 - Use `simple-import-sort` and remove unused imports.
 - ESLint runs over `cypress/**/*.js`.
-- In both Cypress folders, `npm run lint` only checks (`--max-warnings 0`) and
-  `npm run lintfix` writes fixes. This is the reverse of the ClientApp, where `lint` writes.
+- In both Cypress folders, `npm run lint` only checks (`--max-warnings 0`) and `npm run lintfix` writes fixes. This is the reverse of the ClientApp, where `lint` writes.
 
 ## Error Handling and Logging
 - Validate public method arguments where appropriate and use `ArgumentNullException`.
@@ -144,14 +140,8 @@ Key points:
 - Some analyzers are disabled in tests; do not rely on that in production code.
 
 ## Agent Notes
-- **Follow the delivery workflow in `develop.md`.** Find out which stage the developer is in
-  (planning, implementing, validating, or the pull request review), work only within that stage,
-  and stop at each gate for an explicit go-ahead.
-- **Hard rule: commit, push, reply on or resolve review threads only when the user
-  explicitly asks, each time.** By default leave changes in the working tree for the user
-  to review, commit, and push themselves. A request covers only what it names and only that
-  request. Never approve or merge a pull request, and never resolve a review thread the user
-  disputes (see `develop.md`).
+- **Follow the delivery workflow in `develop.md`.** Find out which stage the developer is in (planning, implementing, validating, or the pull request review), work only within that stage, and stop at each gate for an explicit go-ahead.
+- **Hard rule: commit, push, reply on or resolve review threads only when the user explicitly asks, each time.** By default leave changes in the working tree for the user to review, commit, and push themselves. A request covers only what it names and only that request. Never approve or merge a pull request, and never resolve a review thread the user disputes (see `develop.md`).
 - Many apps are independent; target the closest `.sln` or `.csproj` for faster builds.
 - Prefer narrow test execution (`--filter`) to keep CI cycles fast.
 - Keep changes localized and follow existing conventions in each app.

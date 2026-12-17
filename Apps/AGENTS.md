@@ -2,9 +2,7 @@
 
 **Architecture and context for the .NET services and shared libraries.**
 
-Read the repo-root `AGENTS.md` for build, lint, and test commands, code style, and agent notes. For the
-client app, read `WebClient/src/ClientApp/AGENTS.md`. This file covers what you only learn by reading
-several components together.
+Read the repo-root `AGENTS.md` for build, lint, and test commands, code style, and agent notes. For the client app, read `WebClient/src/ClientApp/AGENTS.md`. This file covers what you only learn by reading several components together.
 
 ## Request Flow
 
@@ -23,8 +21,7 @@ Client app (Expo + React Native: web, iOS, Android; Keycloak/BCSC auth)
                         ODRProxy (Online Drug Repository)
 ```
 
-The **Admin** portal (Blazor WASM + ASP.NET Core) talks directly to the same `Database` delegates and shared
-services rather than going through `GatewayApi`.
+The **Admin** portal (Blazor WASM + ASP.NET Core) talks directly to the same `Database` delegates and shared services rather than going through `GatewayApi`.
 
 ## Key Projects
 
@@ -50,8 +47,7 @@ services rather than going through `GatewayApi`.
 - **Messaging**: Azure Service Bus, with a DB outbox pattern as fallback.
 - **Background jobs**: Hangfire + `Hangfire.PostgreSql`.
 - **Observability**: Serilog (structured logs → Seq / App Insights) + OpenTelemetry (traces + metrics).
-- **Auth**: Keycloak (BC Login Proxy, realm `health-gateway-gold`) with BCSC as IdP; PHSA services use a v2
-  token-exchange pattern.
+- **Auth**: Keycloak (BC Login Proxy, realm `health-gateway-gold`) with BCSC as IdP; PHSA services use a v2 token-exchange pattern.
 - **Report generation**: CDOGS (Common Document Generation Service) for docx/xlsx downloads.
 
 ## Data Access Pattern
@@ -59,8 +55,7 @@ services rather than going through `GatewayApi`.
 Services use a layered delegate pattern:
 - `IXxxDelegate` in `Database`: direct EF Core DB access.
 - `IXxxService` in each service: business logic, calls delegates and other services.
-- External API clients are Refit interfaces in each project's `Api/` folder (e.g., `Immunization/src/Api/IImmunizationApi.cs`);
-  shared ones (CDOGS, Keycloak admin, token swap) are in `Common/src/Api/`.
+- External API clients are Refit interfaces in each project's `Api/` folder (e.g., `Immunization/src/Api/IImmunizationApi.cs`); shared ones (CDOGS, Keycloak admin, token swap) are in `Common/src/Api/`.
 
 ## Project Conventions
 

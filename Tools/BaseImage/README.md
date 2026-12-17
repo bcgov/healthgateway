@@ -7,9 +7,7 @@ oc process -f https://raw.githubusercontent.com/bcgov/healthgateway/dev/Tools/Ba
 ```
 ## Certificates
 
-This base image includes several trusted certificate files required by downstream services.
-All `.crt` files are stored in the same directory as the Dockerfile and are copied into
-`/usr/local/share/ca-certificates` during the build, followed by `update-ca-certificates`.
+This base image includes several trusted certificate files required by downstream services. All `.crt` files are stored in the same directory as the Dockerfile and are copied into `/usr/local/share/ca-certificates` during the build, followed by `update-ca-certificates`.
 
 To add or update a certificate:
 
