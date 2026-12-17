@@ -229,11 +229,18 @@ describe("Patient details page as admin user", () => {
 
         cy.log("Verify Refresh Laboratory Cache ");
         cy.get("[data-testid=last-labs-refresh-date]").should("be.visible");
-        cy.get("[data-testid=labs-cache-refresh-button]").click();
+
+        cy.intercept(
+            "POST",
+            "**/Support/Patient/ScheduleHealthDataRefresh*"
+        ).as("scheduleHealthDataRefresh");
+        cy.get("[data-testid=labs-cache-refresh-button]")
+            .should("contain.text", "Schedule overnight check and repair")
+            .click();
 
         // The page reloads details only after a successful refresh. A 502 here means the PHSA
-        // health-data/queue-refresh call failed upstream, so fail now rather than wait for a reload.
-        cy.wait("@refreshHealthData", { timeout: defaultTimeout })
+        // health-data/refresh-requests call failed upstream, so fail now rather than wait for a reload.
+        cy.wait("@scheduleHealthDataRefresh", { timeout: defaultTimeout })
             .its("response.statusCode")
             .should("eq", 200);
         // Intercept already defined in initial search

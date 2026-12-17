@@ -63,7 +63,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                     System = SystemSource.Laboratory,
                 };
 
-                await supportApi.RequestHealthDataRefreshAsync(request);
+                await supportApi.ScheduleHealthDataRefreshAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.RefreshLabsCacheSuccessAction());
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)

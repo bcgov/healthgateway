@@ -159,6 +159,12 @@ namespace HealthGateway.Admin.Server.Services
             await hgAdminApi.HealthDataQueueRefreshAsync(request, ct);
         }
 
+        /// <inheritdoc/>
+        public async Task ScheduleHealthDataRefreshAsync(HealthDataStatusRequest request, CancellationToken ct = default)
+        {
+            await hgAdminApi.HealthDataRefreshRequestAsync(request, ct);
+        }
+
         private async Task<PatientModel> GetPatientAsync(PatientDetailsQuery query, CancellationToken ct = default)
         {
             return (await patientRepository.QueryAsync(query, ct)).Item;
