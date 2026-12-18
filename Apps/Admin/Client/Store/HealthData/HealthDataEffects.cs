@@ -89,7 +89,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 bool found = await supportApi.LookupBcCancerScreeningLetterAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterSuccessAction { RequestId = action.RequestId, Data = found });
             }
-            catch (Exception e) when (e is ApiException or HttpRequestException)
+            catch (Exception e) when (e is ApiException or HttpRequestException or OperationCanceledException)
             {
                 logger.LogError(e, "Error looking up BC Cancer screening letter: {Message}", e.Message);
                 RequestError error = StoreUtility.FormatRequestError(e);
@@ -112,7 +112,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 await supportApi.RemoveBcCancerScreeningLetterAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction { RequestId = action.RequestId });
             }
-            catch (Exception e) when (e is ApiException or HttpRequestException)
+            catch (Exception e) when (e is ApiException or HttpRequestException or OperationCanceledException)
             {
                 logger.LogError(e, "Error removing BC Cancer screening letter: {Message}", e.Message);
                 RequestError error = StoreUtility.FormatRequestError(e);
