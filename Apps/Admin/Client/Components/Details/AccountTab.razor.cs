@@ -96,6 +96,8 @@ namespace HealthGateway.Admin.Client.Components.Details
 
         private bool ShowLabsRefresh => FeatureToggleUtility.IsEnabled(this.Features, "ShowLabsRefresh");
 
+        private bool ShowBcCancerScreeningLetters => FeatureToggleUtility.IsEnabled(this.Features, "ShowBcCancerScreeningLetters");
+
         private DateOnly? LastImagingRefreshDate => this.PatientDetailsState.Value.LastImagingRefreshDate;
 
         private DateOnly? LastLabsRefreshDate => this.PatientDetailsState.Value.LastLabsRefreshDate;

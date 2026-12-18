@@ -33,5 +33,16 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         /// Gets the request state for refresh labs cache requests.
         /// </summary>
         public BaseRequestState RefreshLabsCache { get; init; } = new();
+
+        /// <summary>
+        /// Gets the request state for BC Cancer screening letter lookup requests.
+        /// The result is true when the letter was found.
+        /// </summary>
+        public BaseRequestState<bool?> LookupBcCancerScreeningLetter { get; init; } = new();
+
+        /// <summary>
+        /// Gets the request state for BC Cancer screening letter removal requests.
+        /// </summary>
+        public BaseRequestState RemoveBcCancerScreeningLetter { get; init; } = new();
     }
 }

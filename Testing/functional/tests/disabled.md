@@ -33,6 +33,31 @@ npm run lint
 
 3. Delete this section.
 
+## Admin: BC Cancer screening letter e2e tests (disabled 2026-12-18)
+
+### Why
+
+Both tests are in `Apps/Admin/Tests/Functional/cypress/integration/e2e/patient-details-write.cy.js` › Patient details page as admin user.
+
+- **Verify BC Cancer screening letter not found:** the PHSA admin API in dev (`https://phsa-ccd-dev.azure-api.net/healthgatewayadmin`) returns 501 (Not Implemented) for `POST patient/health-data/bc-cancer-screening/letters/lookup`. The Admin server turns that into 502, so the result area stays blank instead of showing "No letter found". The PHSA team has been contacted.
+- **Verify BC Cancer screening letter found and removed:** it needs a real BC Cancer screening letter notice ID for the test patient, and there is no such test data in dev yet. The test uses a dummy notice ID (`bcCancerLetterNoticeId`) that never matches a letter. It also needs the PHSA `letters/remove` endpoint.
+
+The stubbed tests in `ui/patient-details.cy.js` cover the section's behaviour without PHSA. These two e2e tests are the only ones that exercise the real PHSA calls.
+
+### How to re-enable
+
+1. Check that the PHSA dev lookup and remove endpoints no longer return 501.
+2. In `patient-details-write.cy.js`, delete the `// Disabled: ...` comment and change `it.skip(` back to `it(` on both tests. For "found and removed", first replace the value of `bcCancerLetterNoticeId` with a real notice ID.
+3. Run them against a local Admin:
+
+```bash
+cd Apps/Admin/Tests/Functional
+CYPRESS_BASE_URL=http://localhost:5027 npx cypress run --browser chrome --spec "cypress/integration/e2e/patient-details-write.cy.js"
+npm run lint
+```
+
+4. Delete this section.
+
 ## Web Client: recommendations test runs only on Immunization V2 (from 2026-12-04)
 
 ### Why

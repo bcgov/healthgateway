@@ -56,6 +56,7 @@ namespace HealthGateway.Admin.Tests.Services
         private const string Hdid2 = "C3GOUHWRP3GTXR2BTY5HEC4YADEV4FPEGCXG2NB5K2USBL52S66S";
         private const string Phn = "9735361219";
         private const string Phn2 = "9219735361";
+        private const string NoticeId = "F103D650-5B69-3D0F-15F7-9DCD110A3456";
         private const string SmsNumber = "2501234567";
         private const string Email = "fakeemail@healthgateway.gov.bc.ca";
 
@@ -673,6 +674,101 @@ namespace HealthGateway.Admin.Tests.Services
 
             // Act and Assert
             ApiException actualException = await Assert.ThrowsAsync<ApiException>(() => service.ScheduleHealthDataRefreshAsync(request));
+            Assert.Same(apiException, actualException);
+        }
+
+        /// <summary>
+        /// LookupBcCancerScreeningLetterAsync - Happy Path.
+        /// </summary>
+        /// <param name="found">The value PHSA returns for the lookup.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ShouldLookupBcCancerScreeningLetter(bool found)
+        {
+            // Arrange
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            hgAdminApiMock
+                .Setup(s => s.BcCancerScreeningLetterLookupAsync(It.IsAny<BcCancerScreeningLetterRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(found);
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            BcCancerScreeningLetterRequest request = new() { Phn = Phn, NoticeId = NoticeId };
+
+            // Act
+            bool actual = await service.LookupBcCancerScreeningLetterAsync(request);
+
+            // Assert
+            Assert.Equal(found, actual);
+            hgAdminApiMock.Verify(
+                v => v.BcCancerScreeningLetterLookupAsync(
+                    It.Is<BcCancerScreeningLetterRequest>(x => x.Phn == Phn && x.NoticeId == NoticeId),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        /// <summary>
+        /// LookupBcCancerScreeningLetterAsync - Upstream failure is not caught.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task ShouldThrowApiExceptionWhenLookupBcCancerScreeningLetterFails()
+        {
+            // Arrange
+            ApiException apiException = await RefitExceptionUtil.CreateApiException(HttpStatusCode.InternalServerError);
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            hgAdminApiMock
+                .Setup(s => s.BcCancerScreeningLetterLookupAsync(It.IsAny<BcCancerScreeningLetterRequest>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(apiException);
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            BcCancerScreeningLetterRequest request = new() { Phn = Phn, NoticeId = NoticeId };
+
+            // Act and Assert
+            ApiException actualException = await Assert.ThrowsAsync<ApiException>(() => service.LookupBcCancerScreeningLetterAsync(request));
+            Assert.Same(apiException, actualException);
+        }
+
+        /// <summary>
+        /// RemoveBcCancerScreeningLetterAsync - Happy Path.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task ShouldRemoveBcCancerScreeningLetter()
+        {
+            // Arrange
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            BcCancerScreeningLetterRequest request = new() { Phn = Phn, NoticeId = NoticeId };
+
+            // Act
+            await service.RemoveBcCancerScreeningLetterAsync(request);
+
+            // Verify
+            hgAdminApiMock.Verify(
+                v => v.BcCancerScreeningLetterRemoveAsync(
+                    It.Is<BcCancerScreeningLetterRequest>(x => x.Phn == Phn && x.NoticeId == NoticeId),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        /// <summary>
+        /// RemoveBcCancerScreeningLetterAsync - Upstream failure is not caught.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task ShouldThrowApiExceptionWhenRemoveBcCancerScreeningLetterFails()
+        {
+            // Arrange
+            ApiException apiException = await RefitExceptionUtil.CreateApiException(HttpStatusCode.NotFound);
+            Mock<IHgAdminApi> hgAdminApiMock = new();
+            hgAdminApiMock
+                .Setup(s => s.BcCancerScreeningLetterRemoveAsync(It.IsAny<BcCancerScreeningLetterRequest>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(apiException);
+            ISupportService service = CreateSupportService(hgAdminApiMock: hgAdminApiMock);
+            BcCancerScreeningLetterRequest request = new() { Phn = Phn, NoticeId = NoticeId };
+
+            // Act and Assert
+            ApiException actualException = await Assert.ThrowsAsync<ApiException>(() => service.RemoveBcCancerScreeningLetterAsync(request));
             Assert.Same(apiException, actualException);
         }
 

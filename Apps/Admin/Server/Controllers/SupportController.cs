@@ -168,5 +168,57 @@ namespace HealthGateway.Admin.Server.Controllers
         {
             await supportService.ScheduleHealthDataRefreshAsync(request, ct);
         }
+
+        /// <summary>
+        /// Looks up whether a BC Cancer screening letter exists for a specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">Contains the PHN and the notice ID of the letter.</param>
+        /// <param name="ct"><see cref="CancellationToken"/> to manage the async request.</param>
+        /// <returns><c>true</c> if the letter exists; otherwise, <c>false</c>.</returns>
+        /// <response code="200">The lookup was successful.</response>
+        /// <response code="400">The request could not be submitted successfully.</response>
+        /// <response code="401">the client must authenticate itself to get the requested response.</response>
+        /// <response code="403">
+        /// The client does not have access rights to the content; that is, it is unauthorized, so the server
+        /// is refusing to give the requested resource. Unlike 401, the client's identity is known to the server.
+        /// </response>
+        /// <response code="500">The lookup could not be completed due to an internal server error.</response>
+        [HttpPost("Patient/BcCancerScreeningLetter/Lookup")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError, Type = typeof(ProblemDetails))]
+        [Authorize(Roles = "AdminUser")]
+        public async Task<bool> LookupBcCancerScreeningLetter([FromBody] BcCancerScreeningLetterRequest request, CancellationToken ct)
+        {
+            return await supportService.LookupBcCancerScreeningLetterAsync(request, ct);
+        }
+
+        /// <summary>
+        /// Removes the BC Cancer screening letter for a specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">Contains the PHN and the notice ID of the letter.</param>
+        /// <param name="ct"><see cref="CancellationToken"/> to manage the async request.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        /// <response code="200">The letter was removed successfully.</response>
+        /// <response code="400">The request could not be submitted successfully.</response>
+        /// <response code="401">the client must authenticate itself to get the requested response.</response>
+        /// <response code="403">
+        /// The client does not have access rights to the content; that is, it is unauthorized, so the server
+        /// is refusing to give the requested resource. Unlike 401, the client's identity is known to the server.
+        /// </response>
+        /// <response code="500">The letter could not be removed due to an internal server error.</response>
+        [HttpPost("Patient/BcCancerScreeningLetter/Remove")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError, Type = typeof(ProblemDetails))]
+        [Authorize(Roles = "AdminUser")]
+        public async Task RemoveBcCancerScreeningLetter([FromBody] BcCancerScreeningLetterRequest request, CancellationToken ct)
+        {
+            await supportService.RemoveBcCancerScreeningLetterAsync(request, ct);
+        }
     }
 }

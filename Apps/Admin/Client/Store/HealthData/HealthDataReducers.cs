@@ -26,6 +26,8 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             {
                 RefreshImagingCache = new(),
                 RefreshLabsCache = new(),
+                LookupBcCancerScreeningLetter = new(),
+                RemoveBcCancerScreeningLetter = new(),
             };
         }
 
@@ -98,6 +100,87 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             return state with
             {
                 RefreshLabsCache = state.RefreshLabsCache with
+                {
+                    IsLoading = false,
+                    Error = action.Error,
+                },
+            };
+        }
+
+        [ReducerMethod(typeof(HealthDataActions.LookupBcCancerScreeningLetterAction))]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterAction(HealthDataState state)
+        {
+            return state with
+            {
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = true,
+                    Result = null,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterSuccessAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterSuccessAction action)
+        {
+            return state with
+            {
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Result = action.Data,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
+        {
+            return state with
+            {
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Result = null,
+                    Error = action.Error,
+                },
+            };
+        }
+
+        [ReducerMethod(typeof(HealthDataActions.RemoveBcCancerScreeningLetterAction))]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterAction(HealthDataState state)
+        {
+            return state with
+            {
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
+                {
+                    IsLoading = true,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod(typeof(HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction))]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterSuccessAction(HealthDataState state)
+        {
+            return state with
+            {
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
+        {
+            return state with
+            {
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
                 {
                     IsLoading = false,
                     Error = action.Error,

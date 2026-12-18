@@ -73,5 +73,51 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 dispatcher.Dispatch(new HealthDataActions.RefreshLabsCacheFailureAction { Error = error });
             }
         }
+
+        [EffectMethod]
+        public async Task HandleLookupBcCancerScreeningLetterAction(HealthDataActions.LookupBcCancerScreeningLetterAction action, IDispatcher dispatcher)
+        {
+            logger.LogInformation("Request to look up BC Cancer screening letter");
+            try
+            {
+                BcCancerScreeningLetterRequest request = new()
+                {
+                    Phn = action.Phn,
+                    NoticeId = action.NoticeId,
+                };
+
+                bool found = await supportApi.LookupBcCancerScreeningLetterAsync(request);
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterSuccessAction { Data = found });
+            }
+            catch (Exception e) when (e is ApiException or HttpRequestException)
+            {
+                logger.LogError(e, "Error looking up BC Cancer screening letter: {Message}", e.Message);
+                RequestError error = StoreUtility.FormatRequestError(e);
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterFailureAction { Error = error });
+            }
+        }
+
+        [EffectMethod]
+        public async Task HandleRemoveBcCancerScreeningLetterAction(HealthDataActions.RemoveBcCancerScreeningLetterAction action, IDispatcher dispatcher)
+        {
+            logger.LogInformation("Request to remove BC Cancer screening letter");
+            try
+            {
+                BcCancerScreeningLetterRequest request = new()
+                {
+                    Phn = action.Phn,
+                    NoticeId = action.NoticeId,
+                };
+
+                await supportApi.RemoveBcCancerScreeningLetterAsync(request);
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction());
+            }
+            catch (Exception e) when (e is ApiException or HttpRequestException)
+            {
+                logger.LogError(e, "Error removing BC Cancer screening letter: {Message}", e.Message);
+                RequestError error = StoreUtility.FormatRequestError(e);
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterFailureAction { Error = error });
+            }
+        }
     }
 }

@@ -64,5 +64,21 @@ namespace HealthGateway.Admin.Server.Services
         /// <param name="ct">A cancellation token.</param>
         /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
         Task ScheduleHealthDataRefreshAsync(HealthDataStatusRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Looks up whether a BC Cancer screening letter exists for a specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">The request containing the personal health number (PHN) and the notice ID of the letter.</param>
+        /// <param name="ct">A cancellation token.</param>
+        /// <returns>A <see cref="Task"/> whose result is <c>true</c> if the letter exists; otherwise, <c>false</c>.</returns>
+        Task<bool> LookupBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Removes the BC Cancer screening letter for a specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">The request containing the personal health number (PHN) and the notice ID of the letter.</param>
+        /// <param name="ct">A cancellation token.</param>
+        /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
+        Task RemoveBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request, CancellationToken ct = default);
     }
 }

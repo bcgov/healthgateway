@@ -74,6 +74,15 @@
                              data-testid="last-labs-refresh-date"/>
                 </MudItem>
             }
+
+            @if (ShowBcCancerScreeningLetters)
+            {
+                <AuthorizeView Roles="@Roles.Admin">
+                    <MudItem xs="12">
+                        <BcCancerScreeningLetterSection Phn="@Phn"/>
+                    </MudItem>
+                </AuthorizeView>
+            }
         }
         else
         {

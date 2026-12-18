@@ -14,9 +14,41 @@ const badRequest = 400;
 const auditReasonInput = "Test block reason";
 const auditReasonFeedback =
     "Response status code does not indicate success: 400 (Bad Request).";
+const bcCancerLetterLookupRoute =
+    "**/Support/Patient/BcCancerScreeningLetter/Lookup*";
+const bcCancerLetterRemoveRoute =
+    "**/Support/Patient/BcCancerScreeningLetter/Remove*";
+const noticeId = "F103D650-5B69-3D0F-15F7-9DCD110A3456";
+const noticeIdLowercaseNoHyphens = "f103d6505b693d0f15f79dcd110a3456";
+const noticeIdFormatError =
+    "Notice ID should look like F103D650-5B69-3D0F-15F7-9DCD110A3456.";
+const bcCancerLetterProblemDetails = {
+    type: "Health Gateway Exception",
+    title: "Error during processing",
+    status: 502,
+    detail: "Communication error",
+};
 
 function selectPatientTab(tabText) {
     selectTab("[data-testid=patient-details-tabs]", tabText);
+}
+
+function stubBcCancerLetterLookup(found) {
+    cy.intercept("POST", bcCancerLetterLookupRoute, {
+        statusCode: 200,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(found),
+    }).as("lookupBcCancerLetter");
+}
+
+function openAccountTab() {
+    performSearch("PHN", phn);
+    selectPatientTab("Account");
+}
+
+function findBcCancerLetter(value) {
+    cy.get("[data-testid=bc-cancer-letter-notice-id]").clear().type(value);
+    cy.get("[data-testid=bc-cancer-letter-find-button]").click();
 }
 
 describe("Patient details as admin", () => {
@@ -325,6 +357,226 @@ describe("Patient details as admin", () => {
         cy.get("[data-testid=audit-cancel-button]")
             .should("be.visible")
             .click();
+    });
+
+    it("Verify BC Cancer screening letters section", () => {
+        openAccountTab();
+
+        cy.contains("h6", "BC Cancer screening letters").should("be.visible");
+        cy.contains("Find a BC Cancer screening letter").should("be.visible");
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .should("be.visible")
+            .and("have.attr", "placeholder", "36-character ID");
+        cy.get("[data-testid=bc-cancer-letter-result]").should(
+            "contain.text",
+            "Result will appear here"
+        );
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "not.exist"
+        );
+    });
+
+    it("Verify BC Cancer screening letter found", () => {
+        stubBcCancerLetterLookup(true);
+        openAccountTab();
+
+        findBcCancerLetter(noticeId);
+
+        cy.wait("@lookupBcCancerLetter");
+        cy.get("[data-testid=bc-cancer-letter-result]").should(
+            "contain.text",
+            "Letter found"
+        );
+        cy.contains("Does this letter require removal?").should("be.visible");
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "be.visible"
+        );
+    });
+
+    it("Verify BC Cancer screening letter not found", () => {
+        stubBcCancerLetterLookup(false);
+        openAccountTab();
+
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .clear()
+            .type(`${noticeId}{enter}`);
+
+        cy.wait("@lookupBcCancerLetter");
+        cy.get("[data-testid=bc-cancer-letter-result]").should(
+            "contain.text",
+            "No letter found"
+        );
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "not.exist"
+        );
+    });
+
+    it("Verify BC Cancer screening letter request format", () => {
+        stubBcCancerLetterLookup(false);
+        openAccountTab();
+
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .clear()
+            .type(noticeIdLowercaseNoHyphens)
+            .should("have.value", noticeIdLowercaseNoHyphens.toUpperCase());
+        cy.get("[data-testid=bc-cancer-letter-find-button]").click();
+
+        cy.wait("@lookupBcCancerLetter")
+            .its("request.body")
+            .should("deep.equal", { phn, noticeId });
+    });
+
+    it("Verify BC Cancer screening letter validation", () => {
+        stubBcCancerLetterLookup(false);
+        openAccountTab();
+
+        cy.get("[data-testid=bc-cancer-letter-find-button]").click();
+        cy.contains("Enter a Notice ID.").should("be.visible");
+
+        findBcCancerLetter("not-a-notice-id");
+        cy.contains(noticeIdFormatError).should("be.visible");
+
+        cy.get("@lookupBcCancerLetter.all").should("have.length", 0);
+    });
+
+    it("Verify BC Cancer screening letter lookup error", () => {
+        cy.intercept("POST", bcCancerLetterLookupRoute, {
+            statusCode: 502,
+            body: bcCancerLetterProblemDetails,
+        }).as("lookupBcCancerLetter");
+        openAccountTab();
+
+        findBcCancerLetter(noticeId);
+
+        cy.wait("@lookupBcCancerLetter");
+        cy.contains(
+            ".mud-snackbar",
+            "Unable to find the BC Cancer screening letter. Please try again later."
+        ).should("be.visible");
+        cy.get("[data-testid=bc-cancer-letter-result]")
+            .invoke("text")
+            .should("match", /^\s*$/);
+    });
+
+    it("Verify BC Cancer screening letter remove cancelled", () => {
+        stubBcCancerLetterLookup(true);
+        cy.intercept("POST", bcCancerLetterRemoveRoute, {
+            statusCode: 200,
+        }).as("removeBcCancerLetter");
+        openAccountTab();
+        findBcCancerLetter(noticeId);
+        cy.wait("@lookupBcCancerLetter");
+
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").click();
+        cy.get("[data-testid=confirm-remove-message]").should(
+            "contain.text",
+            noticeId
+        );
+        cy.get("[data-testid=confirm-cancel-btn]").click();
+
+        cy.get("@removeBcCancerLetter.all").should("have.length", 0);
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "be.visible"
+        );
+    });
+
+    it("Verify BC Cancer screening letter remove confirmed", () => {
+        let found = true;
+        cy.intercept("POST", bcCancerLetterLookupRoute, (req) => {
+            req.reply({
+                statusCode: 200,
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(found),
+            });
+        }).as("lookupBcCancerLetter");
+        cy.intercept("POST", bcCancerLetterRemoveRoute, (req) => {
+            found = false;
+            req.reply({ statusCode: 200 });
+        }).as("removeBcCancerLetter");
+        openAccountTab();
+        findBcCancerLetter(noticeId);
+        cy.wait("@lookupBcCancerLetter");
+
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").click();
+        cy.get("[data-testid=confirm-remove-btn]").click();
+
+        cy.wait("@removeBcCancerLetter")
+            .its("request.body")
+            .should("deep.equal", { phn, noticeId });
+        cy.contains(
+            ".mud-snackbar",
+            "BC Cancer screening letter removed."
+        ).should("be.visible");
+        cy.wait("@lookupBcCancerLetter");
+        cy.get("[data-testid=bc-cancer-letter-result]").should(
+            "contain.text",
+            "No letter found"
+        );
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "not.exist"
+        );
+    });
+
+    it("Verify BC Cancer screening letter remove error", () => {
+        stubBcCancerLetterLookup(true);
+        cy.intercept("POST", bcCancerLetterRemoveRoute, {
+            statusCode: 502,
+            body: bcCancerLetterProblemDetails,
+        }).as("removeBcCancerLetter");
+        openAccountTab();
+        findBcCancerLetter(noticeId);
+        cy.wait("@lookupBcCancerLetter");
+
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").click();
+        cy.get("[data-testid=confirm-remove-btn]").click();
+
+        cy.wait("@removeBcCancerLetter");
+        cy.contains(
+            ".mud-snackbar",
+            "Unable to remove the BC Cancer screening letter. Please try again later."
+        ).should("be.visible");
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "be.visible"
+        );
+    });
+});
+
+describe("Patient details as reviewer", () => {
+    beforeEach(() => {
+        cy.intercept(
+            "GET",
+            `**/Support/Users?queryType=Phn&queryString=${phn}`,
+            {
+                fixture: "SupportService/users.json",
+            }
+        ).as("getUsers");
+
+        cy.intercept(
+            {
+                method: "GET",
+                pathname: "**/PatientSupportDetails",
+                query: { queryType: "Phn", queryString: phn },
+            },
+            {
+                fixture: "SupportService/patient-details.json",
+            }
+        ).as("getPatientSupportDetails");
+
+        cy.env(["keycloak_password"]).then(({ keycloak_password }) => {
+            cy.login(
+                Cypress.expose("keycloak_reviewer_username"),
+                keycloak_password,
+                "/support"
+            );
+        });
+    });
+
+    it("Verify BC Cancer screening letters section is not shown", () => {
+        openAccountTab();
+
+        cy.get("[data-testid=patient-hdid]").should("be.visible");
+        cy.contains("BC Cancer screening letters").should("not.exist");
+        cy.get("[data-testid=bc-cancer-letter-notice-id]").should("not.exist");
     });
 });
 

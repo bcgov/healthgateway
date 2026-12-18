@@ -159,6 +159,18 @@ namespace HealthGateway.Admin.Server.Services
             await hgAdminApi.HealthDataRefreshRequestAsync(request, ct);
         }
 
+        /// <inheritdoc/>
+        public async Task<bool> LookupBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request, CancellationToken ct = default)
+        {
+            return await hgAdminApi.BcCancerScreeningLetterLookupAsync(request, ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task RemoveBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request, CancellationToken ct = default)
+        {
+            await hgAdminApi.BcCancerScreeningLetterRemoveAsync(request, ct);
+        }
+
         private async Task<PatientModel> GetPatientAsync(PatientDetailsQuery query, CancellationToken ct = default)
         {
             return (await patientRepository.QueryAsync(query, ct)).Item;
