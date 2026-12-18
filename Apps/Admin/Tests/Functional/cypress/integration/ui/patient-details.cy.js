@@ -367,10 +367,10 @@ describe("Patient details as admin", () => {
         cy.get("[data-testid=bc-cancer-letter-notice-id]")
             .should("be.visible")
             .and("have.attr", "placeholder", "36-character ID");
-        cy.get("[data-testid=bc-cancer-letter-result]").should(
-            "contain.text",
-            "Result will appear here"
-        );
+        cy.get("[data-testid=bc-cancer-letter-result]")
+            .should("contain.text", "Result will appear here")
+            .and("have.attr", "role", "status")
+            .and("have.attr", "aria-live", "polite");
         cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
             "not.exist"
         );
@@ -424,6 +424,28 @@ describe("Patient details as admin", () => {
         cy.wait("@lookupBcCancerLetter")
             .its("request.body")
             .should("deep.equal", { phn, noticeId });
+    });
+
+    it("Verify BC Cancer screening letter ignores Enter while lookup runs", () => {
+        cy.intercept("POST", bcCancerLetterLookupRoute, {
+            delay: 2000,
+            statusCode: 200,
+            headers: { "content-type": "application/json" },
+            body: "false",
+        }).as("lookupBcCancerLetter");
+        openAccountTab();
+
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .clear()
+            .type(`${noticeId}{enter}`)
+            .type("{enter}");
+
+        cy.wait("@lookupBcCancerLetter");
+        cy.get("[data-testid=bc-cancer-letter-result]").should(
+            "contain.text",
+            "No letter found"
+        );
+        cy.get("@lookupBcCancerLetter.all").should("have.length", 1);
     });
 
     it("Verify BC Cancer screening letter validation", () => {

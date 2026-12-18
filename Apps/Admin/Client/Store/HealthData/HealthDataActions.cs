@@ -87,6 +87,16 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public record LookupBcCancerScreeningLetterSuccessAction
         {
             /// <summary>
+            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// </summary>
+            public required string Phn { get; init; }
+
+            /// <summary>
+            /// Gets the notice ID of the letter the request was for.
+            /// </summary>
+            public required string NoticeId { get; init; }
+
+            /// <summary>
             /// Gets a value indicating whether the letter was found.
             /// </summary>
             public required bool Data { get; init; }
@@ -95,7 +105,18 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         /// <summary>
         /// The action representing a failed request to look up a BC Cancer screening letter.
         /// </summary>
-        public record LookupBcCancerScreeningLetterFailureAction : BaseFailureAction;
+        public record LookupBcCancerScreeningLetterFailureAction : BaseFailureAction
+        {
+            /// <summary>
+            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// </summary>
+            public required string Phn { get; init; }
+
+            /// <summary>
+            /// Gets the notice ID of the letter the request was for.
+            /// </summary>
+            public required string NoticeId { get; init; }
+        }
 
         /// <summary>
         /// The action representing the request to remove a BC Cancer screening letter.
@@ -116,12 +137,34 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         /// <summary>
         /// The action representing a successful request to remove a BC Cancer screening letter.
         /// </summary>
-        public record RemoveBcCancerScreeningLetterSuccessAction;
+        public record RemoveBcCancerScreeningLetterSuccessAction
+        {
+            /// <summary>
+            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// </summary>
+            public required string Phn { get; init; }
+
+            /// <summary>
+            /// Gets the notice ID of the letter the request was for.
+            /// </summary>
+            public required string NoticeId { get; init; }
+        }
 
         /// <summary>
         /// The action representing a failed request to remove a BC Cancer screening letter.
         /// </summary>
-        public record RemoveBcCancerScreeningLetterFailureAction : BaseFailureAction;
+        public record RemoveBcCancerScreeningLetterFailureAction : BaseFailureAction
+        {
+            /// <summary>
+            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// </summary>
+            public required string Phn { get; init; }
+
+            /// <summary>
+            /// Gets the notice ID of the letter the request was for.
+            /// </summary>
+            public required string NoticeId { get; init; }
+        }
 
         /// <summary>
         /// The action that clears the state.

@@ -40,7 +40,7 @@
             </HgButton>
         </div>
     </MudForm>
-    <MudText Class="mt-4" Typo="Typo.body1" Color="@(LetterFound || ResultText is null ? Color.Default : Color.Tertiary)" data-testid="bc-cancer-letter-result">
+    <MudText Class="mt-4" Typo="Typo.body1" Color="@(LetterFound || ResultText is null ? Color.Default : Color.Tertiary)" role="status" aria-live="polite" data-testid="bc-cancer-letter-result">
         @if (ResultText is null)
         {
             <text>&nbsp;</text>

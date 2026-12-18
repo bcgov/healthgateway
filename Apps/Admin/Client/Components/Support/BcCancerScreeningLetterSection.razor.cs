@@ -149,6 +149,11 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private async Task FindAsync()
         {
+            if (this.LookupIsLoading || this.RemoveIsLoading)
+            {
+                return;
+            }
+
             await this.Form.Validate();
             if (this.Form.IsValid && TryParseNoticeId(this.NoticeId, out Guid guid))
             {
@@ -181,20 +186,34 @@ namespace HealthGateway.Admin.Client.Components.Support
             }
         }
 
+        private bool IsCurrentRequest(string phn, string noticeId)
+        {
+            return phn == StringManipulator.StripWhitespace(this.Phn) && noticeId == this.foundNoticeId;
+        }
+
         private void DisplayLookupFailed(HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
         {
-            this.Snackbar.Add("Unable to find the BC Cancer screening letter. Please try again later.", Severity.Error);
+            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            {
+                this.Snackbar.Add("Unable to find the BC Cancer screening letter. Please try again later.", Severity.Error);
+            }
         }
 
         private void HandleRemoveSuccessful(HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction action)
         {
-            this.Snackbar.Add("BC Cancer screening letter removed.", Severity.Success);
-            this.Lookup();
+            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            {
+                this.Snackbar.Add("BC Cancer screening letter removed.", Severity.Success);
+                this.Lookup();
+            }
         }
 
         private void DisplayRemoveFailed(HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
         {
-            this.Snackbar.Add("Unable to remove the BC Cancer screening letter. Please try again later.", Severity.Error);
+            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            {
+                this.Snackbar.Add("Unable to remove the BC Cancer screening letter. Please try again later.", Severity.Error);
+            }
         }
     }
 }

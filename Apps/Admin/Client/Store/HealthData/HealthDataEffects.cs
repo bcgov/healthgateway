@@ -87,13 +87,13 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 };
 
                 bool found = await supportApi.LookupBcCancerScreeningLetterAsync(request);
-                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterSuccessAction { Data = found });
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterSuccessAction { Phn = action.Phn, NoticeId = action.NoticeId, Data = found });
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)
             {
                 logger.LogError(e, "Error looking up BC Cancer screening letter: {Message}", e.Message);
                 RequestError error = StoreUtility.FormatRequestError(e);
-                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterFailureAction { Error = error });
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterFailureAction { Phn = action.Phn, NoticeId = action.NoticeId, Error = error });
             }
         }
 
@@ -110,13 +110,13 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 };
 
                 await supportApi.RemoveBcCancerScreeningLetterAsync(request);
-                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction());
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction { Phn = action.Phn, NoticeId = action.NoticeId });
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)
             {
                 logger.LogError(e, "Error removing BC Cancer screening letter: {Message}", e.Message);
                 RequestError error = StoreUtility.FormatRequestError(e);
-                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterFailureAction { Error = error });
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterFailureAction { Phn = action.Phn, NoticeId = action.NoticeId, Error = error });
             }
         }
     }
