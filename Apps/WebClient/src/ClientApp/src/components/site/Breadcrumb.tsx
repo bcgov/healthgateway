@@ -79,10 +79,10 @@ export function Breadcrumb({ items = [] }: { items?: BreadcrumbItem[] }) {
                                 : {})}
                         >
                             <AppText
-                                // v-breadcrumbs: on-surface text, the current page at the disabled opacity
+                                // the current page in grey
                                 className={cn(
                                     "tracking-normal",
-                                    item.active && "opacity-40"
+                                    item.active && "text-bc-grey"
                                 )}
                             >
                                 {item.text}
