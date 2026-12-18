@@ -83,6 +83,7 @@ export function ManageAccountSection() {
                         <HgAlert
                             type="error"
                             variant="text"
+                            live="assertive"
                             text="Your account will be marked for removal, preventing you from accessing your information on the Health Gateway. After a set period of time it will be removed permanently."
                         />
                     </View>
