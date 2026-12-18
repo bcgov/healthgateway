@@ -70,4 +70,20 @@ public interface ISupportApi
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [Post("/Patient/ScheduleHealthDataRefresh")]
     Task ScheduleHealthDataRefreshAsync(HealthDataStatusRequest request);
+
+    /// <summary>
+    /// Looks up whether a BC Cancer screening letter exists for a specified personal health number (PHN) and notice ID.
+    /// </summary>
+    /// <param name="request">The request containing the PHN and the notice ID of the letter.</param>
+    /// <returns><c>true</c> if the letter exists; otherwise, <c>false</c>.</returns>
+    [Post("/Patient/BcCancerScreeningLetter/Lookup")]
+    Task<bool> LookupBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request);
+
+    /// <summary>
+    /// Removes the BC Cancer screening letter for a specified personal health number (PHN) and notice ID.
+    /// </summary>
+    /// <param name="request">The request containing the PHN and the notice ID of the letter.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [Post("/Patient/BcCancerScreeningLetter/Remove")]
+    Task RemoveBcCancerScreeningLetterAsync(BcCancerScreeningLetterRequest request);
 }

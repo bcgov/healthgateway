@@ -15,6 +15,7 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Store.HealthData
 {
+    using System;
     using Fluxor;
 
     /// <summary>
@@ -33,5 +34,28 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         /// Gets the request state for refresh labs cache requests.
         /// </summary>
         public BaseRequestState RefreshLabsCache { get; init; } = new();
+
+        /// <summary>
+        /// Gets the request state for BC Cancer screening letter lookup requests.
+        /// The result is true when the letter was found.
+        /// </summary>
+        public BaseRequestState<bool?> LookupBcCancerScreeningLetter { get; init; } = new();
+
+        /// <summary>
+        /// Gets the ID of the BC Cancer screening letter lookup that is current, or null if there is none.
+        /// Completions for any other lookup are stale and are ignored.
+        /// </summary>
+        public Guid? CurrentLookupBcCancerScreeningLetterRequestId { get; init; }
+
+        /// <summary>
+        /// Gets the request state for BC Cancer screening letter removal requests.
+        /// </summary>
+        public BaseRequestState RemoveBcCancerScreeningLetter { get; init; } = new();
+
+        /// <summary>
+        /// Gets the ID of the BC Cancer screening letter removal that is current, or null if there is none.
+        /// Completions for any other removal are stale and are ignored.
+        /// </summary>
+        public Guid? CurrentRemoveBcCancerScreeningLetterRequestId { get; init; }
     }
 }

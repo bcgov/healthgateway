@@ -6,6 +6,7 @@ const switchName = "Immunization";
 const auditBlockReason = "Test block reason";
 const auditUnblockReason = "Test unblock reason";
 const defaultTimeout = 60000;
+const bcCancerLetterNoticeId = "00000000-0000-0000-0000-000000000000"; // TODO: replace with dev test data
 
 function setupPatientDetailsAliases() {
     cy.intercept("GET", "**/Support/PatientSupportDetails*").as(
@@ -275,5 +276,53 @@ describe("Patient details page as admin user", () => {
             });
 
         validateDatasetAccess();
+    });
+
+    // Disabled: PHSA dev returns 501 for the BC Cancer lookup. See Testing/functional/tests/disabled.md
+    it.skip("Verify BC Cancer screening letter not found", () => {
+        performSearch("HDID", hdid);
+
+        selectPatientTab("Account");
+
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .clear()
+            .type(crypto.randomUUID());
+        cy.get("[data-testid=bc-cancer-letter-find-button]").click();
+
+        cy.get("[data-testid=bc-cancer-letter-result]", {
+            timeout: defaultTimeout,
+        }).should("contain.text", "No letter found");
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "not.exist"
+        );
+    });
+
+    // Disabled: no BC Cancer screening letter test data in dev, and PHSA dev returns 501 for the BC Cancer lookup. See Testing/functional/tests/disabled.md
+    it.skip("Verify BC Cancer screening letter found and removed", () => {
+        performSearch("HDID", hdid);
+
+        selectPatientTab("Account");
+
+        cy.get("[data-testid=bc-cancer-letter-notice-id]")
+            .clear()
+            .type(bcCancerLetterNoticeId);
+        cy.get("[data-testid=bc-cancer-letter-find-button]").click();
+
+        cy.get("[data-testid=bc-cancer-letter-result]", {
+            timeout: defaultTimeout,
+        }).should("contain.text", "Letter found");
+
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").click();
+        cy.get("[data-testid=confirm-remove-btn]").click();
+
+        cy.contains(".mud-snackbar", "BC Cancer screening letter removed.", {
+            timeout: defaultTimeout,
+        }).should("be.visible");
+        cy.get("[data-testid=bc-cancer-letter-result]", {
+            timeout: defaultTimeout,
+        }).should("contain.text", "No letter found");
+        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
+            "not.exist"
+        );
     });
 });

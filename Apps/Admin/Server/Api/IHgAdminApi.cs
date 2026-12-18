@@ -71,6 +71,32 @@ namespace HealthGateway.Admin.Server.Api
         /// </returns>
         [Post("/patient/health-data/refresh-requests")]
         Task<HealthDataRefreshRequestResponse> HealthDataRefreshRequestAsync([Body] HealthDataStatusRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Looks up whether a BC Cancer screening letter exists for the specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">The request containing the personal health number (PHN) and the notice ID of the letter.</param>
+        /// <param name="ct">
+        /// A <see cref="CancellationToken"/> that can be used to cancel the asynchronous operation.
+        /// </param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. The task result is <c>true</c> if the letter exists; otherwise, <c>false</c>.
+        /// </returns>
+        [Post("/patient/health-data/bc-cancer-screening/letters/lookup")]
+        Task<bool> BcCancerScreeningLetterLookupAsync([Body] BcCancerScreeningLetterRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Removes the BC Cancer screening letter for the specified personal health number (PHN) and notice ID.
+        /// </summary>
+        /// <param name="request">The request containing the personal health number (PHN) and the notice ID of the letter.</param>
+        /// <param name="ct">
+        /// A <see cref="CancellationToken"/> that can be used to cancel the asynchronous operation.
+        /// </param>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
+        [Post("/patient/health-data/bc-cancer-screening/letters/remove")]
+        Task BcCancerScreeningLetterRemoveAsync([Body] BcCancerScreeningLetterRequest request, CancellationToken ct = default);
     }
 
     /// <summary>
