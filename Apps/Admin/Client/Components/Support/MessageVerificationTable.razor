@@ -28,20 +28,20 @@
         <MudTh>
             <MudTableSortLabel SortBy="new Func<MessagingVerificationRow, object>(x => x.VerificationDate)"
                                InitialDirection="@SortDirection.Descending">
-                Verification Date
+                Verification date
             </MudTableSortLabel>
         </MudTh>
         <MudTh>
             <MudTableSortLabel SortBy="new Func<MessagingVerificationRow, object>(x => x.VerificationCode)">
-                Verification Code
+                Verification code
             </MudTableSortLabel>
         </MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd data-testid="messaging-verification-table-email-sms" DataLabel="Email/SMS">@context.EmailOrSms</MudTd>
         <MudTd data-testid="messaging-verification-verified" DataLabel="Verified">@context.Verified</MudTd>
-        <MudTd data-testid="messaging-verification-table-date" DataLabel="Verification Date">@DateFormatter.ToShortDateAndTime(ConvertDateTime(context.VerificationDate))</MudTd>
-        <MudTd data-testid="messaging-verification-table-code" DataLabel="Verification Code">@context.VerificationCode</MudTd>
+        <MudTd data-testid="messaging-verification-table-date" DataLabel="Verification date">@DateFormatter.ToShortDateAndTime(ConvertDateTime(context.VerificationDate))</MudTd>
+        <MudTd data-testid="messaging-verification-table-code" DataLabel="Verification code">@context.VerificationCode</MudTd>
     </RowTemplate>
     <PagerContent>
         <MudTablePager />

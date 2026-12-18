@@ -4,7 +4,7 @@
 @if (Patient != null)
 {
     <MudText Class="mb-4 mt-6" Typo="Typo.h6">
-        Account Details
+        Account details
     </MudText>
     <MudGrid Spacing="4">
         <AuthorizeView Roles="@($"{Roles.Admin}, {Roles.Reviewer}")">
@@ -19,11 +19,11 @@
         @if (IsDefaultPatientStatus)
         {
             <MudItem xs="12" lg="6">
-                <HgField Label="Account Created" Value="@ProfileCreatedDateTime.ToString()"
+                <HgField Label="Account created" Value="@FormatDateTime(ProfileCreatedDateTime)"
                          data-testid="profile-created-datetime"/>
             </MudItem>
             <MudItem xs="12" lg="6">
-                <HgField Label="Last Login" Value="@ProfileLastLoginDateTime.ToString()"
+                <HgField Label="Last login" Value="@FormatDateTime(ProfileLastLoginDateTime)"
                          data-testid="profile-last-login-datetime"/>
             </MudItem>
             @if (ShowApiRegistration && PatientSupportDetailsLoading)
@@ -38,40 +38,38 @@
             @if (ShowApiRegistration)
             {
                 <MudItem xs="12">
-                    <HgField Label="Api Registration" Value="@IsAccountRegistered?.ToString()"
+                    <HgField Label="API registration" Value="@ApiRegistrationText"
                              data-testid="api-registration"/>
-                </MudItem>
-            }
-
-            @if (ShowImagingRefresh)
-            {
-                <MudItem xs="12">
-                    <MudText Class="mb-0 mt-0" Typo="Typo.h6">
-                        Imaging Reports (Provincial Digital Imaging Vault)
-                    </MudText>
-                </MudItem>
-                <MudItem xs="12">
-                    <HgField Class="mb-0"
-                             Label="Last Refreshed Date"
-                             Value="@LastImagingRefreshDate?.ToString()"
-                             InlineContent="ImagingCacheRefreshButton"
-                             data-testid="last-imaging-refresh-date"/>
                 </MudItem>
             }
 
             @if (ShowLabsRefresh)
             {
-                <MudItem xs="12">
-                    <MudText Class="mb-0 mt-0" Typo="Typo.h6">
-                        Labs Cache (Provincial Laboratory Information Solution)
-                    </MudText>
+                <MudItem xs="12" lg="6">
+                    <DataSourceSection Title="Lab results"
+                                       Source="Provincial Laboratory Information Solution (PLIS)"
+                                       Acronym="PLIS"
+                                       LastNewData="@LastLabsRefreshDate"
+                                       IsLoading="@PatientSupportDetailsLoading"
+                                       ButtonLoading="@RefreshLabCacheIsLoading"
+                                       ButtonDisabled="@(RefreshLabCacheIsLoading || PatientSupportDetailsLoading)"
+                                       OnSchedule="RefreshLabsCache"
+                                       TestIdPrefix="labs"/>
                 </MudItem>
-                <MudItem xs="12">
-                    <HgField Class="mb-0"
-                             Label="Last Refreshed Date"
-                             Value="@LastLabsRefreshDate?.ToString()"
-                             InlineContent="LabsCacheRefreshButton"
-                             data-testid="last-labs-refresh-date"/>
+            }
+
+            @if (ShowImagingRefresh)
+            {
+                <MudItem xs="12" lg="6">
+                    <DataSourceSection Title="Diagnostic imaging reports"
+                                       Source="Provincial Digital Imaging Vault (PDIV)"
+                                       Acronym="PDIV"
+                                       LastNewData="@LastImagingRefreshDate"
+                                       IsLoading="@PatientSupportDetailsLoading"
+                                       ButtonLoading="@RefreshImagingCacheIsLoading"
+                                       ButtonDisabled="@(RefreshImagingCacheIsLoading || PatientSupportDetailsLoading)"
+                                       OnSchedule="RefreshImagingCache"
+                                       TestIdPrefix="imaging"/>
                 </MudItem>
             }
 
@@ -88,7 +86,7 @@
         {
             <MudItem xs="12">
                 <MudText data-testid="no-hg-profile">
-                    No Health Gateway Profile
+                    No Health Gateway profile
                 </MudText>
             </MudItem>
         }
@@ -101,29 +99,3 @@
         <MessageVerificationTable Data="@MessagingVerifications" IsLoading="@PatientSupportDetailsLoading"/>
     }
 </AuthorizeView>
-
-@code {
-
-    private RenderFragment ImagingCacheRefreshButton => @<HgButton
-                                                            EndIcon="fas fa-arrow-rotate-right"
-                                                            Variant="@Variant.Filled"
-                                                            Color="@Color.Primary"
-                                                            Loading="@RefreshImagingCacheIsLoading"
-                                                            Disabled="@(RefreshImagingCacheIsLoading || PatientSupportDetailsLoading)"
-                                                            OnClick="@RefreshImagingCache"
-                                                            data-testid="imaging-cache-refresh-button">
-                                                            Schedule overnight check and repair
-                                                        </HgButton>;
-
-    private RenderFragment LabsCacheRefreshButton => @<HgButton
-                                                         EndIcon="fas fa-arrow-rotate-right"
-                                                         Variant="@Variant.Filled"
-                                                         Color="@Color.Primary"
-                                                         Loading="@RefreshLabCacheIsLoading"
-                                                         Disabled="@(RefreshLabCacheIsLoading || PatientSupportDetailsLoading)"
-                                                         OnClick="@RefreshLabsCache"
-                                                         data-testid="labs-cache-refresh-button">
-                                                         Schedule overnight check and repair
-                                                     </HgButton>;
-
-}

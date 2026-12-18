@@ -41,6 +41,25 @@ function stubBcCancerLetterLookup(found) {
     }).as("lookupBcCancerLetter");
 }
 
+function useRefreshDatesFixture() {
+    cy.intercept(
+        {
+            method: "GET",
+            pathname: "**/PatientSupportDetails",
+            query: { queryType: "Phn", queryString: phn },
+        },
+        {
+            fixture: "SupportService/patient-details-refresh-dates.json",
+        }
+    ).as("getPatientSupportDetails");
+}
+
+function getRect(selector) {
+    return cy
+        .get(selector)
+        .then(($element) => $element[0].getBoundingClientRect());
+}
+
 function openAccountTab() {
     performSearch("PHN", phn);
     selectPatientTab("Account");
@@ -359,6 +378,126 @@ describe("Patient details as admin", () => {
             .click();
     });
 
+    it("Verify account tab text and date format", () => {
+        openAccountTab();
+
+        cy.contains("h6", "Account details").should("be.visible");
+        cy.contains("Account created").should("be.visible");
+        cy.contains("Last login").should("be.visible");
+        cy.contains("API registration").should("be.visible");
+        cy.get("[data-testid=profile-created-datetime]")
+            .invoke("text")
+            .should("match", /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (AM|PM)$/);
+        cy.get("[data-testid=profile-last-login-datetime]")
+            .invoke("text")
+            .should("match", /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (AM|PM)$/);
+        cy.get("[data-testid=messaging-verification-table]")
+            .should("contain.text", "Verification date")
+            .and("contain.text", "Verification code");
+    });
+
+    it("Verify lab results and diagnostic imaging reports sections", () => {
+        useRefreshDatesFixture();
+        openAccountTab();
+
+        cy.contains("h6", "Lab results").should("be.visible");
+        cy.contains(
+            "Source: Provincial Laboratory Information Solution (PLIS)"
+        ).should("be.visible");
+        cy.get("[data-testid=last-labs-refresh-date]").should(
+            "contain.text",
+            "Last new data from PLIS: 2026-02-23"
+        );
+        cy.contains("h6", "Diagnostic imaging reports").should("be.visible");
+        cy.contains("Source: Provincial Digital Imaging Vault (PDIV)").should(
+            "be.visible"
+        );
+        cy.get("[data-testid=last-imaging-refresh-date]").should(
+            "contain.text",
+            "Last new data from PDIV: 2025-12-27"
+        );
+    });
+
+    it("Verify lab results and diagnostic imaging reports show not available without dates", () => {
+        openAccountTab();
+
+        cy.get("[data-testid=last-labs-refresh-date]").should(
+            "contain.text",
+            "Last new data from PLIS: Not available"
+        );
+        cy.get("[data-testid=last-imaging-refresh-date]").should(
+            "contain.text",
+            "Last new data from PDIV: Not available"
+        );
+    });
+
+    it("Verify sections sit side by side on a wide screen", () => {
+        cy.viewport(1920, 1080);
+        openAccountTab();
+
+        getRect("[data-testid=last-labs-refresh-date]").then((labs) => {
+            getRect("[data-testid=last-imaging-refresh-date]").then(
+                (imaging) => {
+                    expect(labs.left).to.be.lessThan(imaging.left);
+                    expect(Math.round(labs.top)).to.equal(
+                        Math.round(imaging.top)
+                    );
+                }
+            );
+            getRect("[data-testid=profile-created-datetime]").then(
+                (created) => {
+                    expect(Math.round(labs.left)).to.equal(
+                        Math.round(created.left)
+                    );
+                }
+            );
+        });
+        getRect("[data-testid=last-imaging-refresh-date]").then((imaging) => {
+            getRect("[data-testid=profile-last-login-datetime]").then(
+                (lastLogin) => {
+                    expect(Math.round(imaging.left)).to.equal(
+                        Math.round(lastLogin.left)
+                    );
+                }
+            );
+        });
+    });
+
+    it("Verify sections stack on a narrow screen", () => {
+        cy.viewport(600, 900);
+        openAccountTab();
+
+        getRect("[data-testid=last-labs-refresh-date]").then((labs) => {
+            getRect("[data-testid=last-imaging-refresh-date]").then(
+                (imaging) => {
+                    expect(imaging.top).to.be.greaterThan(labs.bottom);
+                }
+            );
+        });
+    });
+
+    it("Verify schedule buttons", () => {
+        openAccountTab();
+
+        ["labs", "imaging"].forEach((prefix) => {
+            cy.get(`[data-testid=${prefix}-cache-refresh-button]`)
+                .should("contain.text", "Schedule overnight check and repair")
+                .and("have.css", "text-transform", "none")
+                .find(".mud-button-icon-end .fa-clock")
+                .should("exist");
+            getRect(`[data-testid=last-${prefix}-refresh-date]`).then(
+                (card) => {
+                    getRect(
+                        `[data-testid=${prefix}-cache-refresh-button]`
+                    ).then((button) => {
+                        expect(button.top).to.be.greaterThan(card.top + 40);
+                        expect(button.left - card.left).to.be.lessThan(40);
+                    });
+                }
+            );
+        });
+    });
+
     it("Verify BC Cancer screening letters section", () => {
         openAccountTab();
 
@@ -374,6 +513,11 @@ describe("Patient details as admin", () => {
         cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
             "not.exist"
         );
+        cy.get("[data-testid=bc-cancer-letter-find-button]").should(
+            "have.css",
+            "text-transform",
+            "none"
+        );
     });
 
     it("Verify BC Cancer screening letter found", () => {
@@ -388,9 +532,9 @@ describe("Patient details as admin", () => {
             "Letter found"
         );
         cy.contains("Does this letter require removal?").should("be.visible");
-        cy.get("[data-testid=bc-cancer-letter-remove-button]").should(
-            "be.visible"
-        );
+        cy.get("[data-testid=bc-cancer-letter-remove-button]")
+            .should("be.visible")
+            .and("have.css", "text-transform", "none");
     });
 
     it("Verify BC Cancer screening letter not found", () => {

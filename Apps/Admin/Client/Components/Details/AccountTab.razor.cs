@@ -17,6 +17,7 @@ namespace HealthGateway.Admin.Client.Components.Details
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using Fluxor;
     using Fluxor.Blazor.Web.Components;
@@ -37,6 +38,8 @@ namespace HealthGateway.Admin.Client.Components.Details
     /// </summary>
     public partial class AccountTab : FluxorComponent
     {
+        private const string NotAvailable = "Not available";
+
         /// <summary>
         /// Gets or sets the patient's personal health number.
         /// </summary>
@@ -102,6 +105,8 @@ namespace HealthGateway.Admin.Client.Components.Details
 
         private DateOnly? LastLabsRefreshDate => this.PatientDetailsState.Value.LastLabsRefreshDate;
 
+        private string ApiRegistrationText => this.IsAccountRegistered?.ToString() ?? (this.PatientSupportDetailsLoading ? string.Empty : NotAvailable);
+
         /// <inheritdoc/>
         protected override void OnInitialized()
         {
@@ -111,6 +116,11 @@ namespace HealthGateway.Admin.Client.Components.Details
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshImagingCacheFailureAction>(this, this.DisplayRefreshImagingCacheFailed);
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheSuccessAction>(this, this.DisplayRefreshLabsCacheSuccessful);
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheFailureAction>(this, this.DisplayRefreshLabsCacheFailed);
+        }
+
+        private static string FormatDateTime(DateTime? dateTime)
+        {
+            return dateTime?.ToString("yyyy-MM-dd hh:mm:ss tt", CultureInfo.InvariantCulture) ?? NotAvailable;
         }
 
         private void ResetHealthDataState()
