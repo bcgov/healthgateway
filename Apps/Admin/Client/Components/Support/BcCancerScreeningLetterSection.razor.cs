@@ -36,22 +36,6 @@ namespace HealthGateway.Admin.Client.Components.Support
         private string noticeId = string.Empty;
 
         /// <summary>
-        /// The notice ID that was last found, in the standard hyphenated, uppercase form.
-        /// Removal acts on this value, not on whatever is currently typed in the field.
-        /// </summary>
-        private string foundNoticeId = string.Empty;
-
-        /// <summary>
-        /// The ID of the lookup this component last started. Completions with any other ID are stale.
-        /// </summary>
-        private Guid lookupRequestId;
-
-        /// <summary>
-        /// The ID of the removal this component last started. Completions with any other ID are stale.
-        /// </summary>
-        private Guid removeRequestId;
-
-        /// <summary>
         /// Gets or sets the patient's personal health number.
         /// </summary>
         [Parameter]
@@ -76,6 +60,22 @@ namespace HealthGateway.Admin.Client.Components.Support
         private MudForm Form { get; set; } = default!;
 
         private MudMessageBox RemoveConfirmation { get; set; } = default!;
+
+        /// <summary>
+        /// Gets or sets the notice ID that was last found, in the standard hyphenated, uppercase form.
+        /// Removal acts on this value, not on whatever is currently typed in the field.
+        /// </summary>
+        private string FoundNoticeId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the ID of the lookup this component last started. Completions with any other ID are stale.
+        /// </summary>
+        private Guid LookupRequestId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the ID of the removal this component last started. Completions with any other ID are stale.
+        /// </summary>
+        private Guid RemoveRequestId { get; set; }
 
         private string NoticeId
         {
@@ -167,20 +167,20 @@ namespace HealthGateway.Admin.Client.Components.Support
             await this.Form.Validate();
             if (this.Form.IsValid && TryParseNoticeId(this.NoticeId, out Guid guid))
             {
-                this.foundNoticeId = guid.ToString("D").ToUpperInvariant();
+                this.FoundNoticeId = guid.ToString("D").ToUpperInvariant();
                 this.Lookup();
             }
         }
 
         private void Lookup()
         {
-            this.lookupRequestId = Guid.NewGuid();
+            this.LookupRequestId = Guid.NewGuid();
             this.Dispatcher.Dispatch(
                 new HealthDataActions.LookupBcCancerScreeningLetterAction
                 {
                     Phn = StringManipulator.StripWhitespace(this.Phn),
-                    NoticeId = this.foundNoticeId,
-                    RequestId = this.lookupRequestId,
+                    NoticeId = this.FoundNoticeId,
+                    RequestId = this.LookupRequestId,
                 });
         }
 
@@ -189,20 +189,20 @@ namespace HealthGateway.Admin.Client.Components.Support
             bool? remove = await this.RemoveConfirmation.ShowAsync();
             if (remove is true)
             {
-                this.removeRequestId = Guid.NewGuid();
+                this.RemoveRequestId = Guid.NewGuid();
                 this.Dispatcher.Dispatch(
                     new HealthDataActions.RemoveBcCancerScreeningLetterAction
                     {
                         Phn = StringManipulator.StripWhitespace(this.Phn),
-                        NoticeId = this.foundNoticeId,
-                        RequestId = this.removeRequestId,
+                        NoticeId = this.FoundNoticeId,
+                        RequestId = this.RemoveRequestId,
                     });
             }
         }
 
         private void DisplayLookupFailed(HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
         {
-            if (action.RequestId == this.lookupRequestId)
+            if (action.RequestId == this.LookupRequestId)
             {
                 this.Snackbar.Add("Unable to find the BC Cancer screening letter. Please try again later.", Severity.Error);
             }
@@ -210,7 +210,7 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private void HandleRemoveSuccessful(HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction action)
         {
-            if (action.RequestId == this.removeRequestId)
+            if (action.RequestId == this.RemoveRequestId)
             {
                 this.Snackbar.Add("BC Cancer screening letter removed.", Severity.Success);
                 this.Lookup();
@@ -219,7 +219,7 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private void DisplayRemoveFailed(HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
         {
-            if (action.RequestId == this.removeRequestId)
+            if (action.RequestId == this.RemoveRequestId)
             {
                 this.Snackbar.Add("Unable to remove the BC Cancer screening letter. Please try again later.", Severity.Error);
             }
