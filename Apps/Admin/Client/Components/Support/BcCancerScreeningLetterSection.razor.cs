@@ -42,6 +42,16 @@ namespace HealthGateway.Admin.Client.Components.Support
         private string foundNoticeId = string.Empty;
 
         /// <summary>
+        /// The ID of the lookup this component last started. Completions with any other ID are stale.
+        /// </summary>
+        private Guid lookupRequestId;
+
+        /// <summary>
+        /// The ID of the removal this component last started. Completions with any other ID are stale.
+        /// </summary>
+        private Guid removeRequestId;
+
+        /// <summary>
         /// Gets or sets the patient's personal health number.
         /// </summary>
         [Parameter]
@@ -164,11 +174,13 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private void Lookup()
         {
+            this.lookupRequestId = Guid.NewGuid();
             this.Dispatcher.Dispatch(
                 new HealthDataActions.LookupBcCancerScreeningLetterAction
                 {
                     Phn = StringManipulator.StripWhitespace(this.Phn),
                     NoticeId = this.foundNoticeId,
+                    RequestId = this.lookupRequestId,
                 });
         }
 
@@ -177,23 +189,20 @@ namespace HealthGateway.Admin.Client.Components.Support
             bool? remove = await this.RemoveConfirmation.ShowAsync();
             if (remove is true)
             {
+                this.removeRequestId = Guid.NewGuid();
                 this.Dispatcher.Dispatch(
                     new HealthDataActions.RemoveBcCancerScreeningLetterAction
                     {
                         Phn = StringManipulator.StripWhitespace(this.Phn),
                         NoticeId = this.foundNoticeId,
+                        RequestId = this.removeRequestId,
                     });
             }
         }
 
-        private bool IsCurrentRequest(string phn, string noticeId)
-        {
-            return phn == StringManipulator.StripWhitespace(this.Phn) && noticeId == this.foundNoticeId;
-        }
-
         private void DisplayLookupFailed(HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
         {
-            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            if (action.RequestId == this.lookupRequestId)
             {
                 this.Snackbar.Add("Unable to find the BC Cancer screening letter. Please try again later.", Severity.Error);
             }
@@ -201,7 +210,7 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private void HandleRemoveSuccessful(HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction action)
         {
-            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            if (action.RequestId == this.removeRequestId)
             {
                 this.Snackbar.Add("BC Cancer screening letter removed.", Severity.Success);
                 this.Lookup();
@@ -210,7 +219,7 @@ namespace HealthGateway.Admin.Client.Components.Support
 
         private void DisplayRemoveFailed(HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
         {
-            if (this.IsCurrentRequest(action.Phn, action.NoticeId))
+            if (action.RequestId == this.removeRequestId)
             {
                 this.Snackbar.Add("Unable to remove the BC Cancer screening letter. Please try again later.", Severity.Error);
             }

@@ -15,6 +15,7 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Store.HealthData
 {
+    using System;
     using Fluxor;
 
     public static class HealthDataReducers
@@ -27,9 +28,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 RefreshImagingCache = new(),
                 RefreshLabsCache = new(),
                 LookupBcCancerScreeningLetter = new(),
-                CurrentLookupBcCancerScreeningLetterRequest = null,
+                CurrentLookupBcCancerScreeningLetterRequestId = null,
                 RemoveBcCancerScreeningLetter = new(),
-                CurrentRemoveBcCancerScreeningLetterRequest = null,
+                CurrentRemoveBcCancerScreeningLetterRequestId = null,
             };
         }
 
@@ -114,7 +115,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         {
             return state with
             {
-                CurrentLookupBcCancerScreeningLetterRequest = new() { Phn = action.Phn, NoticeId = action.NoticeId },
+                CurrentLookupBcCancerScreeningLetterRequestId = action.RequestId,
                 LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
                 {
                     IsLoading = true,
@@ -127,7 +128,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         [ReducerMethod]
         public static HealthDataState ReduceLookupBcCancerScreeningLetterSuccessAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterSuccessAction action)
         {
-            if (!IsCurrentLookup(state, action.Phn, action.NoticeId))
+            if (!IsCurrentLookup(state, action.RequestId))
             {
                 return state;
             }
@@ -146,7 +147,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         [ReducerMethod]
         public static HealthDataState ReduceLookupBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
         {
-            if (!IsCurrentLookup(state, action.Phn, action.NoticeId))
+            if (!IsCurrentLookup(state, action.RequestId))
             {
                 return state;
             }
@@ -167,7 +168,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         {
             return state with
             {
-                CurrentRemoveBcCancerScreeningLetterRequest = new() { Phn = action.Phn, NoticeId = action.NoticeId },
+                CurrentRemoveBcCancerScreeningLetterRequestId = action.RequestId,
                 RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
                 {
                     IsLoading = true,
@@ -179,7 +180,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         [ReducerMethod]
         public static HealthDataState ReduceRemoveBcCancerScreeningLetterSuccessAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction action)
         {
-            if (!IsCurrentRemove(state, action.Phn, action.NoticeId))
+            if (!IsCurrentRemove(state, action.RequestId))
             {
                 return state;
             }
@@ -197,7 +198,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         [ReducerMethod]
         public static HealthDataState ReduceRemoveBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
         {
-            if (!IsCurrentRemove(state, action.Phn, action.NoticeId))
+            if (!IsCurrentRemove(state, action.RequestId))
             {
                 return state;
             }
@@ -212,14 +213,14 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             };
         }
 
-        private static bool IsCurrentLookup(HealthDataState state, string phn, string noticeId)
+        private static bool IsCurrentLookup(HealthDataState state, Guid requestId)
         {
-            return state.CurrentLookupBcCancerScreeningLetterRequest is { } current && current.Phn == phn && current.NoticeId == noticeId;
+            return state.CurrentLookupBcCancerScreeningLetterRequestId == requestId;
         }
 
-        private static bool IsCurrentRemove(HealthDataState state, string phn, string noticeId)
+        private static bool IsCurrentRemove(HealthDataState state, Guid requestId)
         {
-            return state.CurrentRemoveBcCancerScreeningLetterRequest is { } current && current.Phn == phn && current.NoticeId == noticeId;
+            return state.CurrentRemoveBcCancerScreeningLetterRequestId == requestId;
         }
     }
 }

@@ -15,6 +15,7 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Tests.Store
 {
+    using System;
     using HealthGateway.Admin.Client.Store;
     using HealthGateway.Admin.Client.Store.HealthData;
     using Xunit;
@@ -25,9 +26,7 @@ namespace HealthGateway.Admin.Tests.Store
     public class HealthDataReducersTests
     {
         private const string Phn = "9735361219";
-        private const string OtherPhn = "9219735361";
         private const string NoticeId = "F103D650-5B69-3D0F-15F7-9DCD110A3456";
-        private const string OtherNoticeId = "A7F3C9E2-1B4D-48F6-A2E5-D8C031B79F64";
 
         private static readonly RequestError Error = new() { Message = "Error" };
 
@@ -38,12 +37,13 @@ namespace HealthGateway.Admin.Tests.Store
         public void ShouldApplyLookupSuccessForCurrentRequest()
         {
             // Arrange
-            HealthDataState state = StartLookup(new(), Phn, NoticeId);
+            Guid requestId = Guid.NewGuid();
+            HealthDataState state = StartLookup(new(), requestId);
 
             // Act
             HealthDataState actual = HealthDataReducers.ReduceLookupBcCancerScreeningLetterSuccessAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId, Data = true });
+                new() { RequestId = requestId, Data = true });
 
             // Assert
             Assert.False(actual.LookupBcCancerScreeningLetter.IsLoading);
@@ -51,25 +51,24 @@ namespace HealthGateway.Admin.Tests.Store
         }
 
         /// <summary>
-        /// Lookup completions that are not for the current lookup are ignored.
+        /// Lookup completion for an earlier lookup is ignored, even when it was for the same PHN and notice ID.
         /// </summary>
-        /// <param name="phn">The PHN of the completed lookup.</param>
-        /// <param name="noticeId">The notice ID of the completed lookup.</param>
-        [Theory]
-        [InlineData(OtherPhn, NoticeId)]
-        [InlineData(Phn, OtherNoticeId)]
-        public void ShouldIgnoreLookupSuccessForStaleRequest(string phn, string noticeId)
+        [Fact]
+        public void ShouldIgnoreLookupSuccessForEarlierRequest()
         {
             // Arrange
-            HealthDataState state = StartLookup(new(), Phn, NoticeId);
+            Guid earlierRequestId = Guid.NewGuid();
+            Guid currentRequestId = Guid.NewGuid();
+            HealthDataState state = StartLookup(StartLookup(new(), earlierRequestId), currentRequestId);
 
             // Act
             HealthDataState actual = HealthDataReducers.ReduceLookupBcCancerScreeningLetterSuccessAction(
                 state,
-                new() { Phn = phn, NoticeId = noticeId, Data = true });
+                new() { RequestId = earlierRequestId, Data = true });
 
             // Assert
             Assert.Equal(state, actual);
+            Assert.True(actual.LookupBcCancerScreeningLetter.IsLoading);
         }
 
         /// <summary>
@@ -79,15 +78,16 @@ namespace HealthGateway.Admin.Tests.Store
         public void ShouldIgnoreLookupCompletionsAfterReset()
         {
             // Arrange
-            HealthDataState state = HealthDataReducers.ReduceResetStateAction(StartLookup(new(), Phn, NoticeId));
+            Guid requestId = Guid.NewGuid();
+            HealthDataState state = HealthDataReducers.ReduceResetStateAction(StartLookup(new(), requestId));
 
             // Act
             HealthDataState successState = HealthDataReducers.ReduceLookupBcCancerScreeningLetterSuccessAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId, Data = true });
+                new() { RequestId = requestId, Data = true });
             HealthDataState failureState = HealthDataReducers.ReduceLookupBcCancerScreeningLetterFailureAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId, Error = Error });
+                new() { RequestId = requestId, Error = Error });
 
             // Assert
             Assert.Equal(state, successState);
@@ -95,21 +95,23 @@ namespace HealthGateway.Admin.Tests.Store
         }
 
         /// <summary>
-        /// Lookup failure for the current lookup is applied and for a stale lookup is ignored.
+        /// Lookup failure for the current lookup is applied and for an earlier lookup is ignored.
         /// </summary>
         [Fact]
         public void ShouldApplyLookupFailureOnlyForCurrentRequest()
         {
             // Arrange
-            HealthDataState state = StartLookup(new(), Phn, NoticeId);
+            Guid earlierRequestId = Guid.NewGuid();
+            Guid currentRequestId = Guid.NewGuid();
+            HealthDataState state = StartLookup(StartLookup(new(), earlierRequestId), currentRequestId);
 
             // Act
             HealthDataState staleState = HealthDataReducers.ReduceLookupBcCancerScreeningLetterFailureAction(
                 state,
-                new() { Phn = OtherPhn, NoticeId = NoticeId, Error = Error });
+                new() { RequestId = earlierRequestId, Error = Error });
             HealthDataState currentState = HealthDataReducers.ReduceLookupBcCancerScreeningLetterFailureAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId, Error = Error });
+                new() { RequestId = currentRequestId, Error = Error });
 
             // Assert
             Assert.Equal(state, staleState);
@@ -119,21 +121,23 @@ namespace HealthGateway.Admin.Tests.Store
         }
 
         /// <summary>
-        /// Removal success for the current removal is applied and for a stale removal is ignored.
+        /// Removal success for the current removal is applied and for an earlier removal is ignored.
         /// </summary>
         [Fact]
         public void ShouldApplyRemoveSuccessOnlyForCurrentRequest()
         {
             // Arrange
-            HealthDataState state = StartRemove(new(), Phn, NoticeId);
+            Guid earlierRequestId = Guid.NewGuid();
+            Guid currentRequestId = Guid.NewGuid();
+            HealthDataState state = StartRemove(StartRemove(new(), earlierRequestId), currentRequestId);
 
             // Act
             HealthDataState staleState = HealthDataReducers.ReduceRemoveBcCancerScreeningLetterSuccessAction(
                 state,
-                new() { Phn = Phn, NoticeId = OtherNoticeId });
+                new() { RequestId = earlierRequestId });
             HealthDataState currentState = HealthDataReducers.ReduceRemoveBcCancerScreeningLetterSuccessAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId });
+                new() { RequestId = currentRequestId });
 
             // Assert
             Assert.Equal(state, staleState);
@@ -142,21 +146,23 @@ namespace HealthGateway.Admin.Tests.Store
         }
 
         /// <summary>
-        /// Removal failure for the current removal is applied and for a stale removal is ignored.
+        /// Removal failure for the current removal is applied and for an earlier removal is ignored.
         /// </summary>
         [Fact]
         public void ShouldApplyRemoveFailureOnlyForCurrentRequest()
         {
             // Arrange
-            HealthDataState state = StartRemove(new(), Phn, NoticeId);
+            Guid earlierRequestId = Guid.NewGuid();
+            Guid currentRequestId = Guid.NewGuid();
+            HealthDataState state = StartRemove(StartRemove(new(), earlierRequestId), currentRequestId);
 
             // Act
             HealthDataState staleState = HealthDataReducers.ReduceRemoveBcCancerScreeningLetterFailureAction(
                 state,
-                new() { Phn = OtherPhn, NoticeId = NoticeId, Error = Error });
+                new() { RequestId = earlierRequestId, Error = Error });
             HealthDataState currentState = HealthDataReducers.ReduceRemoveBcCancerScreeningLetterFailureAction(
                 state,
-                new() { Phn = Phn, NoticeId = NoticeId, Error = Error });
+                new() { RequestId = currentRequestId, Error = Error });
 
             // Assert
             Assert.Equal(state, staleState);
@@ -164,14 +170,14 @@ namespace HealthGateway.Admin.Tests.Store
             Assert.Equal(Error, currentState.RemoveBcCancerScreeningLetter.Error);
         }
 
-        private static HealthDataState StartLookup(HealthDataState state, string phn, string noticeId)
+        private static HealthDataState StartLookup(HealthDataState state, Guid requestId)
         {
-            return HealthDataReducers.ReduceLookupBcCancerScreeningLetterAction(state, new() { Phn = phn, NoticeId = noticeId });
+            return HealthDataReducers.ReduceLookupBcCancerScreeningLetterAction(state, new() { Phn = Phn, NoticeId = NoticeId, RequestId = requestId });
         }
 
-        private static HealthDataState StartRemove(HealthDataState state, string phn, string noticeId)
+        private static HealthDataState StartRemove(HealthDataState state, Guid requestId)
         {
-            return HealthDataReducers.ReduceRemoveBcCancerScreeningLetterAction(state, new() { Phn = phn, NoticeId = noticeId });
+            return HealthDataReducers.ReduceRemoveBcCancerScreeningLetterAction(state, new() { Phn = Phn, NoticeId = NoticeId, RequestId = requestId });
         }
     }
 }

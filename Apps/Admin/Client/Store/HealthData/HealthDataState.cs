@@ -15,8 +15,8 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Store.HealthData
 {
+    using System;
     using Fluxor;
-    using HealthGateway.Admin.Common.Models;
 
     /// <summary>
     /// The state for the feature.
@@ -42,10 +42,10 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public BaseRequestState<bool?> LookupBcCancerScreeningLetter { get; init; } = new();
 
         /// <summary>
-        /// Gets the BC Cancer screening letter lookup that is current, or null if there is none.
+        /// Gets the ID of the BC Cancer screening letter lookup that is current, or null if there is none.
         /// Completions for any other lookup are stale and are ignored.
         /// </summary>
-        public BcCancerScreeningLetterRequest? CurrentLookupBcCancerScreeningLetterRequest { get; init; }
+        public Guid? CurrentLookupBcCancerScreeningLetterRequestId { get; init; }
 
         /// <summary>
         /// Gets the request state for BC Cancer screening letter removal requests.
@@ -53,9 +53,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public BaseRequestState RemoveBcCancerScreeningLetter { get; init; } = new();
 
         /// <summary>
-        /// Gets the BC Cancer screening letter removal that is current, or null if there is none.
+        /// Gets the ID of the BC Cancer screening letter removal that is current, or null if there is none.
         /// Completions for any other removal are stale and are ignored.
         /// </summary>
-        public BcCancerScreeningLetterRequest? CurrentRemoveBcCancerScreeningLetterRequest { get; init; }
+        public Guid? CurrentRemoveBcCancerScreeningLetterRequestId { get; init; }
     }
 }

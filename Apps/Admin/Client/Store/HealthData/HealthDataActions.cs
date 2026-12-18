@@ -15,6 +15,7 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Store.HealthData
 {
+    using System;
     using System.Diagnostics.CodeAnalysis;
 
     /// <summary>
@@ -79,6 +80,11 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             /// Gets the notice ID of the letter.
             /// </summary>
             public required string NoticeId { get; init; }
+
+            /// <summary>
+            /// Gets the unique ID of this request, used to match its completion to it.
+            /// </summary>
+            public required Guid RequestId { get; init; }
         }
 
         /// <summary>
@@ -87,14 +93,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public record LookupBcCancerScreeningLetterSuccessAction
         {
             /// <summary>
-            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// Gets the unique ID of the request that completed.
             /// </summary>
-            public required string Phn { get; init; }
-
-            /// <summary>
-            /// Gets the notice ID of the letter the request was for.
-            /// </summary>
-            public required string NoticeId { get; init; }
+            public required Guid RequestId { get; init; }
 
             /// <summary>
             /// Gets a value indicating whether the letter was found.
@@ -108,14 +109,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public record LookupBcCancerScreeningLetterFailureAction : BaseFailureAction
         {
             /// <summary>
-            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// Gets the unique ID of the request that failed.
             /// </summary>
-            public required string Phn { get; init; }
-
-            /// <summary>
-            /// Gets the notice ID of the letter the request was for.
-            /// </summary>
-            public required string NoticeId { get; init; }
+            public required Guid RequestId { get; init; }
         }
 
         /// <summary>
@@ -132,6 +128,11 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             /// Gets the notice ID of the letter.
             /// </summary>
             public required string NoticeId { get; init; }
+
+            /// <summary>
+            /// Gets the unique ID of this request, used to match its completion to it.
+            /// </summary>
+            public required Guid RequestId { get; init; }
         }
 
         /// <summary>
@@ -140,14 +141,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public record RemoveBcCancerScreeningLetterSuccessAction
         {
             /// <summary>
-            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// Gets the unique ID of the request that completed.
             /// </summary>
-            public required string Phn { get; init; }
-
-            /// <summary>
-            /// Gets the notice ID of the letter the request was for.
-            /// </summary>
-            public required string NoticeId { get; init; }
+            public required Guid RequestId { get; init; }
         }
 
         /// <summary>
@@ -156,14 +152,9 @@ namespace HealthGateway.Admin.Client.Store.HealthData
         public record RemoveBcCancerScreeningLetterFailureAction : BaseFailureAction
         {
             /// <summary>
-            /// Gets the personal health number (PHN) of the patient the request was for.
+            /// Gets the unique ID of the request that failed.
             /// </summary>
-            public required string Phn { get; init; }
-
-            /// <summary>
-            /// Gets the notice ID of the letter the request was for.
-            /// </summary>
-            public required string NoticeId { get; init; }
+            public required Guid RequestId { get; init; }
         }
 
         /// <summary>
