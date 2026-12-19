@@ -64,3 +64,20 @@ export function MessageDialog({
         </Dialog>
     );
 }
+
+/** Warns that a download contains personal information before it starts. */
+export function SensitiveDocumentDialog({
+    visible,
+    onClose,
+    onSubmit,
+}: Pick<Props, "visible" | "onClose" | "onSubmit">) {
+    return (
+        <MessageDialog
+            visible={visible}
+            title="Sensitive document"
+            message="This file contains personal information. If you're on a shared or public device, delete the file before you sign out."
+            onClose={onClose}
+            onSubmit={onSubmit}
+        />
+    );
+}

@@ -7,12 +7,11 @@ import {
     ExternalLink,
     HgButton,
     InfoTooltip,
-    MessageDialog,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { elevation1 } from "@/components/common/elevation";
 import { DataSource } from "@/constants/dataSource";
 import { ErrorSourceType } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import {
     Action,
     Destination,
@@ -177,14 +176,12 @@ export function OrganDonorDetailsCard({ hdid }: { hdid: string }) {
                         </ExternalLink>
                     </AppText>
                     <AppText>
-                        It may take 2 hours for updates to show here
+                        It may take 2 hours for updates to show here.
                     </AppText>
                 </View>
             </View>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={getDecisionFile}
             />

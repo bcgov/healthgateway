@@ -41,10 +41,7 @@ const colors = {
     "tooltip-text": "#eeeeee",
     "section-background": "#f0f5fa",
     "bc-black": "#313132",
-    // CommunicationComponent.vue's v-banner: on-surface text, and the browser's own link colour for the
-    // unstyled anchors its v-html carries
     "banner-text": "#000000",
-    "banner-link": "#0000ee",
     "bc-grey": "#606060",
     "splash-background": "#103362",
     "brand-plate": "#ffffff",
@@ -94,7 +91,6 @@ const darkColors = {
     "section-background": "#0d2c41",
     "bc-black": "#ffffff",
     "banner-text": "#ffffff",
-    "banner-link": "#a7c8ff",
     "bc-grey": "#b8c1c8",
     "splash-background": "#103362",
     "brand-plate": "#ffffff",

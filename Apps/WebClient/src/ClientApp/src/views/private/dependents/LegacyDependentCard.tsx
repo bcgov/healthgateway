@@ -14,13 +14,13 @@ import {
     Icon,
     MessageDialog,
     ReportFormatMenu,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { elevation1 } from "@/components/common/elevation";
 import { TableSkeleton } from "@/components/common/TableSkeleton";
 import { Loading } from "@/components/site/Loading";
 import { EntryType } from "@/constants/entryType";
 import { ErrorSourceType, ErrorType } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import {
     Action,
     Actor,
@@ -161,7 +161,7 @@ function DownloadIconButton({
             disabled={!isLive}
             hitSlop={8}
             onPress={onPress}
-            className={cn("self-center p-2", !isLive && "opacity-40")}
+            className={cn("self-start p-2", !isLive && "opacity-40")}
         >
             <Icon name="download" size={16} color={colors.primary} />
         </Pressable>
@@ -245,7 +245,7 @@ export function LegacyDependentCard({
             ? [
                   {
                       value: tabIndices.immunization,
-                      title: "Immunization",
+                      title: "Immunizations",
                       disabled: isExpired,
                       testID: `immunization-tab-title-${id}`,
                   },
@@ -255,7 +255,7 @@ export function LegacyDependentCard({
             ? [
                   {
                       value: tabIndices.labResults,
-                      title: "Lab Results",
+                      title: "Lab results",
                       disabled: isExpired,
                       testID: `lab-results-tab-title-${id}`,
                   },
@@ -265,7 +265,7 @@ export function LegacyDependentCard({
             ? [
                   {
                       value: tabIndices.clinicalDocs,
-                      title: "Clinical Docs",
+                      title: "Clinical documents",
                       disabled: isExpired,
                       testID: `clinical-document-tab-title-${id}`,
                   },
@@ -506,14 +506,12 @@ export function LegacyDependentCard({
         {
             key: "date",
             title: "Date",
-            tdAlign: "center",
             tdNoWrap: true,
             tdTestID: (i) => `history-immunization-date-${id}-${i}`,
         },
         {
             key: "immunization",
             title: "Immunization",
-            tdAlign: "center",
             tdTestID: (i) => `history-product-${id}-${i}`,
         },
         ...(lgAndUp
@@ -521,14 +519,12 @@ export function LegacyDependentCard({
                   {
                       key: "agent",
                       title: "Agent",
-                      tdAlign: "center",
                       tdTestID: (i: number) =>
                           `history-immunizing-agent-${id}-${i}`,
                   } as ReportField,
                   {
                       key: "product",
                       title: "Product",
-                      tdAlign: "center",
                       tdTestID: (i: number) =>
                           `history-immunizing-product-${id}-${i}`,
                   } as ReportField,
@@ -537,7 +533,6 @@ export function LegacyDependentCard({
         {
             key: "provider_clinic",
             title: "Provider/Clinic",
-            tdAlign: "center",
             tdTestID: (i) => `history-provider-clinic-${id}-${i}`,
         },
         ...(lgAndUp
@@ -545,7 +540,6 @@ export function LegacyDependentCard({
                   {
                       key: "lotNumber",
                       title: "Lot Number",
-                      tdAlign: "center",
                       tdTestID: (i: number) => `history-lot-number-${id}-${i}`,
                   } as ReportField,
               ]
@@ -555,13 +549,11 @@ export function LegacyDependentCard({
         {
             key: "immunization",
             title: "Immunization",
-            tdAlign: "center",
             tdTestID: (i) => `schedule-immunization-${id}-${i}`,
         },
         {
             key: "due_date",
             title: "Due Date",
-            tdAlign: "center",
             tdNoWrap: true,
             tdTestID: (i) => `schedule-due-date-${id}-${i}`,
         },
@@ -570,14 +562,12 @@ export function LegacyDependentCard({
         {
             key: "date",
             title: "Date",
-            tdAlign: "center",
             tdNoWrap: true,
             tdTestID: (i) => `lab-results-date-${id}-${i}`,
         },
         {
             key: "commonName",
             title: "Title",
-            tdAlign: "center",
             tdTestID: (i) => `lab-results-title-${id}-${i}`,
         },
         ...(lgAndUp
@@ -585,7 +575,6 @@ export function LegacyDependentCard({
                   {
                       key: "reportingSource",
                       title: "Lab",
-                      tdAlign: "center",
                       tdTestID: (i: number) => `lab-results-lab-${id}-${i}`,
                   } as ReportField,
               ]
@@ -595,7 +584,6 @@ export function LegacyDependentCard({
                   {
                       key: "orderStatus",
                       title: "Status",
-                      tdAlign: "center",
                       tdTestID: (i: number) => `lab-results-status-${id}-${i}`,
                   } as ReportField,
               ]
@@ -606,14 +594,12 @@ export function LegacyDependentCard({
         {
             key: "date",
             title: "Date",
-            tdAlign: "center",
             tdNoWrap: true,
             tdTestID: (i) => `clinical-document-service-date-${id}-${i}`,
         },
         {
             key: "name",
             title: "Title",
-            tdAlign: "center",
             tdTestID: (i) => `clinical-document-name-${id}-${i}`,
         },
         ...(mdAndUp
@@ -621,21 +607,18 @@ export function LegacyDependentCard({
                   {
                       key: "type",
                       title: "Document Type",
-                      tdAlign: "center",
                       tdTestID: (i: number) =>
                           `clinical-document-type-${id}-${i}`,
                   } as ReportField,
                   {
                       key: "discipline",
                       title: "Type",
-                      tdAlign: "center",
                       tdTestID: (i: number) =>
                           `clinical-document-discipline-${id}-${i}`,
                   } as ReportField,
                   {
                       key: "facilityName",
                       title: "Facility Name",
-                      tdAlign: "center",
                       tdTestID: (i: number) =>
                           `clinical-document-facility-name-${id}-${i}`,
                   } as ReportField,
@@ -945,10 +928,8 @@ export function LegacyDependentCard({
                 onClose={() => setDeleteVisible(false)}
                 onSubmit={deleteDependent}
             />
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={downloadVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setDownloadVisible(false)}
                 onSubmit={downloadDocument}
             />

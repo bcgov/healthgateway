@@ -53,7 +53,7 @@ describe("SpecialAuthorityRequestEntry (SpecialAuthorityRequestTimelineComponent
         jest.restoreAllMocks();
     });
 
-    it("drug name and status in the header; prescriber, reference and dates (yyyy-MM-dd, N/A when missing) in the details", async () => {
+    it("drug name and status in the header; prescriber, reference and dates (yyyy-MM-dd, Not available when missing) in the details", async () => {
         const entry = new SpecialAuthorityRequestTimelineEntry(model);
         expect(
             entry.matchesFilter(
@@ -75,7 +75,7 @@ describe("SpecialAuthorityRequestEntry (SpecialAuthorityRequestTimelineComponent
             "Prescriber Name: Ada Lovelace"
         );
         expect(screen.getByText("2024-01-15")).toBeTruthy();
-        expect(screen.getByText("N/A")).toBeTruthy();
+        expect(screen.getByText("Not available")).toBeTruthy();
     });
 
     it("shows the coverage note and the Learn more links", async () => {

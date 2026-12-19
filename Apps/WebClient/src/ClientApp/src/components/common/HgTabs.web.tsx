@@ -1,18 +1,18 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 
 import { useThemeColors } from "@/hooks/useTheme";
 import { cn } from "@/utils/cn";
 
 import { AppText } from "./AppText";
-import type { TabsProps } from "./HgTabs.shared";
+import { tabBackgroundClass, type TabsProps } from "./HgTabs.shared";
 
 export { type HgTab, HgTabPanel } from "./HgTabs.shared";
 
 /**
- * Port of v-tabs on web: real `<button role="tab">` elements in a `tablist` (Cypress asserts `be.disabled` and finds
- * them with `cy.contains("button", …)`), with the WAI-ARIA tabs keyboard: the selected tab is the one tab stop, and
- * Left / Right move to and select the neighbouring tab. The boxes are styled inline from the theme tokens: NativeWind
- * classes do not reach raw DOM elements (the label inside is a Text and keeps its classes).
+ * Renders v-tabs as real `<button role="tab">` elements in a `tablist`, which Cypress relies on (`be.disabled`,
+ * `cy.contains("button", …)`). The selected tab is the one tab stop, and Left / Right move to and select the
+ * neighbouring tab (the WAI-ARIA tabs pattern). The backgrounds use the same classes as native; the box metrics and
+ * the underline are inline styles from the theme tokens.
  */
 export function HgTabs({
     tabs,
@@ -24,7 +24,6 @@ export function HgTabs({
     const id = useId();
     const colors = useThemeColors();
     const buttons = useRef(new Map<number, HTMLButtonElement | null>());
-    const [hovered, setHovered] = useState<number>();
     const select = (tab: TabsProps["tabs"][number]) => {
         tab.onPress?.();
         onChange(tab.value);
@@ -47,18 +46,19 @@ export function HgTabs({
         >
             {tabs.map((tab) => {
                 const selected = tab.value === value;
-                const background =
-                    selected && selectedSurface
-                        ? colors.surface
-                        : !tab.disabled && hovered === tab.value
-                          ? colors["surface-hover"]
-                          : "transparent";
                 return (
                     <button
                         key={tab.value}
                         type="button"
                         role="tab"
-                        className="hg-focus-inset"
+                        className={cn(
+                            "hg-focus-inset",
+                            tabBackgroundClass(
+                                selected,
+                                selectedSurface,
+                                tab.disabled
+                            )
+                        )}
                         id={tab.nativeID ?? `${id}-tab-${tab.value}`}
                         data-testid={tab.testID}
                         aria-selected={selected}
@@ -79,10 +79,6 @@ export function HgTabs({
                                 move(tab.value, -1);
                             }
                         }}
-                        onMouseEnter={() => setHovered(tab.value)}
-                        onMouseLeave={() =>
-                            setHovered((h) => (h === tab.value ? undefined : h))
-                        }
                         // v-tab: 48px tall, 90px wide at least, 16px sides, the selected one underlined 2px in primary
                         style={{
                             display: "flex",
@@ -94,7 +90,6 @@ export function HgTabs({
                             padding: "0 16px",
                             margin: 0,
                             font: "inherit",
-                            background,
                             borderStyle: "solid",
                             borderWidth: 0,
                             borderBottomWidth: 2,
@@ -107,7 +102,7 @@ export function HgTabs({
                     >
                         <AppText
                             className={cn(
-                                "font-sans text-[14px] leading-5 tracking-[1.25px] uppercase",
+                                "font-sans text-[14px] leading-5 tracking-[0.1px]",
                                 selected ? "text-primary" : "text-bc-black"
                             )}
                         >

@@ -173,7 +173,7 @@ export function SmsSection() {
     return (
         <View>
             <FieldLabel
-                title="Cell Number (SMS notifications)"
+                title="Cell Number"
                 level={3}
                 append={
                     <HgButton
@@ -203,6 +203,7 @@ export function SmsSection() {
                     keyboardType="phone-pad"
                     maxLength={14}
                     errorMessages={errors}
+                    hint="Used to send text (SMS) notifications."
                     className={errors.length > 0 ? "mb-4" : "mb-5"}
                     appendInner={
                         pending ? (

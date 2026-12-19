@@ -269,7 +269,7 @@ describe("Dependents", () => {
             // the nested window takes its own swipe
             await swipe("immunization-window-KID", -60);
             expect(screen.getByTestId("schedule-due-date-KID-0")).toBeTruthy();
-            // Lab Results is configured off, so the next swipe skips to Clinical Docs, and that is the end
+            // the Lab results tab is configured off, so the next swipe skips to Clinical documents, the last tab
             await swipe("dependent-window-KID", -60);
             expect(
                 isSelected(

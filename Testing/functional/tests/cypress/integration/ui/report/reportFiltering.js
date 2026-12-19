@@ -79,7 +79,7 @@ describe("Report Filtering", () => {
         enterDate(endDateId, "", "2020-FEB-05");
 
         cy.get("[data-testid=apply-filter-btn]").click();
-        verifyDateRange("From 2020-Feb-03 Up To 2020-Feb-05");
+        verifyDateRange("2020-Feb-03 to 2020-Feb-05");
 
         // Validate filters - Cancel  button
         cy.get("[data-testid=clear-btn]").click();
@@ -95,7 +95,7 @@ describe("Report Filtering", () => {
         enterDate(endDateId, "2020-FEB-05", "2021-FEB-05");
 
         cy.get("[data-testid=apply-filter-btn]").click();
-        verifyDateRange("From 2021-Feb-03 Up To 2021-Feb-05");
+        verifyDateRange("2021-Feb-03 to 2021-Feb-05");
 
         cy.get("[data-testid=clear-btn]").focus();
         verifyDate(startDateId, "2021-FEB-03");
@@ -109,12 +109,12 @@ describe("Report Filtering", () => {
         verifyAdvancedFiltersVisible(true);
         verifyDate(startDateId, "2021-FEB-03");
         verifyDate(endDateId, "2021-FEB-05");
-        verifyDateRange("From 2021-Feb-03 Up To 2021-Feb-05");
+        verifyDateRange("2021-Feb-03 to 2021-Feb-05");
 
         // Click on advnaced button to close date range filter
         cy.get("[data-testid=advanced-btn]").click();
         verifyAdvancedFiltersVisible(false);
-        verifyDateRange("From 2021-Feb-03 Up To 2021-Feb-05");
+        verifyDateRange("2021-Feb-03 to 2021-Feb-05");
     });
 
     it("Validate Medication Exclusions", () => {

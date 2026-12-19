@@ -7,7 +7,7 @@ import type {
 } from "@/models/medication";
 import { fromIsoDate } from "@/utils/dateUtil";
 
-import { TimelineEntry } from "./timelineEntry";
+import { NOT_AVAILABLE, TimelineEntry } from "./timelineEntry";
 
 class PharmacyViewModel {
     public id: string;
@@ -99,9 +99,10 @@ export class MedicationTimelineEntry extends TimelineEntry {
         if (model.dispensingPharmacy) {
             this.pharmacy.populateFromModel(model.dispensingPharmacy);
         }
-        this.practitionerSurname = model.practitionerSurname || "N/A";
-        this.prescriptionIdentifier = model.prescriptionIdentifier || "N/A";
-        this.directions = model.directions || "N/A";
+        this.practitionerSurname = model.practitionerSurname || NOT_AVAILABLE;
+        this.prescriptionIdentifier =
+            model.prescriptionIdentifier || NOT_AVAILABLE;
+        this.directions = model.directions || NOT_AVAILABLE;
     }
 
     protected containsText(keyword: string): boolean {

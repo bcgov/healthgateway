@@ -9,13 +9,12 @@ import {
     HgChip,
     HgDatePicker,
     HgSelect,
-    MessageDialog,
     ReportFormatMenu,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { Loading } from "@/components/site/Loading";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
 import { ErrorSourceType, ErrorType, ServiceCode } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import { Action, Actor, Text } from "@/constants/tracking";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useThemeColors } from "@/hooks/useTheme";
@@ -190,13 +189,20 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
         !queuedAlertClosed;
     const isDownloadDisabled =
         isLoading || !selectedEntryType || !patientHdid || !hasRecords;
-    const start = reportFilter.startDate
-        ? `From ${formatDate(fromIsoDate(reportFilter.startDate))}`
+    const startDate = reportFilter.startDate
+        ? formatDate(fromIsoDate(reportFilter.startDate))
         : "";
-    const end = reportFilter.endDate
-        ? `Up To ${formatDate(fromIsoDate(reportFilter.endDate))}`
+    const endDate = reportFilter.endDate
+        ? formatDate(fromIsoDate(reportFilter.endDate))
         : "";
-    const reportFilterDateString = `${start} ${end}`;
+    let reportFilterDateString = "";
+    if (startDate && endDate) {
+        reportFilterDateString = `${startDate} to ${endDate}`;
+    } else if (startDate) {
+        reportFilterDateString = `From ${startDate}`;
+    } else if (endDate) {
+        reportFilterDateString = `Up to ${endDate}`;
+    }
 
     function buildFilter(
         startDate: string,
@@ -545,10 +551,8 @@ export function ReportsComponent({ hdid, isDependent = false }: Props) {
                     </AppText>
                 </View>
             )}
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={() => void downloadReport()}
             />

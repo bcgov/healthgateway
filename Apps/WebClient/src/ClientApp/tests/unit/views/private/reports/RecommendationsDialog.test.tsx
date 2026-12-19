@@ -89,7 +89,7 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
         const onClose = await openDialog();
         expect(screen.getByTestId("recommendations-dialog")).toBeTruthy();
         expect(screen.getByText("Recommended Immunizations")).toBeTruthy();
-        expect(screen.getByText("BC Vaccine Schedule")).toBeTruthy();
+        expect(screen.getByText("B.C. Vaccine Schedule")).toBeTruthy();
         expect(screen.queryByText("Immunization Record")).toBeNull();
         await press(screen.getByTestId("close-recommendations-dialog-button"));
         expect(onClose).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
         });
     });
 
-    it("Download Record → format → Sensitive Document → Continue generates and saves the file", async () => {
+    it("Download Record → format → Sensitive document → Continue generates and saves the file", async () => {
         const generate = jest
             .spyOn(services.report, "generateReport")
             .mockResolvedValue(reportResult);
@@ -122,7 +122,7 @@ describe("RecommendationsDialog (RecommendationsDialogComponent.vue port)", () =
             )
         ).toBe(false);
         await chooseFormat("PDF");
-        expect(screen.getByText("Sensitive Document")).toBeTruthy();
+        expect(screen.getByText("Sensitive document")).toBeTruthy();
         await press(screen.getByTestId("generic-message-submit-btn"));
         await waitFor(() => expect(saveBase64File).toHaveBeenCalled());
         expect(generate).toHaveBeenCalledWith(

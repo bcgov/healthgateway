@@ -5,7 +5,7 @@ import { render, screen } from "@/test/ui";
 
 describe("HgTabs (v-tabs)", () => {
     // NativeWind classes compile away on web; the native test renderer keeps them
-    it("spaces the uppercase labels 1.25px apart, as `.v-tab.text-uppercase` (healthgateway d7ab5c429)", async () => {
+    it("shows sentence-case labels with 0.1px letter-spacing", async () => {
         await render(
             <HgTabs
                 value={0}
@@ -14,7 +14,7 @@ describe("HgTabs (v-tabs)", () => {
             />
         );
         const label = screen.getByText("One");
-        expect(label.props.className).toMatch(/\buppercase\b/);
-        expect(label.props.className).toContain("tracking-[1.25px]");
+        expect(label.props.className).not.toMatch(/\buppercase\b/);
+        expect(label.props.className).toContain("tracking-[0.1px]");
     });
 });

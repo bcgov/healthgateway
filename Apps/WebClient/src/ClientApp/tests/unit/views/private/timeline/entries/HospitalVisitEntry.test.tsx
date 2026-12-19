@@ -35,7 +35,7 @@ describe("HospitalVisitEntry (HospitalVisitTimelineComponent.vue port)", () => {
         jest.restoreAllMocks();
     });
 
-    it("an outpatient visit: facility and visit type; location, provider and date tips; N/A discharge", async () => {
+    it("an outpatient visit: facility and visit type; location, provider and date tips; discharge not available", async () => {
         await render(
             <HospitalVisitEntry
                 entry={new HospitalVisitTimelineEntry(visit())}
@@ -52,7 +52,7 @@ describe("HospitalVisitEntry (HospitalVisitTimelineComponent.vue port)", () => {
         );
         expect(
             textOf(screen.getByTestId("hospital-visit-discharge-date"))
-        ).toBe("Discharge Date: N/A");
+        ).toBe("Discharge Date: Not available");
         for (const id of [
             "hospital-visit-location",
             "hospital-visit-provider",

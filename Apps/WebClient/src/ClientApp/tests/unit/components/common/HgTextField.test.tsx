@@ -35,6 +35,35 @@ describe("HgTextField", () => {
         expect(screen.getByText("Invalid")).toBeTruthy();
     });
 
+    it("shows the hint under the field, and keeps it with an error", async () => {
+        await render(
+            <HgTextField
+                label="Comment"
+                value=""
+                onChangeText={() => undefined}
+                hint="Don't include personal information."
+                testID="f"
+            />
+        );
+        expect(
+            screen.getByText("Don't include personal information.")
+        ).toBeTruthy();
+        await render(
+            <HgTextField
+                label="Comment"
+                value=""
+                onChangeText={() => undefined}
+                hint="Don't include personal information."
+                errorMessages={["Required"]}
+                testID="f"
+            />
+        );
+        expect(
+            screen.getByText("Don't include personal information.")
+        ).toBeTruthy();
+        expect(screen.getByText("Required")).toBeTruthy();
+    });
+
     it("clearable: an x empties the editable field", async () => {
         const onChangeText = jest.fn();
         await render(

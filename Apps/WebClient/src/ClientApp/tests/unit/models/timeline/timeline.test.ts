@@ -2,6 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 
 import { EntryType } from "@/constants/entryType";
 import type { ImmunizationEvent } from "@/models/immunization";
+import type { DiagnosticImagingExam } from "@/models/patientData";
+import { DiagnosticImagingTimelineEntry } from "@/models/timeline/diagnosticImagingTimelineEntry";
 import { ImmunizationTimelineEntry } from "@/models/timeline/immunizationTimelineEntry";
 import { DateGroup } from "@/models/timeline/timelineEntry";
 import { TimelineFilterBuilder } from "@/models/timeline/timelineFilter";
@@ -126,6 +128,18 @@ describe("ImmunizationTimelineEntry (immunizationTimelineEntry.ts port)", () => 
         } as UserComment;
         expect(entry.matchesFilter(filter)).toBe(false);
         expect(entry.matchesFilter(filter, [comment])).toBe(true);
+    });
+});
+
+describe("DiagnosticImagingTimelineEntry", () => {
+    it("an exam without a modality has the title Not available", () => {
+        const entry = new DiagnosticImagingTimelineEntry({
+            id: "d1",
+            examDate: "2024-03-01",
+            modality: "",
+        } as DiagnosticImagingExam);
+        expect(entry.title).toBe("Not available");
+        expect(entry.modality).toBe("Not available");
     });
 });
 

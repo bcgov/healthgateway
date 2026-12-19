@@ -208,7 +208,7 @@ export function HgCard({
                 {actionIcon}
                 {menu}
             </View>
-            <View className="px-4 pb-4 pt-2">
+            <View className="grow px-4 pb-4 pt-2">
                 {description ? <AppText>{description}</AppText> : null}
                 {children}
             </View>

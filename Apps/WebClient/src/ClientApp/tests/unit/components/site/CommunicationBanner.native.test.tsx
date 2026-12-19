@@ -49,7 +49,7 @@ describe("CommunicationBanner (CommunicationComponent.vue)", () => {
         const classOf = (el: UiElement) =>
             String((el.props as { className?: string }).className);
         const link = screen.getByText("healthgateway@gov.bc.ca");
-        expect(classOf(link)).toContain("text-banner-link");
+        expect(classOf(link)).toContain("text-link");
         expect(classOf(screen.getByText(/^Test Banner/))).toContain(
             "text-banner-text"
         );

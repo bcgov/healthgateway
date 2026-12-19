@@ -32,8 +32,8 @@ export function HealthVisitBillingInfo() {
                 .
             </AppText>
             <AppText>
-                Health Gateway shows your health visits billed to the BC Medical
-                Services Plan (MSP) for the past seven years.
+                Health Gateway shows your health visits billed to the B.C.
+                Medical Services Plan (MSP) for the past seven years.
             </AppText>
         </View>
     );

@@ -103,8 +103,7 @@ export function FeedbackDialog({ visible, onClose }: Props) {
         <Dialog
             visible={visible}
             title="Feedback"
-            tone="toolbar"
-            denseToolbar
+            tone="primary"
             persistent
             maxWidth={700}
             onRequestClose={hide}
@@ -182,6 +181,7 @@ export function FeedbackDialog({ visible, onClose }: Props) {
                         placeholder="Describe your suggestion or idea..."
                         editable={!loading}
                         errorMessages={errors}
+                        hint="Don't include personal or health information."
                     />
                     {/* v-textarea `counter`: the length, while the field has focus */}
                     {focused ? (

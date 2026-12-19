@@ -98,4 +98,19 @@ describe("HgTextField", () => {
             )?.maxHeight
         ).toBe(204);
     });
+
+    it("the hint follows the name, before any error messages", async () => {
+        await render(
+            <HgTextField
+                label="Comment"
+                value=""
+                onChangeText={() => undefined}
+                hint="Don't include personal information."
+                errorMessages={["Required"]}
+            />
+        );
+        expect(screen.getByLabelText("Comment").props.accessibilityHint).toBe(
+            "Don't include personal information. Required"
+        );
+    });
 });
