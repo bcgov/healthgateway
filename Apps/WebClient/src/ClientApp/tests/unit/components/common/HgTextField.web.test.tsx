@@ -82,6 +82,25 @@ describe("HgTextField", () => {
         expect(counter?.textContent).toBe("3/100");
     });
 
+    it("the hint describes the input, before any error messages", async () => {
+        await render(
+            <HgTextField
+                label="Comment"
+                value=""
+                onChangeText={() => undefined}
+                hint="Don't include personal information."
+                errorMessages={["Required"]}
+            />
+        );
+        const ids = attrOf(
+            screen.getByLabelText("Comment"),
+            "aria-describedby"
+        )!.split(" ");
+        expect(
+            ids.map((id) => document.getElementById(id)?.textContent)
+        ).toEqual(["Don't include personal information.", "Required"]);
+    });
+
     it("autocomplete is off unless the caller says what the field collects", async () => {
         await render(
             <HgTextField

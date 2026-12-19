@@ -5,10 +5,9 @@ import {
     AppText,
     ExternalLink,
     HgButton,
-    MessageDialog,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import { Action, Dataset, Format, Origin, Type } from "@/constants/tracking";
 import type { BcCancerScreeningTimelineEntry } from "@/models/timeline/bcCancerScreeningTimelineEntry";
 import { services } from "@/services/container";
@@ -155,10 +154,8 @@ export function BcCancerScreeningEntry({
                     </View>
                 ) : null}
             </TimelineEntryCard>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={downloadFile}
             />

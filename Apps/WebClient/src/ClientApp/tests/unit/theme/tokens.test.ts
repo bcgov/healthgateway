@@ -28,7 +28,6 @@ const textTokens: (keyof ThemeColors)[] = [
     "warning-text",
     "info-text",
     "banner-text",
-    "banner-link",
 ];
 const AA_TEXT = 4.5;
 const AA_LARGE = 3;

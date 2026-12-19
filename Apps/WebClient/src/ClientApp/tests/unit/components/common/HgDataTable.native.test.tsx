@@ -30,4 +30,14 @@ describe("HgDataTable (HgDataTableComponent.vue port)", () => {
             "header"
         );
     });
+
+    // NativeWind classes compile away on web; the native test renderer keeps them
+    it("left-aligns the headers and cells by default", async () => {
+        await render(<HgDataTable testID="t" items={items} fields={fields} />);
+        for (const text of ["Name", "Tetanus"]) {
+            expect(String(screen.getByText(text).props.className)).not.toMatch(
+                /\btext-(center|right)\b/
+            );
+        }
+    });
 });

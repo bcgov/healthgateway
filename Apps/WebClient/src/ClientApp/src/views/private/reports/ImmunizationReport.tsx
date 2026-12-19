@@ -347,7 +347,7 @@ export function ImmunizationReport({
                                     )
                                 }
                             >
-                                BC Vaccine Schedule
+                                B.C. Vaccine Schedule
                             </ExternalLink>
                             . For more information, please visit{" "}
                             <ExternalLink

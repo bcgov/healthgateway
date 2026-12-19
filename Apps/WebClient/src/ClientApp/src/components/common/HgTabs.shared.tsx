@@ -22,6 +22,30 @@ export interface TabsProps {
     className?: string;
 }
 
+/**
+ * Returns a tab's background classes. A tab on the card header (`selectedSurface`) highlights to the selected tab's
+ * surface colour when hovered or pressed; a tab already on the surface highlights to `surface-hover` instead.
+ * @param selected Whether the tab is the selected one.
+ * @param selectedSurface Whether the selected tab sits on the card's surface colour.
+ * @param disabled Whether the tab is disabled (defaults to false).
+ * @returns The NativeWind classes for the tab's background.
+ */
+export function tabBackgroundClass(
+    selected: boolean,
+    selectedSurface: boolean,
+    disabled = false
+): string {
+    if (selected) {
+        return selectedSurface ? "bg-surface" : "";
+    }
+    if (disabled) {
+        return "";
+    }
+    return selectedSurface
+        ? "hover:bg-surface active:bg-surface"
+        : "hover:bg-surface-hover active:bg-surface-hover";
+}
+
 interface PanelProps {
     active: boolean;
     testID?: string;

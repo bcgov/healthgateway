@@ -10,12 +10,11 @@ import {
     HgButton,
     HgDataTable,
     InfoTooltip,
-    MessageDialog,
+    SensitiveDocumentDialog,
     Strong,
 } from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
 import { ErrorSourceType } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import {
     Action,
     Dataset,
@@ -209,7 +208,7 @@ export function LabResultEntry({
                     maxHeight={isMobileDetails ? undefined : 300}
                     renderHeader={{
                         result: () => (
-                            <View className="flex-row items-center justify-center">
+                            <View className="flex-row items-center">
                                 <AppText variant="body-medium">Result</AppText>
                                 <View className="ml-2">
                                     <InfoTooltip
@@ -226,7 +225,7 @@ export function LabResultEntry({
                     }}
                     renderItem={{
                         status: (item, index) => (
-                            <View className="flex-row items-center justify-center">
+                            <View className="flex-row items-center">
                                 <AppText className="text-body-small">
                                     {item.status}
                                 </AppText>
@@ -252,10 +251,8 @@ export function LabResultEntry({
                     }}
                 />
             </TimelineEntryCard>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={() => void getReport()}
             />

@@ -21,11 +21,11 @@ describe("MedicationTimelineEntry (medicationTimelineEntry.ts port)", () => {
         expect(e.isPharmacistAssessment).toBe(false);
     });
 
-    it("a pharmacist assessment: N/A practitioner and directions, outcome flags", () => {
+    it("a pharmacist assessment: Not available practitioner and directions, outcome flags", () => {
         const e = new MedicationTimelineEntry(assessment);
         expect(e.isPharmacistAssessment).toBe(true);
-        expect(e.practitionerSurname).toBe("N/A");
-        expect(e.directions).toBe("N/A");
+        expect(e.practitionerSurname).toBe("Not available");
+        expect(e.directions).toBe("Not available");
         expect(e.prescriptionProvided).toBe(true);
         expect(e.redirectedToHealthCareProvider).toBe(true);
     });

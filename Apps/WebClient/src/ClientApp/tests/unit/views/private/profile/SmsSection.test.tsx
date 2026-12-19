@@ -6,6 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
+import { Platform } from "react-native";
 
 import { services } from "@/services/container";
 import {
@@ -17,6 +18,7 @@ import { makeProfile, resetStores, startSignedIn } from "@/test/fixtures";
 import {
     advanceTimers,
     changeText,
+    headingLevelOf,
     isDisabled,
     press,
     render,
@@ -43,6 +45,21 @@ describe("SmsSection (UserProfileSmsComponent.vue port)", () => {
         await render(<SmsSection />);
         expect(screen.getByTestId("smsStatusNotVerified")).toBeTruthy();
         expect(screen.getByTestId("verifySMSBtn")).toBeTruthy();
+    });
+
+    it("labels the section Cell Number, with the SMS hint under the field", async () => {
+        await render(<SmsSection />);
+        expect(
+            headingLevelOf(
+                screen.getByRole(
+                    Platform.OS === "web" ? "heading" : "header",
+                    "Cell Number"
+                )
+            )
+        ).toBe(3);
+        expect(
+            screen.getByText("Used to send text (SMS) notifications.")
+        ).toBeTruthy();
     });
 
     it("masks typing and asks the server whether the number is valid", async () => {

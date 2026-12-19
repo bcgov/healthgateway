@@ -31,7 +31,7 @@ export { InternalLink } from "./InternalLink";
 export { LabelValue } from "./LabelValue";
 export { LiveRegion, VisuallyHidden } from "./LiveRegion";
 export { LogoPlate } from "./LogoPlate";
-export { MessageDialog } from "./MessageDialog";
+export { MessageDialog, SensitiveDocumentDialog } from "./MessageDialog";
 export { ModalSafeArea } from "./ModalSafeArea";
 export { PageTitle } from "./PageTitle";
 export { ReportFormatMenu } from "./ReportFormatMenu";

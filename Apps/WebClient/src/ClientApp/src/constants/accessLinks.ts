@@ -100,7 +100,7 @@ export const OTHER_RECORD_SOURCES: RecordSourceTile[] = [
         type: "MyHealth",
         name: "MyHealth",
         description:
-            "Find health records from care received at Island Health facilities across Vancouver Island and Gulf Islands.  This may include diagnostic results, upcoming appointments, and provider-authored notes.",
+            "Find health records from care received at Island Health facilities across Vancouver Island and Gulf Islands. This may include diagnostic results, upcoming appointments, and provider-authored notes.",
         link: "https://www.islandhealth.ca/our-services/virtual-care-services/myhealth",
         logo: "island-health",
         linkText: "Go to MyHealth",

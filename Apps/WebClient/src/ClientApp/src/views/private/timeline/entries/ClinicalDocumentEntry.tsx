@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { DisplayField, HgButton, MessageDialog } from "@/components/common";
+import {
+    DisplayField,
+    HgButton,
+    SensitiveDocumentDialog,
+} from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import {
     Action,
     Dataset,
@@ -106,10 +109,8 @@ export function ClinicalDocumentEntry({
                     />
                 </View>
             </TimelineEntryCard>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={() => void downloadFile()}
             />

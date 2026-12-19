@@ -43,4 +43,16 @@ describe("HgDataTable (HgDataTableComponent.vue port)", () => {
             "Immunization schedule"
         );
     });
+
+    it("left-aligns the headers and cells by default", async () => {
+        await render(<HgDataTable testID="t" items={items} fields={fields} />);
+        const table = screen.getByTestId("t");
+        expect(table.className).not.toMatch(/\btext-center\b/);
+        expect(screen.getByTestId("nameTitle").className).toMatch(
+            /\btext-left\b/
+        );
+        expect(screen.getAllByTestId("nameItem")[0].className).toMatch(
+            /\btext-left\b/
+        );
+    });
 });

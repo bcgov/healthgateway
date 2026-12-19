@@ -6,6 +6,9 @@ import { fromIsoDate } from "@/utils/dateUtil";
 
 import type { TimelineFilter } from "./timelineFilter";
 
+/** Text shown in place of an empty value. */
+export const NOT_AVAILABLE = "Not available";
+
 /** Port of models/timeline/timelineEntry.ts: the base timeline entry. */
 export abstract class TimelineEntry {
     public readonly id: string;

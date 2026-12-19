@@ -260,9 +260,7 @@ describe("NotificationsSection (UserProfileNotificationsComponent.vue port)", ()
             )
         ).toBeTruthy();
         expect(
-            screen.getByText(
-                /will not change the paper letters that will be mailed to you\./
-            )
+            screen.getByText(/won't change the paper letters mailed to you\./)
         ).toBeTruthy();
         const link = screen.getByTestId("information-modal-link-2-1");
         if (Platform.OS === "web") {

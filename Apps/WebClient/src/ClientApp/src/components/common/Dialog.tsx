@@ -26,15 +26,12 @@ interface Props {
     actions?: React.ReactNode;
     testID?: string;
     /**
-     * Header style. "primary": compact v-toolbar in the primary colour with a close button
-     * (IdleDialogComponent.vue). "toolbar": default-height transparent v-toolbar with a close button
-     * (RecommendationsDialogComponent.vue). Unset: a plain title.
+     * Header style: "primary" is a compact bar in the primary colour with a close button (IdleDialogComponent.vue),
+     * "accent" is the same bar in the accent colour (NoteDialogComponent.vue), and unset is a plain title.
      */
-    tone?: "primary" | "toolbar" | "accent";
+    tone?: "primary" | "accent";
     /** an icon before the title (the note dialog's "edit") */
     titleIcon?: string;
-    /** v-toolbar density="compact" on the "toolbar" tone (FeedbackComponent.vue) */
-    denseToolbar?: boolean;
     /** v-dialog fullscreen (the web client passes layoutStore.isMobile) */
     fullscreen?: boolean;
     /** HTML id of the title bar's close button */
@@ -45,7 +42,7 @@ interface Props {
     centerTitle?: boolean;
     /** v-card max-width (default 520) */
     maxWidth?: number;
-    /** test id of the title bar's close button (tones "primary" and "toolbar") */
+    /** Test ID of the close button in the "primary" and "accent" title bars. */
     closeTestID?: string;
     /** v-card-actions alignment (default end) */
     actionsAlign?: "end" | "center";
@@ -80,20 +77,14 @@ export function Dialog({
     actionsDivider = true,
     fullscreen = false,
     titleIcon,
-    denseToolbar = false,
     inline = false,
 }: Props) {
     const colors = useThemeColors();
     // the dialog is named by its title (WCAG 4.1.2); react-native-web puts the attribute on its role="dialog" element
     const titleId = useId();
-    const toolbar =
-        tone === "primary" || tone === "toolbar" || tone === "accent";
+    const toolbar = tone === "primary" || tone === "accent";
     const onBar =
-        tone === "primary"
-            ? colors["on-primary"]
-            : tone === "accent"
-              ? colors["on-accent"]
-              : colors["bc-black"];
+        tone === "accent" ? colors["on-accent"] : colors["on-primary"];
     const content = (
         <>
             {/* iOS does not resize the window for the keyboard; Android (adjustResize) and web need no help */}
@@ -127,15 +118,12 @@ export function Dialog({
                         <SafeAreaIfFullscreen fullscreen={fullscreen}>
                             {toolbar ? (
                                 <View
-                                    className={
-                                        tone === "primary"
-                                            ? "flex-row items-center bg-primary pl-4 pr-1 min-h-[48px]"
-                                            : tone === "accent"
-                                              ? "flex-row items-center bg-accent pl-4 pr-1 min-h-[48px]"
-                                              : denseToolbar
-                                                ? "flex-row items-center pl-5 pr-2 min-h-[48px]"
-                                                : "flex-row items-center pl-5 pr-2 min-h-[64px]"
-                                    }
+                                    className={cn(
+                                        "flex-row items-center pl-4 pr-1 min-h-[48px]",
+                                        tone === "accent"
+                                            ? "bg-accent"
+                                            : "bg-primary"
+                                    )}
                                 >
                                     {titleIcon ? (
                                         <View className="mr-2">
@@ -149,11 +137,9 @@ export function Dialog({
                                     <AppText
                                         variant="title-large"
                                         className={
-                                            tone === "primary"
-                                                ? "flex-1 text-on-primary"
-                                                : tone === "accent"
-                                                  ? "flex-1 text-on-accent"
-                                                  : "flex-1"
+                                            tone === "accent"
+                                                ? "flex-1 text-on-accent"
+                                                : "flex-1 text-on-primary"
                                         }
                                         accessibilityRole="header"
                                         aria-level={2}

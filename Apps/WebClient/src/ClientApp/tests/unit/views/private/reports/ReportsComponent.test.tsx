@@ -22,7 +22,15 @@ import {
     startSignedIn,
     updateStores,
 } from "@/test/fixtures";
-import { inAct, isDisabled, press, render, screen, textOf } from "@/test/ui";
+import {
+    changeText,
+    inAct,
+    isDisabled,
+    press,
+    render,
+    screen,
+    textOf,
+} from "@/test/ui";
 import { saveBase64File } from "@/utils/saveFile";
 import { formatActiveIngredients } from "@/views/private/reports/DatasetReports";
 import {
@@ -261,6 +269,26 @@ describe("ReportsComponent (ReportsComponent.vue port)", () => {
         await press(screen.getByTestId("advanced-btn"));
         await press(screen.getByTestId("apply-filter-btn"));
         expect(screen.queryByTestId("selected-dates-filter")).toBeNull();
+    });
+
+    it.each([
+        ["2020feb03", "2020feb05", "2020-Feb-03 to 2020-Feb-05"],
+        ["2020feb03", "", "From 2020-Feb-03"],
+        ["", "2020feb05", "Up to 2020-Feb-05"],
+    ])("the range chip for %p to %p reads %p", async (start, end, expected) => {
+        await render(<ReportsComponent hdid="HDID" />);
+        await selectMedications();
+        await press(screen.getByTestId("advanced-btn"));
+        if (start) {
+            await changeText(screen.getByTestId("start-date-input"), start);
+        }
+        if (end) {
+            await changeText(screen.getByTestId("end-date-input"), end);
+        }
+        await press(screen.getByTestId("apply-filter-btn"));
+        expect(textOf(screen.getByTestId("selected-dates-filter"))).toBe(
+            expected
+        );
     });
 
     it("estimates a base64 payload's size", () => {

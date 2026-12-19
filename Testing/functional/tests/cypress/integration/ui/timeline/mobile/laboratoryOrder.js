@@ -225,7 +225,7 @@ describe("Laboratory Orders", () => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {
                     cy.contains(
                         "[data-testid=laboratory-collection-date]",
-                        "N/A"
+                        "Not available"
                     ).should("be.visible");
                 });
                 cy.get("[data-testid=backBtn]").click({ force: true });
@@ -245,7 +245,7 @@ describe("Laboratory Orders", () => {
                 cy.get("[data-testid=entryDetailsCard]").within(() => {
                     cy.contains(
                         "[data-testid=laboratory-collection-date]",
-                        "N/A"
+                        "Not available"
                     ).should("be.visible");
                 });
                 cy.get("[data-testid=backBtn]").click({ force: true });

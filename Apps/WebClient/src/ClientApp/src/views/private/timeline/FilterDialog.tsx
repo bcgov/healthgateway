@@ -106,7 +106,7 @@ export function FilterDialog({
             <Dialog
                 visible={isVisible}
                 title="Filter"
-                tone="toolbar"
+                tone="primary"
                 persistent
                 maxWidth={550}
                 fullscreen={isMobile}

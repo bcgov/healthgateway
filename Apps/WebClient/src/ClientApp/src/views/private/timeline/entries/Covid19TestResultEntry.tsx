@@ -6,11 +6,10 @@ import {
     DisplayField,
     ExternalLink,
     HgButton,
-    MessageDialog,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
 import { ErrorSourceType } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import { Action, Actor, Dataset, Format, Text } from "@/constants/tracking";
 import { isSessionEnded } from "@/models/errors";
 import type { Covid19TestResultTimelineEntry } from "@/models/timeline/covid19TestResultTimelineEntry";
@@ -234,10 +233,8 @@ export function Covid19TestResultEntry({
                     </View>
                 ))}
             </TimelineEntryCard>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={() => void getReport()}
             />

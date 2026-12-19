@@ -17,19 +17,12 @@ const headerHeight = { compact: 40, comfortable: 48, default: 56 } as const;
 const rowHeight = { compact: 36, comfortable: 44, default: 52 } as const;
 
 const headerAlign = (a?: string) =>
-    a === "start" ? "text-left" : a === "end" ? "text-right" : "text-center";
-const cellAlign = (a?: string) =>
-    a === "start"
-        ? "text-left"
-        : a === "center"
-          ? "text-center"
-          : a === "end"
-            ? "text-right"
-            : "";
+    a === "center" ? "text-center" : a === "end" ? "text-right" : "text-left";
+const cellAlign = headerAlign;
 
 /**
- * Port of HgDataTableComponent.vue on web: a real `<table>` (v-table with `table-layout: fixed`, centred
- * text), so `[data-testid=…] tbody tr` selectors and screen readers see a table.
+ * Renders HgDataTableComponent.vue's table (v-table, fixed layout, left-aligned text) as a real `<table>`, so
+ * `[data-testid=…] tbody tr` selectors and screen readers see a table.
  */
 export function HgDataTable<T extends Record<string, unknown>>({
     items,
@@ -54,7 +47,7 @@ export function HgDataTable<T extends Record<string, unknown>>({
                     : undefined
             }
             className={cn(
-                "text-center font-sans text-body-medium leading-[1.5] text-bc-black",
+                "font-sans text-body-medium leading-[1.5] text-bc-black",
                 className
             )}
         >

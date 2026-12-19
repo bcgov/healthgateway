@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { AppText, DisplayField } from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
 import type { MedicationTimelineEntry } from "@/models/timeline/medicationTimelineEntry";
+import { NOT_AVAILABLE } from "@/models/timeline/timelineEntry";
 import { formatPhone } from "@/utils/validation";
 
 import { TimelineEntryCard } from "../TimelineEntryCard";
@@ -149,7 +150,8 @@ export function MedicationEntry({
                                                 variant="body-medium"
                                                 className="flex-1 px-4"
                                             >
-                                                {ingredient.ingredient || "N/A"}
+                                                {ingredient.ingredient ||
+                                                    NOT_AVAILABLE}
                                             </AppText>
                                             <AppText
                                                 testID={`medication-strength-${i}`}
