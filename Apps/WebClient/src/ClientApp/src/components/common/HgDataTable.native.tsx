@@ -24,20 +24,19 @@ const rowHeight = { compact: 36, comfortable: 44, default: 52 } as const;
 const cellText = (item: Record<string, unknown>, f: ReportField) =>
     String((item[f.key] as string | number | null | undefined) ?? "");
 
-const align = (a?: "start" | "end" | "center", header = false) =>
+const align = (a?: "start" | "end" | "center") =>
     a === "start"
         ? "text-left"
         : a === "end"
           ? "text-right"
-          : a === "center" || header
+          : a === "center"
             ? "text-center"
             : "";
 
 /**
- * Port of HgDataTableComponent.vue (v-table, table-layout fixed, centred header text). Native: rows of
- * Views with the same column widths; the web variant renders a real `<table>`. Views have no table semantics, so each
- * plain cell is named "column: value" and the header cells are headings (WCAG 1.3.1); custom cells keep their own
- * content, so a button in one stays reachable.
+ * Renders HgDataTableComponent.vue's table (v-table, fixed layout, left-aligned text) as rows of Views with the same
+ * column widths. Views have no table semantics, so each plain cell is named "column: value" and the header cells are
+ * headings (WCAG 1.3.1); custom cells keep their own content, so a button in one stays reachable.
  */
 export function HgDataTable<T extends Record<string, unknown>>({
     items,
@@ -81,7 +80,7 @@ export function HgDataTable<T extends Record<string, unknown>>({
                                     <AppText
                                         variant="body-medium"
                                         accessibilityRole="header"
-                                        className={align(f.thAlign, true)}
+                                        className={align(f.thAlign)}
                                     >
                                         {f.title}
                                     </AppText>

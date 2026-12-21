@@ -148,14 +148,14 @@ describe("User Profile Notification Settings", () => {
             )
             .and(
                 "contain.text",
-                "Health Gateway can email and/or text (SMS) you when new letters are added that show you need follow-up or when you are due to screen again."
+                "Health Gateway can send you an email, a text (SMS), or both when a new letter shows you need follow-up or when you're due to screen again."
             );
 
         cy.get(sel.modalParagraph(1))
             .should("be.visible")
             .and(
                 "contain.text",
-                "Choosing to receive email and/or text (SMS) notifications will not change the paper letters that will be mailed to you."
+                "Choosing to get notifications by email, text (SMS), or both won't change the paper letters mailed to you."
             );
 
         cy.get(sel.modalParagraph(2))

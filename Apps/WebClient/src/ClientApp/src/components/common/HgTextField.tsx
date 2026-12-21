@@ -37,17 +37,19 @@ interface Props extends TextInputProps {
     autoGrow?: boolean;
     /** Native: a multiline field grows to at most this many lines, then scrolls inside */
     maxLines?: number;
+    /** Helper text shown under the field at all times, above any errors. */
+    hint?: string;
 }
 
 /**
- * Solo-style text field like the web client's VTextField default. The test id sits on the input itself on every
- * platform (Cypress and Maestro type into it).
+ * Renders a solo-style text field like the web client's VTextField default. The test ID sits on the input itself on
+ * every platform, where Cypress and Maestro type into it.
  *
  * Accessibility: the input's name is `accessibilityLabel`, else `label`, else the placeholder (WCAG 3.3.2 wants a
- * name on every field; the web client shows some fields with a placeholder only, which stays for parity). Error
- * messages and the counter describe the input (`aria-describedby`, `aria-invalid` on web; the hint on native) and a
- * new error is announced without moving focus (WCAG 3.3.1, 4.1.3). `autoComplete` defaults to off; callers say what
- * a field collects (WCAG 1.3.5).
+ * name on every field; the web client shows some fields with a placeholder only, which stays for parity). The hint,
+ * error messages and counter describe the input (`aria-describedby` on web, `accessibilityHint` on native), an error
+ * also sets `aria-invalid` on web, and a new error is announced without moving focus (WCAG 3.3.1, 4.1.3).
+ * `autoComplete` defaults to off; callers say what a field collects (WCAG 1.3.5).
  */
 export function HgTextField({
     label,
@@ -61,6 +63,7 @@ export function HgTextField({
     floatingLabel = false,
     autoGrow = false,
     maxLines,
+    hint,
     testID,
     autoComplete = "off",
     ...rest
@@ -83,13 +86,19 @@ export function HgTextField({
         }
     }, [name]);
     const id = useId();
+    const hintId = `${id}-hint`;
     const errorsId = `${id}-errors`;
     const counterId = `${id}-counter`;
     const describedBy =
-        [hasError ? errorsId : "", counter ? counterId : ""]
+        [hint ? hintId : "", hasError ? errorsId : "", counter ? counterId : ""]
             .filter(Boolean)
             .join(" ") || undefined;
     const errorHint = hasError ? errorMessages.join(". ") : undefined;
+    // the parts are joined with ". ", so the hint's own full stop would double up
+    const accessibilityHint =
+        [hint?.replace(/\.$/, ""), rest.accessibilityHint, errorHint]
+            .filter(Boolean)
+            .join(". ") || undefined;
     // multiline: the side content sits on the bottom line (py-3 plus a 24px line) as the field grows
     const sideClass = rest.multiline ? "h-12 justify-center" : undefined;
     // text-body-large's 24px line, which native text scales with the system font size, plus py-3
@@ -139,14 +148,8 @@ export function HgTextField({
                         placeholderTextColor={colors["bc-grey"]}
                         {...rest}
                         accessibilityLabel={name}
-                        // native: the error text follows the name; web: the messages describe the input
-                        accessibilityHint={
-                            errorHint
-                                ? [rest.accessibilityHint, errorHint]
-                                      .filter(Boolean)
-                                      .join(". ")
-                                : rest.accessibilityHint
-                        }
+                        // Native: read after the name. Web: react-native-web drops it, so aria-describedby is used.
+                        accessibilityHint={accessibilityHint}
                         autoComplete={autoComplete}
                         {...(web
                             ? ({
@@ -193,6 +196,15 @@ export function HgTextField({
                     </Pressable>
                 ) : null}
             </View>
+            {hint ? (
+                <AppText
+                    nativeID={hintId}
+                    variant="body-medium"
+                    className="text-bc-grey mt-1"
+                >
+                    {hint}
+                </AppText>
+            ) : null}
             {errorMessages.length > 0 || counter ? (
                 <View className="flex-row items-start">
                     {/* a new message is announced as it appears; the region stays so a later one is too */}

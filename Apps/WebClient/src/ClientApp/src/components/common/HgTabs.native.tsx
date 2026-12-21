@@ -3,15 +3,11 @@ import { Pressable, ScrollView } from "react-native";
 import { cn } from "@/utils/cn";
 
 import { AppText } from "./AppText";
-import type { TabsProps } from "./HgTabs.shared";
+import { tabBackgroundClass, type TabsProps } from "./HgTabs.shared";
 
 export { type HgTab, HgTabPanel } from "./HgTabs.shared";
 
-/**
- * Port of v-tabs (color primary, uppercase labels with the web client's `.v-tab.text-uppercase` 1.25px
- * letter-spacing, 48px): a scrolling row with the selected tab underlined. Native; `HgTabs.web.tsx` renders real
- * `tab` buttons in a `tablist`.
- */
+/** Renders v-tabs (primary colour, sentence-case labels, 48px) as a scrolling row with the selected tab underlined. */
 export function HgTabs({
     tabs,
     value,
@@ -44,15 +40,17 @@ export function HgTabs({
                         className={cn(
                             "min-h-[48px] min-w-[90px] px-4 items-center justify-center border-b-2",
                             selected ? "border-primary" : "border-transparent",
-                            selected && selectedSurface && "bg-surface",
-                            tab.disabled
-                                ? "opacity-50"
-                                : "hover:bg-surface-hover active:bg-surface-hover"
+                            tabBackgroundClass(
+                                selected,
+                                selectedSurface,
+                                tab.disabled
+                            ),
+                            tab.disabled && "opacity-50"
                         )}
                     >
                         <AppText
                             className={cn(
-                                "font-sans text-[14px] leading-5 tracking-[1.25px] uppercase",
+                                "font-sans text-[14px] leading-5 tracking-[0.1px]",
                                 selected ? "text-primary" : "text-bc-black"
                             )}
                         >

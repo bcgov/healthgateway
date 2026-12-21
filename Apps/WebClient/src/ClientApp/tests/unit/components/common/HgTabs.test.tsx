@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { AppText } from "@/components/common/AppText";
 import { HgTabPanel, HgTabs } from "@/components/common/HgTabs";
+import { tabBackgroundClass } from "@/components/common/HgTabs.shared";
 import { isDisabled, press, render, screen } from "@/test/ui";
 
 function Example({ onPressTwo }: { onPressTwo: () => void }) {
@@ -54,5 +55,30 @@ describe("HgTabs and HgTabPanel (v-tabs, v-window-item)", () => {
         expect(isDisabled(screen.getByTestId("tab-off"))).toBe(true);
         await press(screen.getByTestId("tab-off"));
         expect(screen.getByText("first")).toBeTruthy();
+    });
+});
+
+// jsdom can't apply :hover or :active, so the highlight colour itself is checked in the running app
+describe("tabBackgroundClass", () => {
+    it("an inactive tab on the card header highlights to the selected tab's surface", () => {
+        expect(tabBackgroundClass(false, true)).toBe(
+            "hover:bg-surface active:bg-surface"
+        );
+    });
+
+    it("an inactive tab already on the surface highlights to surface-hover", () => {
+        expect(tabBackgroundClass(false, false)).toBe(
+            "hover:bg-surface-hover active:bg-surface-hover"
+        );
+    });
+
+    it("the selected tab sits on the surface only on the card header, and doesn't highlight", () => {
+        expect(tabBackgroundClass(true, true)).toBe("bg-surface");
+        expect(tabBackgroundClass(true, false)).toBe("");
+    });
+
+    it("a disabled tab doesn't highlight", () => {
+        expect(tabBackgroundClass(false, true, true)).toBe("");
+        expect(tabBackgroundClass(false, false, true)).toBe("");
     });
 });

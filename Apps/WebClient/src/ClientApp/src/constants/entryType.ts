@@ -83,7 +83,7 @@ export const entryTypes: EntryTypeDetails[] = [
         title: "Health Visits",
         recordName: "Health Visit",
         description:
-            "See the last seven years of your health visits billed to the BC Medical Services Plan.",
+            "See the last seven years of your health visits billed to the B.C. Medical Services Plan.",
         icon: "stethoscope",
         moduleName: "Encounter",
         dataset: Dataset.HealthVisits,

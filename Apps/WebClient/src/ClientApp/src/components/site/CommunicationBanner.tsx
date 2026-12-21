@@ -37,7 +37,7 @@ function NativeBannerText({ html }: { html: string }) {
                         segment.italic ? "italic" : "",
                         // each run sets its own colour: AppText's default would override the outer one
                         segment.href
-                            ? "text-banner-link underline"
+                            ? "text-link underline"
                             : "text-banner-text",
                     ].join(" ")}
                     style={bannerText}
@@ -80,7 +80,7 @@ export function CommunicationBanner() {
                     createElement("div", {
                         "data-testid": "communicationBanner",
                         className:
-                            "font-sans text-banner-text text-[14px] leading-5 [&_a]:text-banner-link [&_a]:underline",
+                            "font-sans text-banner-text text-[14px] leading-5 [&_a]:text-link [&_a]:underline",
                         dangerouslySetInnerHTML: { __html: text },
                     })
                 ) : (

@@ -8,10 +8,9 @@ import {
     DisplayField,
     ExternalLink,
     HgButton,
-    MessageDialog,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { EntryType, getEntryTypeDetails } from "@/constants/entryType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import {
     Action,
     Dataset,
@@ -143,10 +142,8 @@ export function DiagnosticImagingEntry({
                     </BulletListItem>
                 </BulletList>
             </TimelineEntryCard>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={downloadFile}
             />

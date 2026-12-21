@@ -6,8 +6,8 @@ import {
     Dialog,
     ExternalLink,
     HgButton,
-    MessageDialog,
     ReportFormatMenu,
+    SensitiveDocumentDialog,
 } from "@/components/common";
 import { TooManyRequests } from "@/components/site/TooManyRequests";
 import { EntryType } from "@/constants/entryType";
@@ -16,7 +16,6 @@ import {
     ErrorType,
     TooManyRequestsLocation,
 } from "@/constants/errorType";
-import { SENSITIVE_DOCUMENT_MESSAGE } from "@/constants/sensitiveDocument";
 import { Action, Actor, Destination, Origin, Text } from "@/constants/tracking";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { isSessionEnded, ResultError } from "@/models/errors";
@@ -139,7 +138,7 @@ export function RecommendationsDialog({
             <Dialog
                 visible={visible}
                 title="Recommended Immunizations"
-                tone="toolbar"
+                tone="primary"
                 persistent
                 maxWidth={1000}
                 fullscreen={isMobile}
@@ -203,7 +202,7 @@ export function RecommendationsDialog({
                                 <AppText className="mb-4">
                                     Recommended immunizations are based on the{" "}
                                     <ExternalLink href="https://www.healthlinkbc.ca/health-library/immunizations/schedules">
-                                        BC Vaccine Schedule
+                                        B.C. Vaccine Schedule
                                     </ExternalLink>
                                     . For more information, please visit{" "}
                                     <ExternalLink href="https://www.healthlinkbc.ca/health-library/immunizations">
@@ -222,10 +221,8 @@ export function RecommendationsDialog({
                     }
                 />
             </Dialog>
-            <MessageDialog
+            <SensitiveDocumentDialog
                 visible={confirmVisible}
-                title="Sensitive Document"
-                message={SENSITIVE_DOCUMENT_MESSAGE}
                 onClose={() => setConfirmVisible(false)}
                 onSubmit={() => void downloadReport()}
             />

@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { NOT_AVAILABLE } from "@/models/timeline/timelineEntry";
 import { cn } from "@/utils/cn";
 
 import { AppText } from "./AppText";
@@ -18,8 +19,8 @@ interface Props {
 }
 
 /**
- * Port of DisplayFieldComponent.vue: "Name: value" (horizontal, the default) or a label above the value.
- * An empty value shows "N/A".
+ * Renders "Name: value" on one line (the default) or a label above the value, showing "Not available" for an empty
+ * value.
  */
 export function DisplayField({
     name,
@@ -35,21 +36,27 @@ export function DisplayField({
             <View className="flex-row flex-wrap items-center" testID={testID}>
                 <AppText>
                     <AppText className={nameClass}>{name}: </AppText>
-                    <AppText className={valueClass}>{value || "N/A"}</AppText>
+                    <AppText className={valueClass}>
+                        {value || NOT_AVAILABLE}
+                    </AppText>
                 </AppText>
                 {append}
             </View>
         ) : (
             <AppText testID={testID}>
                 <AppText className={nameClass}>{name}: </AppText>
-                <AppText className={valueClass}>{value || "N/A"}</AppText>
+                <AppText className={valueClass}>
+                    {value || NOT_AVAILABLE}
+                </AppText>
             </AppText>
         );
     }
     return (
         <View testID={testID}>
             <FieldLabel title={name} className={nameClass} />
-            <AppText className={cn(valueClass)}>{value || "N/A"}</AppText>
+            <AppText className={cn(valueClass)}>
+                {value || NOT_AVAILABLE}
+            </AppText>
         </View>
     );
 }
