@@ -17,6 +17,7 @@ namespace HealthGateway.Admin.Client.Components.Details
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using Fluxor;
     using Fluxor.Blazor.Web.Components;
@@ -37,6 +38,8 @@ namespace HealthGateway.Admin.Client.Components.Details
     /// </summary>
     public partial class AccountTab : FluxorComponent
     {
+        private const string NotAvailable = "Not available";
+
         /// <summary>
         /// Gets or sets the patient's personal health number.
         /// </summary>
@@ -96,9 +99,13 @@ namespace HealthGateway.Admin.Client.Components.Details
 
         private bool ShowLabsRefresh => FeatureToggleUtility.IsEnabled(this.Features, "ShowLabsRefresh");
 
+        private bool ShowBcCancerScreeningLetters => FeatureToggleUtility.IsEnabled(this.Features, "ShowBcCancerScreeningLetters");
+
         private DateOnly? LastImagingRefreshDate => this.PatientDetailsState.Value.LastImagingRefreshDate;
 
         private DateOnly? LastLabsRefreshDate => this.PatientDetailsState.Value.LastLabsRefreshDate;
+
+        private string ApiRegistrationText => this.IsAccountRegistered?.ToString() ?? (this.PatientSupportDetailsLoading ? string.Empty : NotAvailable);
 
         /// <inheritdoc/>
         protected override void OnInitialized()
@@ -106,7 +113,14 @@ namespace HealthGateway.Admin.Client.Components.Details
             base.OnInitialized();
             this.ResetHealthDataState();
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshImagingCacheSuccessAction>(this, this.DisplayRefreshImagingCacheSuccessful);
+            this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshImagingCacheFailureAction>(this, this.DisplayRefreshImagingCacheFailed);
             this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheSuccessAction>(this, this.DisplayRefreshLabsCacheSuccessful);
+            this.ActionSubscriber.SubscribeToAction<HealthDataActions.RefreshLabsCacheFailureAction>(this, this.DisplayRefreshLabsCacheFailed);
+        }
+
+        private static string FormatDateTime(DateTime? dateTime)
+        {
+            return dateTime?.ToString("yyyy-MM-dd hh:mm:ss tt", CultureInfo.InvariantCulture) ?? NotAvailable;
         }
 
         private void ResetHealthDataState()
@@ -126,7 +140,7 @@ namespace HealthGateway.Admin.Client.Components.Details
 
         private void DisplayRefreshImagingCacheSuccessful(HealthDataActions.RefreshImagingCacheSuccessAction action)
         {
-            this.Snackbar.Add("Imaging data refresh submitted successfully.", Severity.Success);
+            this.Snackbar.Add("Overnight check and repair scheduled successfully.", Severity.Success);
 
             this.Dispatcher.Dispatch(
                 new PatientDetailsActions.LoadAction
@@ -136,9 +150,14 @@ namespace HealthGateway.Admin.Client.Components.Details
                 });
         }
 
+        private void DisplayRefreshImagingCacheFailed(HealthDataActions.RefreshImagingCacheFailureAction action)
+        {
+            this.Snackbar.Add("Unable to schedule overnight check and repair. Please try again later.", Severity.Error);
+        }
+
         private void DisplayRefreshLabsCacheSuccessful(HealthDataActions.RefreshLabsCacheSuccessAction action)
         {
-            this.Snackbar.Add("Labs data refresh submitted successfully.", Severity.Success);
+            this.Snackbar.Add("Overnight check and repair scheduled successfully.", Severity.Success);
 
             this.Dispatcher.Dispatch(
                 new PatientDetailsActions.LoadAction
@@ -146,6 +165,11 @@ namespace HealthGateway.Admin.Client.Components.Details
                     QueryType = ClientRegistryType.Phn,
                     QueryString = this.Phn,
                 });
+        }
+
+        private void DisplayRefreshLabsCacheFailed(HealthDataActions.RefreshLabsCacheFailureAction action)
+        {
+            this.Snackbar.Add("Unable to schedule overnight check and repair. Please try again later.", Severity.Error);
         }
     }
 }

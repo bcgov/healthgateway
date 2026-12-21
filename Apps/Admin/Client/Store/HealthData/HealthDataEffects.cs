@@ -40,7 +40,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                     System = SystemSource.DiagnosticImaging,
                 };
 
-                await supportApi.RequestHealthDataRefreshAsync(request);
+                await supportApi.ScheduleHealthDataRefreshAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.RefreshImagingCacheSuccessAction());
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)
@@ -63,7 +63,7 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                     System = SystemSource.Laboratory,
                 };
 
-                await supportApi.RequestHealthDataRefreshAsync(request);
+                await supportApi.ScheduleHealthDataRefreshAsync(request);
                 dispatcher.Dispatch(new HealthDataActions.RefreshLabsCacheSuccessAction());
             }
             catch (Exception e) when (e is ApiException or HttpRequestException)
@@ -71,6 +71,52 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                 logger.LogError(e, "Error requesting to refresh labs cache: {Message}", e.Message);
                 RequestError error = StoreUtility.FormatRequestError(e);
                 dispatcher.Dispatch(new HealthDataActions.RefreshLabsCacheFailureAction { Error = error });
+            }
+        }
+
+        [EffectMethod]
+        public async Task HandleLookupBcCancerScreeningLetterAction(HealthDataActions.LookupBcCancerScreeningLetterAction action, IDispatcher dispatcher)
+        {
+            logger.LogInformation("Request to look up BC Cancer screening letter");
+            try
+            {
+                BcCancerScreeningLetterRequest request = new()
+                {
+                    Phn = action.Phn,
+                    NoticeId = action.NoticeId,
+                };
+
+                bool found = await supportApi.LookupBcCancerScreeningLetterAsync(request);
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterSuccessAction { RequestId = action.RequestId, Data = found });
+            }
+            catch (Exception e) when (e is ApiException or HttpRequestException or OperationCanceledException)
+            {
+                logger.LogError(e, "Error looking up BC Cancer screening letter: {Message}", e.Message);
+                RequestError error = StoreUtility.FormatRequestError(e);
+                dispatcher.Dispatch(new HealthDataActions.LookupBcCancerScreeningLetterFailureAction { RequestId = action.RequestId, Error = error });
+            }
+        }
+
+        [EffectMethod]
+        public async Task HandleRemoveBcCancerScreeningLetterAction(HealthDataActions.RemoveBcCancerScreeningLetterAction action, IDispatcher dispatcher)
+        {
+            logger.LogInformation("Request to remove BC Cancer screening letter");
+            try
+            {
+                BcCancerScreeningLetterRequest request = new()
+                {
+                    Phn = action.Phn,
+                    NoticeId = action.NoticeId,
+                };
+
+                await supportApi.RemoveBcCancerScreeningLetterAsync(request);
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction { RequestId = action.RequestId });
+            }
+            catch (Exception e) when (e is ApiException or HttpRequestException or OperationCanceledException)
+            {
+                logger.LogError(e, "Error removing BC Cancer screening letter: {Message}", e.Message);
+                RequestError error = StoreUtility.FormatRequestError(e);
+                dispatcher.Dispatch(new HealthDataActions.RemoveBcCancerScreeningLetterFailureAction { RequestId = action.RequestId, Error = error });
             }
         }
     }

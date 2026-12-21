@@ -1,0 +1,94 @@
+@inherits Fluxor.Blazor.Web.Components.FluxorComponent
+
+<MudText Class="mb-0 mt-0" Typo="Typo.h6">
+    BC Cancer screening letters
+</MudText>
+<MudPaper Elevation="0" Class="pa-4 mt-4">
+    <MudText Typo="Typo.body1" Color="@Color.Primary">
+        Find a BC Cancer screening letter
+    </MudText>
+    <MudForm @ref="Form" id="bc-cancer-letter-controls">
+        <MudText Class="mt-4" Typo="Typo.body2" Color="@Color.Tertiary">
+            Notice ID
+        </MudText>
+        <div class="d-flex align-start mt-2">
+            <div style="width: 28rem; max-width: 100%;">
+                <HgTextField
+                    T="string"
+                    aria-label="Notice ID"
+                    Placeholder="36-character ID"
+                    Variant="@Variant.Outlined"
+                    Immediate="@true"
+                    Validation="@ValidateNoticeId"
+                    @bind-Value="NoticeId"
+                    TopMargin="Breakpoint.None"
+                    Class="bc-cancer-letter-input"
+                    Style="background-color: var(--mud-palette-background);"
+                    data-testid="bc-cancer-letter-notice-id" />
+            </div>
+            <HgButton
+                EndIcon="fas fa-magnifying-glass"
+                Variant="Variant.Filled"
+                Color="Color.Primary"
+                Class="hg-sentence-case"
+                TopMargin="Breakpoint.None"
+                LeftMargin="Breakpoint.Always"
+                Loading="@LookupIsLoading"
+                Disabled="@LookupIsLoading"
+                OnClick="FindAsync"
+                data-testid="bc-cancer-letter-find-button">
+                Find
+            </HgButton>
+        </div>
+    </MudForm>
+    <MudText Class="mt-4" Typo="Typo.body1" Color="@(LetterFound || ResultText is null ? Color.Default : Color.Tertiary)" role="status" aria-live="polite" data-testid="bc-cancer-letter-result">
+        @if (ResultText is null)
+        {
+            <text>&nbsp;</text>
+        }
+        else
+        {
+            @ResultText
+        }
+    </MudText>
+    @if (LetterFound)
+    {
+        <MudDivider Class="my-4" />
+        <div class="d-flex align-center">
+            <MudText Typo="Typo.body1">
+                Does this letter require removal?
+            </MudText>
+            <HgButton
+                EndIcon="fas fa-trash"
+                Variant="Variant.Outlined"
+                Color="Color.Error"
+                Class="hg-sentence-case"
+                TopMargin="Breakpoint.None"
+                LeftMargin="Breakpoint.Always"
+                Loading="@RemoveIsLoading"
+                Disabled="@RemoveIsLoading"
+                OnClick="RemoveAsync"
+                data-testid="bc-cancer-letter-remove-button">
+                Remove
+            </HgButton>
+        </div>
+    }
+</MudPaper>
+
+<MudMessageBox @ref="RemoveConfirmation" Title="Remove BC Cancer screening letter">
+    <MessageContent>
+        <span data-testid="confirm-remove-message">
+            Are you sure you want to remove BC Cancer screening letter @FoundNoticeId?
+        </span>
+    </MessageContent>
+    <YesButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="fas fa-trash" data-testid="confirm-remove-btn">
+            Remove
+        </MudButton>
+    </YesButton>
+    <CancelButton>
+        <MudButton data-testid="confirm-cancel-btn">
+            Cancel
+        </MudButton>
+    </CancelButton>
+</MudMessageBox>

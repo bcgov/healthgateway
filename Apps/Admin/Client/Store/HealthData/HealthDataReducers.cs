@@ -15,6 +15,7 @@
 //-------------------------------------------------------------------------
 namespace HealthGateway.Admin.Client.Store.HealthData
 {
+    using System;
     using Fluxor;
 
     public static class HealthDataReducers
@@ -26,6 +27,10 @@ namespace HealthGateway.Admin.Client.Store.HealthData
             {
                 RefreshImagingCache = new(),
                 RefreshLabsCache = new(),
+                LookupBcCancerScreeningLetter = new(),
+                CurrentLookupBcCancerScreeningLetterRequestId = null,
+                RemoveBcCancerScreeningLetter = new(),
+                CurrentRemoveBcCancerScreeningLetterRequestId = null,
             };
         }
 
@@ -103,6 +108,119 @@ namespace HealthGateway.Admin.Client.Store.HealthData
                     Error = action.Error,
                 },
             };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterAction action)
+        {
+            return state with
+            {
+                CurrentLookupBcCancerScreeningLetterRequestId = action.RequestId,
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = true,
+                    Result = null,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterSuccessAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterSuccessAction action)
+        {
+            if (!IsCurrentLookup(state, action.RequestId))
+            {
+                return state;
+            }
+
+            return state with
+            {
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Result = action.Data,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceLookupBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.LookupBcCancerScreeningLetterFailureAction action)
+        {
+            if (!IsCurrentLookup(state, action.RequestId))
+            {
+                return state;
+            }
+
+            return state with
+            {
+                LookupBcCancerScreeningLetter = state.LookupBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Result = null,
+                    Error = action.Error,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterAction action)
+        {
+            return state with
+            {
+                CurrentRemoveBcCancerScreeningLetterRequestId = action.RequestId,
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
+                {
+                    IsLoading = true,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterSuccessAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterSuccessAction action)
+        {
+            if (!IsCurrentRemove(state, action.RequestId))
+            {
+                return state;
+            }
+
+            return state with
+            {
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Error = null,
+                },
+            };
+        }
+
+        [ReducerMethod]
+        public static HealthDataState ReduceRemoveBcCancerScreeningLetterFailureAction(HealthDataState state, HealthDataActions.RemoveBcCancerScreeningLetterFailureAction action)
+        {
+            if (!IsCurrentRemove(state, action.RequestId))
+            {
+                return state;
+            }
+
+            return state with
+            {
+                RemoveBcCancerScreeningLetter = state.RemoveBcCancerScreeningLetter with
+                {
+                    IsLoading = false,
+                    Error = action.Error,
+                },
+            };
+        }
+
+        private static bool IsCurrentLookup(HealthDataState state, Guid requestId)
+        {
+            return state.CurrentLookupBcCancerScreeningLetterRequestId == requestId;
+        }
+
+        private static bool IsCurrentRemove(HealthDataState state, Guid requestId)
+        {
+            return state.CurrentRemoveBcCancerScreeningLetterRequestId == requestId;
         }
     }
 }

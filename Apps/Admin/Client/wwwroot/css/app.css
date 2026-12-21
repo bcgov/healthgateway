@@ -104,3 +104,7 @@
 .loading-progress-text:after {
     content: var(--blazor-load-percentage-text, "Loading");
 }
+
+.mud-button-root.hg-sentence-case {
+    text-transform: none;
+}

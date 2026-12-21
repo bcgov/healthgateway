@@ -1,0 +1,24 @@
+<MudText Class="mb-0 mt-0" Typo="Typo.h6">
+    @Title
+</MudText>
+<MudText Class="mt-1" Typo="Typo.body2" Color="@Color.Tertiary">
+    Source: @Source
+</MudText>
+<MudPaper Elevation="0" Class="pa-4 mt-4" data-testid="@($"last-{TestIdPrefix}-refresh-date")">
+    <MudText Typo="Typo.body1">
+        <span class="mud-primary-text">Last new data from @Acronym:</span> @LastNewDataText
+    </MudText>
+    <div class="mt-4">
+        <HgButton
+            EndIcon="far fa-clock"
+            Variant="@Variant.Filled"
+            Color="@Color.Primary"
+            Class="hg-sentence-case"
+            Loading="@ButtonLoading"
+            Disabled="@ButtonDisabled"
+            OnClick="@OnSchedule"
+            data-testid="@($"{TestIdPrefix}-cache-refresh-button")">
+            Schedule overnight check and repair
+        </HgButton>
+    </div>
+</MudPaper>
