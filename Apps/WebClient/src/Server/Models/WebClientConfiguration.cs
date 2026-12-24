@@ -30,6 +30,11 @@ namespace HealthGateway.WebClient.Server.Models
         public const string ConfigurationSectionKey = "WebClient";
 
         /// <summary>
+        /// The default number of hours after a dependent is added before their immunizations are fetched.
+        /// </summary>
+        public const int DefaultDependentImmunizationDelayHours = 24;
+
+        /// <summary>
         /// Gets or sets the logging level used by the Webclient.
         /// </summary>
         public string LogLevel { get; set; } = string.Empty;
@@ -84,6 +89,12 @@ namespace HealthGateway.WebClient.Server.Models
         /// Gets or sets the maximum age of a dependent.
         /// </summary>
         public int? MaxDependentAge { get; set; }
+
+        /// <summary>
+        /// Gets or sets the number of hours after a dependent is added before their immunizations are fetched (PHSA needs
+        /// this time to process a new dependent). A value of 0 turns the delay off.
+        /// </summary>
+        public int DependentImmunizationDelayHours { get; set; } = DefaultDependentImmunizationDelayHours;
 
         /// <summary>
         /// Gets or sets the email verification's expiry seconds.

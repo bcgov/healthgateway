@@ -17,6 +17,8 @@ export interface Dependent {
     totalDelegateCount: number;
     reasonCode: number;
     version: number;
+    /** ISO date and time (UTC) the dependent was added; missing from an older GatewayApi */
+    creationDateTime?: string;
 }
 
 export interface AddDependentRequest {

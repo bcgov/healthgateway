@@ -79,6 +79,27 @@ export function DependentExpired({
     );
 }
 
+/** Shown instead of a newly added dependent's immunizations: PHSA needs time to process a new dependent. */
+export function DependentRecordsPending({
+    delayHours,
+    testID,
+}: {
+    delayHours: number;
+    testID?: string;
+}) {
+    return (
+        <View testID={testID} className="items-center gap-4 py-2">
+            <AppText variant="title-large" className="text-center">
+                Records aren&apos;t available yet
+            </AppText>
+            <AppText className="text-center">
+                Records for this dependent should be available {delayHours}{" "}
+                hours after you added them.
+            </AppText>
+        </View>
+    );
+}
+
 /** DependentDashboardTabComponent.vue */
 function DashboardTab({ dependent }: { dependent: Dependent }) {
     const router = useRouter();

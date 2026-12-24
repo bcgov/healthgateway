@@ -57,5 +57,10 @@ namespace HealthGateway.GatewayApi.Models
         /// Gets or sets the version.
         /// </summary>
         public uint Version { get; set; }
+
+        /// <summary>
+        /// Gets or sets the date and time (UTC) the dependent was added.
+        /// </summary>
+        public DateTime CreationDateTime { get; set; }
     }
 }

@@ -7,6 +7,7 @@ import {
     ServiceName,
 } from "@/constants/entryType";
 import { LoadStatus } from "@/models/datasetState";
+import type { Dependent } from "@/models/dependent";
 import { PatientDataType } from "@/models/patientData";
 import { isFullyRegisteredUser } from "@/navigation/userState";
 import { describeError, logger } from "@/services/logger";
@@ -15,6 +16,10 @@ import { COPY_DECLINED, recordCache } from "@/services/recordCache";
 import { sessionGeneration } from "@/services/sessionFence";
 import { ConfigUtil } from "@/utils/configUtil";
 import { isDependentExpired } from "@/utils/dependentAge";
+import {
+    isDependentPending,
+    selectDependentImmunizationDelayHours,
+} from "@/utils/dependentPending";
 
 import { useAppLockStore } from "./appLock.store";
 import { refreshTokenIfDue, useAuthStore } from "./auth.store";
@@ -333,6 +338,18 @@ const dependentTypes = () => {
     ).filter((t) => ConfigUtil.isDependentDatasetEnabled(t));
 };
 
+/** A dependent's data APIs: without immunizations while they are pending, as PHSA has none for them yet. */
+const dependentTypesFor = (dependent: Dependent): EntryType[] => {
+    const delayHours = selectDependentImmunizationDelayHours(
+        useConfigStore.getState()
+    );
+    return dependentTypes().filter(
+        (t) =>
+            t !== EntryType.Immunization ||
+            !isDependentPending(dependent, delayHours)
+    );
+};
+
 const dependentsEnabled = () =>
     selectFeatureToggles(useConfigStore.getState())?.dependents?.enabled ??
     false;
@@ -352,10 +369,28 @@ async function retrieveDependents(hdid: string): Promise<void> {
     await refresh(hdid, "dependents", () =>
         useDependentStore.getState().retrieveDependents(hdid, false)
     );
-    const types = dependentTypes();
     // one at a time: someone with several dependents should not hit the rate limit
     for (const dependent of currentDependents()) {
-        await retrievePerson(dependent.ownerId, types);
+        const ownerId = dependent.ownerId;
+        const types = dependentTypesFor(dependent);
+        // a dependent's immunizations come from their own call, not the user's. It runs alongside the other datasets,
+        // as it did inside retrievePerson, so a slow one (lab results PHSA is refreshing) does not hold it back.
+        const loads = [
+            retrievePerson(
+                ownerId,
+                types.filter((t) => t !== EntryType.Immunization)
+            ),
+        ];
+        if (allowedTypes(types).includes(EntryType.Immunization)) {
+            loads.push(
+                refresh(ownerId, "immunization", () =>
+                    useImmunizationStore
+                        .getState()
+                        .retrieveDependentImmunizations(ownerId)
+                )
+            );
+        }
+        await Promise.all(loads);
     }
 }
 
@@ -437,7 +472,7 @@ export const cachedDatasets = (hdid: string): CachedDataset[] => [
                   name: "dependents",
               },
               ...currentDependents().flatMap((d) =>
-                  personDatasets(d.ownerId, dependentTypes())
+                  personDatasets(d.ownerId, dependentTypesFor(d))
               ),
           ]
         : []),
@@ -484,6 +519,17 @@ const refreshByHand = (hdid: string, { person, name }: CachedDataset) => {
                               )
                             : patientDataFor(allowedTypes(dependentTypes()), [])
                     ),
+            true
+        );
+    }
+    if (name === "immunization" && person !== hdid) {
+        return refresh(
+            person,
+            name,
+            () =>
+                useImmunizationStore
+                    .getState()
+                    .retrieveDependentImmunizations(person),
             true
         );
     }

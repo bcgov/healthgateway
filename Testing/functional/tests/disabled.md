@@ -94,10 +94,6 @@ These Web Client tests were already skipped before the 2026-12-04 review. The re
 | `e2e/services/organDonorDetailsCard.js` | Verify donor registration card is registered and download is successful | `1da5e62d7` (2025-06-17) | AB#16924: PHSA whitelisting issue for Organ Donor Registration |
 | `e2e/services/organDonorDetailsCard.js` | Verify donor registration card is not registered and download button is not displayed | `1da5e62d7` (2025-06-17) | AB#16924 |
 | `e2e/user/dependents.js` | Validate Lab Results - Verify result and download | `aecbcf17b` (2024-05-10) | AB#16730: waiting on PHSA to fix this dependent's test data |
-| `e2e/user/dependents.js` | Validate Immunization History and Schedule - Verify result and download | `627e248c1` (2026-09-21) | "Skip dependent functional tests and decrease pipeline parallelism" (#6824); no comment |
-| `e2e/user/dependents.js` | Validate Adding, Viewing, and Removing Dependents | `627e248c1` (2026-09-21) | #6824; no comment |
-| `e2e/dependent/report.js` | Downloads an Immunization report | `627e248c1` (2026-09-21) | #6824; no comment |
-| `e2e/dependent/dashboard.js` | Validate download of vaccine recommendations | `627e248c1` (2026-09-21) | #6824; no comment |
 | `e2e/dependent/management.js` | Validate text fields on add dependent modal | `4e80f8da0` (2023-10-04) | AB#16214: duplicates of old dependent page tests with parallelization issues |
 | `e2e/dependent/management.js` | Validate maximum age check on add dependent modal | `4e80f8da0` (2023-10-04) | AB#16214 |
 | `e2e/dependent/management.js` | Validate data mismatch on add dependent modal | `4e80f8da0` (2023-10-04) | AB#16214 |

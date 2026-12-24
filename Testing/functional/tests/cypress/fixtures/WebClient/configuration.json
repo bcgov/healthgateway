@@ -153,6 +153,7 @@
         "hoursForDeletion": 720,
         "minPatientAge": 12,
         "maxDependentAge": 12,
+        "dependentImmunizationDelayHours": 24,
         "emailVerificationExpirySeconds": 43200,
         "offlineMode": null,
         "clientIP": null,

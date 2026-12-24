@@ -45,7 +45,9 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization - History Tab - Verify sort", () => {
-        stubImmunizations("ImmunizationService/dependentImmunization.json");
+        stubImmunizations("ImmunizationService/dependentImmunization.json", {
+            version: 2,
+        });
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -79,7 +81,9 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization - Schedule Tab - Verify sort", () => {
-        stubImmunizations("ImmunizationService/dependentImmunization.json");
+        stubImmunizations("ImmunizationService/dependentImmunization.json", {
+            version: 2,
+        });
 
         cy.log("Validating Immunization Tab - Verify sort");
 
@@ -120,7 +124,9 @@ describe("Dependents - Immunization Tab - Enabled", () => {
     });
 
     it("Immunization Tab - No Data Found", () => {
-        stubImmunizations("ImmunizationService/immunizationNoRecords.json");
+        stubImmunizations("ImmunizationService/immunizationNoRecords.json", {
+            version: 2,
+        });
 
         cy.log("Validating Immunization Tab - No Data Found");
 
@@ -142,6 +148,53 @@ describe("Dependents - Immunization Tab - Enabled", () => {
         cy.get(
             `[data-testid=download-immunization-schedule-report-btn-${dependentHdid}]`
         ).should("not.exist");
+    });
+});
+
+describe("Dependents - Immunization Tab - Newly added dependent", () => {
+    const dependentHdid = "645645767756756767";
+    beforeEach(() => {
+        cy.fixture("UserProfileService/dependent.json").then((body) => {
+            body.resourcePayload[0].creationDateTime = new Date().toISOString();
+            cy.intercept("GET", "**/UserProfile/*/Dependent", body);
+        });
+        stubImmunizations("ImmunizationService/dependentImmunization.json", {
+            alias: "immunization",
+            version: 2,
+        });
+
+        configureFakeSettings({
+            dependents: {
+                enabled: true,
+            },
+            datasets: [
+                {
+                    name: "immunization",
+                    enabled: true,
+                },
+            ],
+        });
+
+        setupStandardFixtures();
+
+        fakeLogin("/dependents");
+        checkDependentsPageHasLoaded();
+    });
+
+    it("Immunization Tab - Records aren't available yet", () => {
+        cy.get(`[data-testid=immunization-tab-title-${dependentHdid}]`).click();
+
+        cy.get(
+            `[data-testid=immunization-records-pending-${dependentHdid}]`
+        ).should("be.visible");
+        cy.contains("Records aren't available yet").should("be.visible");
+        cy.contains(
+            "Records for this dependent should be available 24 hours after you added them."
+        ).should("be.visible");
+        cy.get(`[data-testid=immunization-tab-div-${dependentHdid}]`).should(
+            "not.exist"
+        );
+        cy.get("@immunization.all").should("have.length", 0);
     });
 });
 

@@ -94,6 +94,7 @@ export const configFixture: ExternalConfiguration = {
         hoursForDeletion: 720,
         minPatientAge: 12,
         maxDependentAge: 12,
+        dependentImmunizationDelayHours: 24,
         offlineMode: null,
         mobile: {
             authentication: {

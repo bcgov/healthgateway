@@ -71,6 +71,8 @@ export interface WebClientConfiguration {
     hoursForDeletion: number;
     minPatientAge: number;
     maxDependentAge: number;
+    /** Hours after a dependent is added before their immunizations are fetched; missing from an older WebClient server. */
+    dependentImmunizationDelayHours?: number;
     emailVerificationExpirySeconds?: number;
     clientIP?: string;
     offlineMode?: OfflineModeConfiguration | null;

@@ -176,6 +176,41 @@ describe("ImmunizationService (restImmunizationService port)", () => {
         });
     });
 
+    describe("getDependentImmunizations (V2)", () => {
+        it("GETs Immunization?hdid=…&api-version=2.0 and returns the body", async () => {
+            withDatasets(true);
+            const http = new FakeHttp().reply(immunizationResultFixture);
+            const result = await service(http).getDependentImmunizations("H1");
+            expect(http.calls).toHaveLength(1);
+            expect(http.calls[0]).toMatchObject({
+                method: "GET",
+                url: `${v1Url}&api-version=2.0`,
+            });
+            expect(result).toBe(immunizationResultFixture);
+        });
+
+        it("returns empty lists without calling the API when the dataset is off", async () => {
+            withDatasets(false);
+            const http = new FakeHttp();
+            await expect(
+                service(http).getDependentImmunizations("H1")
+            ).resolves.toEqual({ immunizations: [], recommendations: [] });
+            expect(http.calls).toHaveLength(0);
+        });
+
+        it("a 400 is reported as the failure it is, with no fallback to V1", async () => {
+            withDatasets(true);
+            const http = new FakeHttp().fail(new HttpError("bad", 400));
+            await expect(
+                service(http).getDependentImmunizations("H1")
+            ).rejects.toMatchObject({
+                errorCode: "ClientApp-CI-IMZ",
+                statusCode: 400,
+            });
+            expect(http.calls).toHaveLength(1);
+        });
+    });
+
     it("translates failures to ResultError ClientApp-CI-IMZ", async () => {
         withDatasets(true);
         const http = new FakeHttp().fail(new HttpError("boom", 500));

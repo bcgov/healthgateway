@@ -39,6 +39,7 @@ function setupEnabledDatasetFixtures() {
     }).as("getDependentCovid19Orders");
     stubImmunizations("ImmunizationService/dependentImmunization.json", {
         alias: "getDependentImmunizations",
+        version: 2,
     });
     cy.intercept("GET", "**/PatientData/*?patientDataTypes=*", {
         fixture: "PatientData/allTimelineData.json",

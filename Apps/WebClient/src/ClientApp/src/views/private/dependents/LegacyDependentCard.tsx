@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import {
@@ -80,12 +80,17 @@ import {
     fromIsoDate,
     now,
 } from "@/utils/dateUtil";
+import {
+    isDependentPending,
+    selectDependentImmunizationDelayHours,
+} from "@/utils/dependentPending";
 import { getFormat } from "@/utils/eventData";
 import { saveBase64File } from "@/utils/saveFile";
 
 import {
     DependentCardTitle,
     DependentExpired,
+    DependentRecordsPending,
     isDependentExpired,
     ReadOnlyField,
 } from "./DependentCard";
@@ -186,6 +191,9 @@ export function LegacyDependentCard({
     const maxDependentAge = useConfigStore(
         (s) => selectWebConfig(s)?.maxDependentAge ?? 0
     );
+    const immunizationDelayHours = useConfigStore(
+        selectDependentImmunizationDelayHours
+    );
     const removeDependent = useDependentStore((s) => s.removeDependent);
 
     const immunizations = useImmunizationStore(selectImmunizations(id));
@@ -193,8 +201,8 @@ export function LegacyDependentCard({
     const immunizationsAreLoading = useImmunizationStore(
         selectImmunizationsAreLoading(id)
     );
-    const retrieveImmunizations = useImmunizationStore(
-        (s) => s.retrieveImmunizations
+    const retrieveDependentImmunizations = useImmunizationStore(
+        (s) => s.retrieveDependentImmunizations
     );
     const labResultRecords = useLabResultStore(selectLabResults(id));
     const labResultsAreLoading = useLabResultStore(
@@ -225,6 +233,10 @@ export function LegacyDependentCard({
         useState<ClinicalDocument>();
 
     const isExpired = isDependentExpired(dependent, maxDependentAge);
+    const isImmunizationPending = isDependentPending(
+        dependent,
+        immunizationDelayHours
+    );
     const isImmunizationTabShown = ConfigUtil.isDependentDatasetEnabled(
         EntryType.Immunization
     );
@@ -273,9 +285,31 @@ export function LegacyDependentCard({
             : []),
     ];
 
+    // Immunizations load when their tab is the selected one and the dependent is no longer pending, so the delay
+    // passing with the tab open loads them on the next render. The store ignores a repeat request.
+    useEffect(() => {
+        if (
+            selectedTabIndex === tabIndices.immunization &&
+            isImmunizationTabShown &&
+            !isExpired &&
+            !isImmunizationPending
+        ) {
+            retrieveDependentImmunizations(id).catch((error: unknown) =>
+                logger.error(describeError(error))
+            );
+        }
+    }, [
+        selectedTabIndex,
+        isImmunizationTabShown,
+        isExpired,
+        isImmunizationPending,
+        id,
+        retrieveDependentImmunizations,
+    ]);
+
     /**
      * The web client fetches when a window becomes active (`watch(selectedTabIndex)`), not on a header click, so
-     * pressing the tab that is already open does not fetch again.
+     * pressing the tab that is already open does not fetch again. Immunizations load in the effect above.
      */
     function selectTab(tabIndex: number) {
         if (tabIndex === selectedTabIndex) {
@@ -284,9 +318,6 @@ export function LegacyDependentCard({
         setSelectedTabIndex(tabIndex);
         const logError = (error: unknown) => logger.error(describeError(error));
         switch (tabIndex) {
-            case tabIndices.immunization:
-                retrieveImmunizations(id).catch(logError);
-                break;
             case tabIndices.labResults:
                 retrieveLabResults(id).catch(logError);
                 break;
@@ -684,7 +715,14 @@ export function LegacyDependentCard({
                         active={selectedTabIndex === tabIndices.immunization}
                         testID={`immunization-tab-${id}`}
                     >
-                        {immunizationItems.length !== 0 ? (
+                        {isImmunizationPending ? (
+                            <DependentRecordsPending
+                                delayHours={immunizationDelayHours}
+                                testID={`immunization-records-pending-${id}`}
+                            />
+                        ) : null}
+                        {!isImmunizationPending &&
+                        immunizationItems.length !== 0 ? (
                             <HgAlert
                                 type="info"
                                 testID="dependent-immunization-disclaimer-alert"
@@ -714,126 +752,137 @@ export function LegacyDependentCard({
                                 </AppText>
                             </HgAlert>
                         ) : null}
-                        <View testID={`immunization-tab-div-${id}`}>
-                            <HgTabs
-                                value={immunizationTabIndex}
-                                onChange={setImmunizationTabIndex}
-                                tabs={immunizationTabs}
-                            />
-                            {immunizationsAreLoading ? (
-                                <TableSkeleton />
-                            ) : (
-                                <HgWindow
-                                    tabs={immunizationTabs}
+                        {!isImmunizationPending ? (
+                            <View testID={`immunization-tab-div-${id}`}>
+                                <HgTabs
                                     value={immunizationTabIndex}
                                     onChange={setImmunizationTabIndex}
-                                    testID={`immunization-window-${id}`}
-                                    className="p-4"
-                                >
-                                    <HgTabPanel
-                                        active={immunizationTabIndex === 0}
+                                    tabs={immunizationTabs}
+                                />
+                                {immunizationsAreLoading ? (
+                                    <TableSkeleton />
+                                ) : (
+                                    <HgWindow
+                                        tabs={immunizationTabs}
+                                        value={immunizationTabIndex}
+                                        onChange={setImmunizationTabIndex}
+                                        testID={`immunization-window-${id}`}
+                                        className="p-4"
                                     >
-                                        {immunizationItems.length === 0 ? (
-                                            <AppText
-                                                testID={`immunization-history-no-rows-found-${id}`}
-                                            >
-                                                No records found. If this is
-                                                your first time checking for
-                                                records, please try refreshing
-                                                the page in a few minutes.
-                                            </AppText>
-                                        ) : (
-                                            <View>
-                                                <View className="items-end mb-4">
-                                                    <DownloadMenu
-                                                        tab="history"
-                                                        id={id}
-                                                        disabled={
-                                                            isDownloadImmunizationReportButtonDisabled
+                                        <HgTabPanel
+                                            active={immunizationTabIndex === 0}
+                                        >
+                                            {immunizationItems.length === 0 ? (
+                                                <AppText
+                                                    testID={`immunization-history-no-rows-found-${id}`}
+                                                >
+                                                    No records found. If this is
+                                                    your first time checking for
+                                                    records, please try
+                                                    refreshing the page in a few
+                                                    minutes.
+                                                </AppText>
+                                            ) : (
+                                                <View>
+                                                    <View className="items-end mb-4">
+                                                        <DownloadMenu
+                                                            tab="history"
+                                                            id={id}
+                                                            disabled={
+                                                                isDownloadImmunizationReportButtonDisabled
+                                                            }
+                                                            onPick={
+                                                                showImmunizationDownload
+                                                            }
+                                                        />
+                                                    </View>
+                                                    <HgDataTable
+                                                        caption="Immunization history"
+                                                        testID={`immunization-history-table-${id}`}
+                                                        items={
+                                                            immunizationItems
                                                         }
-                                                        onPick={
-                                                            showImmunizationDownload
-                                                        }
+                                                        fields={historyFields}
                                                     />
                                                 </View>
-                                                <HgDataTable
-                                                    caption="Immunization history"
-                                                    testID={`immunization-history-table-${id}`}
-                                                    items={immunizationItems}
-                                                    fields={historyFields}
-                                                />
-                                            </View>
-                                        )}
-                                    </HgTabPanel>
-                                    <HgTabPanel
-                                        active={immunizationTabIndex === 1}
-                                    >
-                                        <View
-                                            className={
-                                                mdAndUp
-                                                    ? "flex-row items-start"
-                                                    : ""
-                                            }
+                                            )}
+                                        </HgTabPanel>
+                                        <HgTabPanel
+                                            active={immunizationTabIndex === 1}
                                         >
-                                            <AppText
+                                            <View
                                                 className={
-                                                    mdAndUp ? "flex-1" : "mb-4"
+                                                    mdAndUp
+                                                        ? "flex-row items-start"
+                                                        : ""
                                                 }
                                             >
-                                                School-aged children are offered
-                                                most immunizations in their
-                                                school, particularly in grades 6
-                                                and 9. The school can let you
-                                                know which vaccines are offered.
-                                                You need to book an appointment
-                                                to get your child vaccinated
-                                                against COVID
-                                                {"‑"}19.{" "}
-                                                <ExternalLink href="https://www2.gov.bc.ca/gov/content/covid-19/vaccine">
-                                                    Find out how.
-                                                </ExternalLink>
-                                            </AppText>
-                                            {recommendationItems.length > 0 ? (
-                                                <View
+                                                <AppText
                                                     className={
                                                         mdAndUp
-                                                            ? "pl-4"
-                                                            : "items-end"
+                                                            ? "flex-1"
+                                                            : "mb-4"
                                                     }
                                                 >
-                                                    <DownloadMenu
-                                                        tab="schedule"
-                                                        id={id}
-                                                        disabled={
-                                                            isDownloadImmunizationReportButtonDisabled
+                                                    School-aged children are
+                                                    offered most immunizations
+                                                    in their school,
+                                                    particularly in grades 6 and
+                                                    9. The school can let you
+                                                    know which vaccines are
+                                                    offered. You need to book an
+                                                    appointment to get your
+                                                    child vaccinated against
+                                                    COVID
+                                                    {"‑"}19.{" "}
+                                                    <ExternalLink href="https://www2.gov.bc.ca/gov/content/covid-19/vaccine">
+                                                        Find out how.
+                                                    </ExternalLink>
+                                                </AppText>
+                                                {recommendationItems.length >
+                                                0 ? (
+                                                    <View
+                                                        className={
+                                                            mdAndUp
+                                                                ? "pl-4"
+                                                                : "items-end"
                                                         }
-                                                        onPick={
-                                                            showImmunizationDownload
-                                                        }
-                                                    />
-                                                </View>
-                                            ) : null}
-                                        </View>
-                                        {recommendationItems.length === 0 ? (
-                                            <AppText
-                                                testID={`immunization-schedule-no-rows-found-${id}`}
-                                                className="my-4"
-                                            >
-                                                No records found.
-                                            </AppText>
-                                        ) : (
-                                            <HgDataTable
-                                                caption="Immunization schedule"
-                                                testID={`immunization-schedule-table-${id}`}
-                                                className="mt-4"
-                                                items={recommendationItems}
-                                                fields={scheduleFields}
-                                            />
-                                        )}
-                                    </HgTabPanel>
-                                </HgWindow>
-                            )}
-                        </View>
+                                                    >
+                                                        <DownloadMenu
+                                                            tab="schedule"
+                                                            id={id}
+                                                            disabled={
+                                                                isDownloadImmunizationReportButtonDisabled
+                                                            }
+                                                            onPick={
+                                                                showImmunizationDownload
+                                                            }
+                                                        />
+                                                    </View>
+                                                ) : null}
+                                            </View>
+                                            {recommendationItems.length ===
+                                            0 ? (
+                                                <AppText
+                                                    testID={`immunization-schedule-no-rows-found-${id}`}
+                                                    className="my-4"
+                                                >
+                                                    No records found.
+                                                </AppText>
+                                            ) : (
+                                                <HgDataTable
+                                                    caption="Immunization schedule"
+                                                    testID={`immunization-schedule-table-${id}`}
+                                                    className="mt-4"
+                                                    items={recommendationItems}
+                                                    fields={scheduleFields}
+                                                />
+                                            )}
+                                        </HgTabPanel>
+                                    </HgWindow>
+                                )}
+                            </View>
+                        ) : null}
                     </HgTabPanel>
                 ) : null}
                 {isLaboratoryOrderTabShown && !isExpired ? (

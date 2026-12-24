@@ -12,7 +12,7 @@ const dependentHdid = "162346565465464564565463257";
 // This is the representative dependent report download. Dataset-specific
 // presentation belongs in fixture-backed UI report specs.
 describe("Dependent report download integration", () => {
-    it.skip("Downloads an Immunization report", () => {
+    it("Downloads an Immunization report", () => {
         cy.setupDownloads();
         cy.configureSettings({
             dependents: {
@@ -22,7 +22,9 @@ describe("Dependent report download integration", () => {
             datasets: [{ name: "immunization", enabled: true }],
         });
 
-        const waitForImmunizations = prepareImmunizationWait(dependentHdid);
+        const waitForImmunizations = prepareImmunizationWait(dependentHdid, {
+            version: 2,
+        });
 
         cy.env(["keycloak.password"]).then(
             ({ "keycloak.password": password }) => {

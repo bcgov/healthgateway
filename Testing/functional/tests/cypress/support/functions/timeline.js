@@ -76,14 +76,21 @@ function waitForImmunizationResponse(alias, timeout = deferredLoadTimeout) {
 
 // The ClientApp may reuse cached immunization data instead of making a request.
 // Prepare the intercept before the user action, then invoke the returned callback
-// afterward to wait only when a request was actually started.
-export function prepareImmunizationWait(hdid, timeout = deferredLoadTimeout) {
+// afterward to wait only when a request was actually started. Pass `version: 2` for a
+// dependent, whose immunizations are always V2.
+export function prepareImmunizationWait(
+    hdid,
+    { timeout = deferredLoadTimeout, version } = {}
+) {
     const aliasName = "getImmunizationsIfRequested";
     let requestStarted = false;
 
-    cy.intercept({ method: "GET", url: immunizationUrl(hdid) }, () => {
-        requestStarted = true;
-    }).as(aliasName);
+    cy.intercept(
+        { method: "GET", url: immunizationUrl(hdid, { version }) },
+        () => {
+            requestStarted = true;
+        }
+    ).as(aliasName);
 
     return () =>
         cy.then(() => {

@@ -78,6 +78,28 @@ describe("immunization store (stores/immunization.ts port)", () => {
         expect(get).toHaveBeenCalledTimes(1);
     });
 
+    it("retrieveDependentImmunizations loads a dependent through getDependentImmunizations, and does not query again once loaded", async () => {
+        const get = jest
+            .spyOn(services.immunization, "getDependentImmunizations")
+            .mockResolvedValue(immunizationResultFixture);
+        const patient = jest.spyOn(
+            services.immunization,
+            "getPatientImmunizations"
+        );
+        await useImmunizationStore
+            .getState()
+            .retrieveDependentImmunizations("D1");
+        await useImmunizationStore
+            .getState()
+            .retrieveDependentImmunizations("D1");
+        const state = useImmunizationStore.getState();
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get).toHaveBeenCalledWith("D1");
+        expect(patient).not.toHaveBeenCalled();
+        expect(state.states.D1.status).toBe(LoadStatus.LOADED);
+        expect(selectImmunizations("D1")(state)).toHaveLength(2);
+    });
+
     it("no tracking event when there are no immunizations", async () => {
         jest.spyOn(
             services.immunization,

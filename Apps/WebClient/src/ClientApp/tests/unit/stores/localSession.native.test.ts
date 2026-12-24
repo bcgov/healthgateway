@@ -35,7 +35,11 @@ import { useNoteStore } from "@/stores/note.store";
 import {
     datasetKey,
     datasetRefreshedAt,
+    getFailedTimes,
+    getRefreshedTimes,
+    markDatasetFailed,
     markDatasetRefreshed,
+    resetSavedCopyState,
     setCopyReadFor,
     setCopyReadRetry,
     setLastCopy,
@@ -219,6 +223,79 @@ describe("local session", () => {
             const snapshot = buildSnapshot(HDID);
             expect(snapshot.datasets.immunization).toBeDefined();
             expect(snapshot.notes).toBeUndefined();
+        });
+
+        it("leaves a pending dependent's immunizations out, from the store and from the previous copy", () => {
+            const hoursAgo = (hours: number) =>
+                new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+            const aDependent = (ownerId: string, hours: number) => ({
+                ownerId,
+                creationDateTime: hoursAgo(hours),
+                dependentInformation: {
+                    hdid: ownerId,
+                    firstname: "Sam",
+                    lastname: "T",
+                    PHN: ownerId,
+                    dateOfBirth: "2020-01-01",
+                },
+            });
+            const loaded = {
+                data: [{ id: "i1" }],
+                recommendations: [],
+                status: LoadStatus.LOADED,
+                statusMessage: "",
+            };
+            useDependentStore.setState({
+                status: LoadStatus.LOADED,
+                dependents: [
+                    aDependent("D-NEW", 1),
+                    aDependent("D-NEW-SAVED", 1),
+                    aDependent("D-OLD", 25),
+                ] as never,
+            });
+            useImmunizationStore.setState({
+                states: { "D-NEW": loaded, "D-OLD": loaded },
+            } as never);
+            setLastCopy({
+                dependentDatasets: {
+                    "D-NEW-SAVED": { immunization: loaded },
+                },
+            });
+            const immunizationKeys = [
+                datasetKey(HDID, "immunization"),
+                datasetKey("D-NEW", "immunization"),
+                datasetKey("D-NEW-SAVED", "immunization"),
+                datasetKey("D-OLD", "immunization"),
+            ];
+            immunizationKeys.forEach((key) => {
+                markDatasetRefreshed(key, 1000);
+                markDatasetFailed(key, 2000);
+            });
+            const snapshot = buildSnapshot(HDID);
+            // the snapshot leaves out a pending dependent's times, and the live times keep every one
+            const kept = [
+                datasetKey(HDID, "immunization"),
+                datasetKey("D-OLD", "immunization"),
+            ];
+            expect(Object.keys(snapshot.refreshed ?? {}).sort()).toEqual(
+                kept.sort()
+            );
+            expect(Object.keys(snapshot.failed ?? {}).sort()).toEqual(
+                kept.sort()
+            );
+            expect(Object.keys(getRefreshedTimes())).toHaveLength(4);
+            expect(Object.keys(getFailedTimes())).toHaveLength(4);
+            setLastCopy(undefined);
+            resetSavedCopyState();
+            expect(
+                snapshot.dependentDatasets?.["D-NEW"]?.immunization
+            ).toBeUndefined();
+            expect(
+                snapshot.dependentDatasets?.["D-NEW-SAVED"]?.immunization
+            ).toBeUndefined();
+            expect(
+                snapshot.dependentDatasets?.["D-OLD"]?.immunization
+            ).toBeDefined();
         });
 
         it("includes medications opened with a protective word", () => {

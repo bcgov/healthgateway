@@ -56,6 +56,29 @@ describe("ImmunizationReport (ImmunizationReportComponent.vue port)", () => {
         expect(screen.getByText("Comirnaty")).toBeTruthy();
     });
 
+    it("loads a dependent's immunizations through the dependent call, not the user's", async () => {
+        const get = jest
+            .spyOn(services.immunization, "getDependentImmunizations")
+            .mockResolvedValue(immunizationResultFixture);
+        const patient = jest.spyOn(
+            services.immunization,
+            "getPatientImmunizations"
+        );
+        await render(
+            <ImmunizationReport
+                hdid="DEP1"
+                isDependent
+                forceShow
+                filter={filter}
+            />
+        );
+        expect(get).toHaveBeenCalledWith("DEP1");
+        expect(patient).not.toHaveBeenCalled();
+        expect(
+            screen.getAllByTestId("immunizationDateItem").map(textOf)
+        ).toEqual(["2023-Oct-15", "2021-Mar-01"]);
+    });
+
     it("hideImmunizations + hideRecommendationHeader + a description slot (the dialog's use)", async () => {
         jest.spyOn(
             services.immunization,

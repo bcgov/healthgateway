@@ -6,12 +6,17 @@ import { services } from "@/services/container";
 import { logger } from "@/services/logger";
 import { COPY_DECLINED, recordCache } from "@/services/recordCache";
 import { sessionGeneration } from "@/services/sessionFence";
+import {
+    isDependentPending,
+    selectDependentImmunizationDelayHours,
+} from "@/utils/dependentPending";
 import { clearSavedFiles } from "@/utils/saveFile";
 
 import { useAppLockStore } from "./appLock.store";
 import { refreshTokenIfDue, useAuthStore, whenSealed } from "./auth.store";
 import { useClinicalDocumentStore } from "./clinicalDocument.store";
 import { useCommentStore } from "./comment.store";
+import { useConfigStore } from "./config.store";
 import {
     selectCanFetch,
     type SessionStatus,
@@ -29,6 +34,7 @@ import { useNoteStore } from "./note.store";
 import { usePatientDataStore } from "./patientData.store";
 import { setRecordOwner } from "./recordOwner";
 import {
+    datasetKey,
     getCopyReadFor,
     getFailedTimes,
     getLastCopy,
@@ -100,6 +106,29 @@ const hasRecords = (state: unknown) => {
 export function buildSnapshot(hdid: string): SnapshotData {
     const { user, patient, oidcUserInfo } = useUserStore.getState();
     const lastCopy = getLastCopy() as SnapshotData | undefined;
+    const dependentState = useDependentStore.getState();
+    const dependents =
+        dependentState.status === LoadStatus.LOADED
+            ? dependentState.dependents
+            : lastCopy?.dependents;
+    // a pending dependent has no immunizations yet: neither the records (the store's or the previous copy's) nor
+    // their times are kept, so a restored copy doesn't count them as fresh
+    const delayHours = selectDependentImmunizationDelayHours(
+        useConfigStore.getState()
+    );
+    const pendingOwners = new Set(
+        (dependents ?? [])
+            .filter((d) => isDependentPending(d, delayHours))
+            .map((d) => d.ownerId)
+    );
+    const omittedKeys = new Set(
+        [...pendingOwners].map((owner) => datasetKey(owner, "immunization"))
+    );
+    // copies: the sync keeps using the live maps
+    const withoutOmitted = (times: Record<string, number>) =>
+        Object.fromEntries(
+            Object.entries(times).filter(([key]) => !omittedKeys.has(key))
+        );
     const loadedFor = (person: string) => {
         const previous =
             person === hdid
@@ -107,6 +136,9 @@ export function buildSnapshot(hdid: string): SnapshotData {
                 : lastCopy?.dependentDatasets?.[person];
         const datasets: Record<string, unknown> = {};
         for (const [name, store] of Object.entries(stores)) {
+            if (name === "immunization" && pendingOwners.has(person)) {
+                continue;
+            }
             const state = store.getState().states[person];
             if (hasRecords(state)) {
                 datasets[name] = {
@@ -119,11 +151,6 @@ export function buildSnapshot(hdid: string): SnapshotData {
         }
         return datasets;
     };
-    const dependentState = useDependentStore.getState();
-    const dependents =
-        dependentState.status === LoadStatus.LOADED
-            ? dependentState.dependents
-            : lastCopy?.dependents;
     const notes = useNoteStore.getState();
     const comments = useCommentStore.getState();
     return {
@@ -137,8 +164,8 @@ export function buildSnapshot(hdid: string): SnapshotData {
                   dependents.map((d) => [d.ownerId, loadedFor(d.ownerId)])
               )
             : undefined,
-        refreshed: getRefreshedTimes(),
-        failed: getFailedTimes(),
+        refreshed: withoutOmitted(getRefreshedTimes()),
+        failed: withoutOmitted(getFailedTimes()),
         notes:
             notes.status === LoadStatus.LOADED ? notes.notes : lastCopy?.notes,
         comments:

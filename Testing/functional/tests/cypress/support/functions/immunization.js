@@ -30,17 +30,22 @@ export function immunizationApiVersion() {
     return Number(version);
 }
 
+/** `version` when a call names one (a dependent's immunizations are always V2), otherwise the configured version. */
+function versionOrConfigured(version) {
+    return version === undefined ? immunizationApiVersion() : version;
+}
+
 /** Matches the app's immunization request for one HDID, or for any HDID when none is given. */
-export function immunizationUrl(hdid) {
+export function immunizationUrl(hdid, { version } = {}) {
     const hdidPattern = hdid ? escapeRegExp(hdid) : "[^&]+";
     const versionPattern =
-        immunizationApiVersion() === 2 ? "&api-version=2\\.0" : "";
+        versionOrConfigured(version) === 2 ? "&api-version=2\\.0" : "";
     return new RegExp(`/Immunization\\?hdid=${hdidPattern}${versionPattern}$`);
 }
 
 /** The response body for the configured version, from a V2 body (the fixtures' shape). */
-export function immunizationResponse(body) {
-    if (immunizationApiVersion() === 2) {
+export function immunizationResponse(body, { version } = {}) {
+    if (versionOrConfigured(version) === 2) {
         return body;
     }
     return {
@@ -59,17 +64,21 @@ export function immunizationResponse(body) {
 
 /**
  * Stubs the immunization request with a V2 body or a fixture holding one, in the configured
- * version's shape. Pass `alias` to wait on it with `cy.wait("@<alias>")`.
+ * version's shape. Pass `alias` to wait on it with `cy.wait("@<alias>")`, and `version` to stub that version
+ * instead of the configured one: a dependent's immunizations are always V2.
  */
-export function stubImmunizations(fixtureOrBody, { hdid, alias } = {}) {
+export function stubImmunizations(
+    fixtureOrBody,
+    { hdid, alias, version } = {}
+) {
     const body =
         typeof fixtureOrBody === "string"
             ? cy.fixture(fixtureOrBody)
             : cy.wrap(fixtureOrBody, { log: false });
     body.then((v2Body) => {
         const intercept = cy.intercept(
-            { method: "GET", url: immunizationUrl(hdid) },
-            { statusCode: 200, body: immunizationResponse(v2Body) }
+            { method: "GET", url: immunizationUrl(hdid, { version }) },
+            { statusCode: 200, body: immunizationResponse(v2Body, { version }) }
         );
         if (alias) {
             intercept.as(alias);
