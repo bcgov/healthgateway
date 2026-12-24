@@ -221,6 +221,55 @@ describe("local session", () => {
             expect(snapshot.notes).toBeUndefined();
         });
 
+        it("leaves a pending dependent's immunizations out, from the store and from the previous copy", () => {
+            const hoursAgo = (hours: number) =>
+                new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+            const aDependent = (ownerId: string, hours: number) => ({
+                ownerId,
+                creationDateTime: hoursAgo(hours),
+                dependentInformation: {
+                    hdid: ownerId,
+                    firstname: "Sam",
+                    lastname: "T",
+                    PHN: ownerId,
+                    dateOfBirth: "2020-01-01",
+                },
+            });
+            const loaded = {
+                data: [{ id: "i1" }],
+                recommendations: [],
+                status: LoadStatus.LOADED,
+                statusMessage: "",
+            };
+            useDependentStore.setState({
+                status: LoadStatus.LOADED,
+                dependents: [
+                    aDependent("D-NEW", 1),
+                    aDependent("D-NEW-SAVED", 1),
+                    aDependent("D-OLD", 25),
+                ] as never,
+            });
+            useImmunizationStore.setState({
+                states: { "D-NEW": loaded, "D-OLD": loaded },
+            } as never);
+            setLastCopy({
+                dependentDatasets: {
+                    "D-NEW-SAVED": { immunization: loaded },
+                },
+            });
+            const snapshot = buildSnapshot(HDID);
+            setLastCopy(undefined);
+            expect(
+                snapshot.dependentDatasets?.["D-NEW"]?.immunization
+            ).toBeUndefined();
+            expect(
+                snapshot.dependentDatasets?.["D-NEW-SAVED"]?.immunization
+            ).toBeUndefined();
+            expect(
+                snapshot.dependentDatasets?.["D-OLD"]?.immunization
+            ).toBeDefined();
+        });
+
         it("includes medications opened with a protective word", () => {
             useMedicationStore.setState({
                 states: {

@@ -184,6 +184,38 @@ describe("pull to refresh on Dependents and Services", () => {
             expect(useLabResultStore.getState().states.D1).toBeUndefined();
         });
 
+        it("does not ask a pending dependent for immunizations, even when they were loaded before", async () => {
+            const hoursAgo = (hours: number) =>
+                new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+            jest.spyOn(services.dependent, "getAll").mockResolvedValue([
+                { ...DEPENDENT, creationDateTime: hoursAgo(1) },
+                { ...DEPENDENT, ownerId: "D2", creationDateTime: hoursAgo(25) },
+            ] as never);
+            const imms = jest
+                .spyOn(services.immunization, "getDependentImmunizations")
+                .mockResolvedValue(immunizationResultFixture);
+            const loaded = {
+                data: [],
+                recommendations: [],
+                status: LoadStatus.LOADED,
+                statusMessage: "",
+            };
+            useImmunizationStore.setState({
+                states: { D1: loaded, D2: loaded },
+            } as never);
+            const refreshed = await refreshDependentsAndRecords("HDID1");
+            expect(imms).toHaveBeenCalledTimes(1);
+            expect(imms).toHaveBeenCalledWith("D2");
+            expect(refreshed).toContainEqual({
+                person: "D2",
+                name: "immunization",
+            });
+            expect(refreshed).not.toContainEqual({
+                person: "D1",
+                name: "immunization",
+            });
+        });
+
         it("one dependent's failure does not stop the next", async () => {
             jest.spyOn(services.dependent, "getAll").mockResolvedValue([
                 DEPENDENT,

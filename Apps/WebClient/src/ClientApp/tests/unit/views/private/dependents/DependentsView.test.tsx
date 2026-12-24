@@ -40,6 +40,7 @@ import {
     render,
     screen,
     textOf,
+    waitFor,
 } from "@/test/ui";
 import { formatDate, today } from "@/utils/dateUtil";
 import { DependentsView } from "@/views/private/dependents/DependentsView";
@@ -244,6 +245,46 @@ describe("Dependents", () => {
             expect(
                 textOf(screen.getByTestId("history-immunization-date-OLDER-0"))
             ).toBe("2023-Oct-15");
+        });
+
+        it("the delay passing with the Immunization tab open loads the records", async () => {
+            jest.spyOn(services.dependent, "getAll").mockResolvedValue([
+                dependent("NEW", 5, {
+                    creationDateTime: DateTime.now()
+                        .minus({ hours: 23, minutes: 30 })
+                        .toUTC()
+                        .toISO(),
+                }),
+            ]);
+            const get = jest
+                .spyOn(services.immunization, "getDependentImmunizations")
+                .mockResolvedValue(immunizationResultFixture);
+            await render(<DependentsView />);
+            await press(screen.getByTestId("immunization-tab-title-NEW"));
+            expect(
+                screen.getByTestId("immunization-records-pending-NEW")
+            ).toBeTruthy();
+            expect(get).not.toHaveBeenCalled();
+            // the delay ends while the tab is open: lowering it makes the dependent no longer pending
+            updateStores(() => {
+                const config = useConfigStore.getState().config;
+                if (config) {
+                    useConfigStore.setState({
+                        config: {
+                            ...config,
+                            webClient: {
+                                ...config.webClient,
+                                dependentImmunizationDelayHours: 23,
+                            },
+                        },
+                    });
+                }
+            });
+            await waitFor(() => expect(get).toHaveBeenCalledWith("NEW"));
+            expect(get).toHaveBeenCalledTimes(1);
+            expect(existsByTestId("immunization-records-pending-NEW")).toBe(
+                false
+            );
         });
 
         it("a pending dependent can still be removed", async () => {

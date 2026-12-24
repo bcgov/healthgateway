@@ -6,12 +6,17 @@ import { services } from "@/services/container";
 import { logger } from "@/services/logger";
 import { COPY_DECLINED, recordCache } from "@/services/recordCache";
 import { sessionGeneration } from "@/services/sessionFence";
+import {
+    isDependentPending,
+    selectDependentImmunizationDelayHours,
+} from "@/utils/dependentPending";
 import { clearSavedFiles } from "@/utils/saveFile";
 
 import { useAppLockStore } from "./appLock.store";
 import { refreshTokenIfDue, useAuthStore, whenSealed } from "./auth.store";
 import { useClinicalDocumentStore } from "./clinicalDocument.store";
 import { useCommentStore } from "./comment.store";
+import { useConfigStore } from "./config.store";
 import {
     selectCanFetch,
     type SessionStatus,
@@ -100,13 +105,20 @@ const hasRecords = (state: unknown) => {
 export function buildSnapshot(hdid: string): SnapshotData {
     const { user, patient, oidcUserInfo } = useUserStore.getState();
     const lastCopy = getLastCopy() as SnapshotData | undefined;
-    const loadedFor = (person: string) => {
+    const delayHours = selectDependentImmunizationDelayHours(
+        useConfigStore.getState()
+    );
+    // a pending dependent has no immunizations yet: neither the store's nor the previous copy's are kept
+    const loadedFor = (person: string, leaveOutImmunizations = false) => {
         const previous =
             person === hdid
                 ? lastCopy?.datasets
                 : lastCopy?.dependentDatasets?.[person];
         const datasets: Record<string, unknown> = {};
         for (const [name, store] of Object.entries(stores)) {
+            if (leaveOutImmunizations && name === "immunization") {
+                continue;
+            }
             const state = store.getState().states[person];
             if (hasRecords(state)) {
                 datasets[name] = {
@@ -134,7 +146,10 @@ export function buildSnapshot(hdid: string): SnapshotData {
         dependents,
         dependentDatasets: dependents
             ? Object.fromEntries(
-                  dependents.map((d) => [d.ownerId, loadedFor(d.ownerId)])
+                  dependents.map((d) => [
+                      d.ownerId,
+                      loadedFor(d.ownerId, isDependentPending(d, delayHours)),
+                  ])
               )
             : undefined,
         refreshed: getRefreshedTimes(),

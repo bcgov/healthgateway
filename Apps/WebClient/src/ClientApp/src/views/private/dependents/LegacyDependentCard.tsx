@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import {
@@ -285,9 +285,31 @@ export function LegacyDependentCard({
             : []),
     ];
 
+    // Immunizations load when their tab is the selected one and the dependent is no longer pending, so the delay
+    // passing with the tab open loads them on the next render. The store ignores a repeat request.
+    useEffect(() => {
+        if (
+            selectedTabIndex === tabIndices.immunization &&
+            isImmunizationTabShown &&
+            !isExpired &&
+            !isImmunizationPending
+        ) {
+            retrieveDependentImmunizations(id).catch((error: unknown) =>
+                logger.error(describeError(error))
+            );
+        }
+    }, [
+        selectedTabIndex,
+        isImmunizationTabShown,
+        isExpired,
+        isImmunizationPending,
+        id,
+        retrieveDependentImmunizations,
+    ]);
+
     /**
      * The web client fetches when a window becomes active (`watch(selectedTabIndex)`), not on a header click, so
-     * pressing the tab that is already open does not fetch again.
+     * pressing the tab that is already open does not fetch again. Immunizations load in the effect above.
      */
     function selectTab(tabIndex: number) {
         if (tabIndex === selectedTabIndex) {
@@ -296,11 +318,6 @@ export function LegacyDependentCard({
         setSelectedTabIndex(tabIndex);
         const logError = (error: unknown) => logger.error(describeError(error));
         switch (tabIndex) {
-            case tabIndices.immunization:
-                if (!isImmunizationPending) {
-                    retrieveDependentImmunizations(id).catch(logError);
-                }
-                break;
             case tabIndices.labResults:
                 retrieveLabResults(id).catch(logError);
                 break;

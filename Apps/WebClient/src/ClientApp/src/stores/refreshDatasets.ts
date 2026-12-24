@@ -1,7 +1,12 @@
 import { LoadStatus } from "@/models/datasetState";
+import {
+    isDependentPending,
+    selectDependentImmunizationDelayHours,
+} from "@/utils/dependentPending";
 
 import { useClinicalDocumentStore } from "./clinicalDocument.store";
 import { useCommentStore } from "./comment.store";
+import { useConfigStore } from "./config.store";
 import { useCovid19TestResultStore } from "./covid19TestResult.store";
 import { useDependentStore } from "./dependent.store";
 import { useHealthVisitStore } from "./healthVisit.store";
@@ -137,11 +142,19 @@ export async function refreshDependentsAndRecords(
         { person: hdid, name: "dependents" },
     ];
     await useDependentStore.getState().retrieveDependents(hdid, true);
-    for (const { ownerId } of useDependentStore.getState().dependents) {
+    const delayHours = selectDependentImmunizationDelayHours(
+        useConfigStore.getState()
+    );
+    for (const dependent of useDependentStore.getState().dependents) {
+        const ownerId = dependent.ownerId;
         const isLoaded = (state?: { status: LoadStatus }) =>
             state?.status === LoadStatus.LOADED;
         const retrievals: (() => Promise<unknown>)[] = [];
-        if (isLoaded(useImmunizationStore.getState().states[ownerId])) {
+        // a dependent removed and added again still has their earlier records in the store: pending wins
+        if (
+            !isDependentPending(dependent, delayHours) &&
+            isLoaded(useImmunizationStore.getState().states[ownerId])
+        ) {
             useImmunizationStore.setState((s) => ({
                 states: stale(s.states, ownerId),
             }));
