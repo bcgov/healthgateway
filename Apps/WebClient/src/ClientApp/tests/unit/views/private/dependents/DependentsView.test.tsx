@@ -6,6 +6,7 @@ import {
     it,
     jest,
 } from "@jest/globals";
+import { DateTime } from "luxon";
 import { Platform } from "react-native";
 import { State } from "react-native-gesture-handler";
 import {
@@ -174,7 +175,7 @@ describe("Dependents", () => {
                 dependent("KID"),
             ]);
             const get = jest
-                .spyOn(services.immunization, "getPatientImmunizations")
+                .spyOn(services.immunization, "getDependentImmunizations")
                 .mockResolvedValue(immunizationResultFixture);
             await render(<DependentsView />);
             expect(get).not.toHaveBeenCalled();
@@ -196,6 +197,71 @@ describe("Dependents", () => {
             ).toBeTruthy();
         });
 
+        it("a dependent added less than the configured hours ago shows that records aren't available yet", async () => {
+            const hoursAgo = (hours: number) =>
+                DateTime.now().minus({ hours }).toUTC().toISO();
+            jest.spyOn(services.dependent, "getAll").mockResolvedValue([
+                dependent("NEW", 5, { creationDateTime: hoursAgo(1) }),
+            ]);
+            const get = jest
+                .spyOn(services.immunization, "getDependentImmunizations")
+                .mockResolvedValue(immunizationResultFixture);
+            await render(<DependentsView />);
+            await press(screen.getByTestId("immunization-tab-title-NEW"));
+            expect(
+                screen.getByTestId("immunization-records-pending-NEW")
+            ).toBeTruthy();
+            expect(
+                screen.getByText("Records aren't available yet")
+            ).toBeTruthy();
+            expect(
+                screen.getByText(
+                    "Records for this dependent should be available 24 hours after you added them."
+                )
+            ).toBeTruthy();
+            expect(existsByTestId("immunization-tab-div-NEW")).toBe(false);
+            expect(get).not.toHaveBeenCalled();
+        });
+
+        it("a dependent added more than the configured hours ago loads immunizations", async () => {
+            jest.spyOn(services.dependent, "getAll").mockResolvedValue([
+                dependent("OLDER", 5, {
+                    creationDateTime: DateTime.now()
+                        .minus({ hours: 25 })
+                        .toUTC()
+                        .toISO(),
+                }),
+            ]);
+            const get = jest
+                .spyOn(services.immunization, "getDependentImmunizations")
+                .mockResolvedValue(immunizationResultFixture);
+            await render(<DependentsView />);
+            await press(screen.getByTestId("immunization-tab-title-OLDER"));
+            expect(get).toHaveBeenCalledWith("OLDER");
+            expect(existsByTestId("immunization-records-pending-OLDER")).toBe(
+                false
+            );
+            expect(
+                textOf(screen.getByTestId("history-immunization-date-OLDER-0"))
+            ).toBe("2023-Oct-15");
+        });
+
+        it("a pending dependent can still be removed", async () => {
+            jest.spyOn(services.dependent, "getAll").mockResolvedValue([
+                dependent("NEW", 5, {
+                    creationDateTime: DateTime.now().toUTC().toISO(),
+                }),
+            ]);
+            const remove = jest
+                .spyOn(services.dependent, "removeDependent")
+                .mockResolvedValue();
+            await render(<DependentsView />);
+            await press(screen.getByTestId("dependentMenuBtn"));
+            await press(screen.getByTestId("deleteDependentMenuBtn"));
+            await press(screen.getByTestId("generic-message-submit-btn"));
+            expect(remove).toHaveBeenCalled();
+        });
+
         it("opens every tab with data, without React errors, and loads each once", async () => {
             const consoleError = jest
                 .spyOn(console, "error")
@@ -205,7 +271,7 @@ describe("Dependents", () => {
             ]);
             jest.spyOn(
                 services.immunization,
-                "getPatientImmunizations"
+                "getDependentImmunizations"
             ).mockResolvedValue(immunizationResultFixture);
             const labs = jest
                 .spyOn(services.laboratory, "getLaboratoryOrders")
@@ -255,7 +321,7 @@ describe("Dependents", () => {
                 dependent("KID"),
             ]);
             const immunizations = jest
-                .spyOn(services.immunization, "getPatientImmunizations")
+                .spyOn(services.immunization, "getDependentImmunizations")
                 .mockResolvedValue(immunizationResultFixture);
             const documents = jest
                 .spyOn(services.clinicalDocument, "getRecords")
@@ -296,7 +362,7 @@ describe("Dependents", () => {
             ]);
             const immunizations = jest.spyOn(
                 services.immunization,
-                "getPatientImmunizations"
+                "getDependentImmunizations"
             );
             await render(<DependentsView />);
             await swipe("dependent-window-OLD", -60);
@@ -313,7 +379,7 @@ describe("Dependents", () => {
             ]);
             jest.spyOn(
                 services.immunization,
-                "getPatientImmunizations"
+                "getDependentImmunizations"
             ).mockResolvedValue(immunizationResultFixture);
             await render(<DependentsView />);
             await press(screen.getByTestId("immunization-tab-title-KID"));
@@ -329,7 +395,7 @@ describe("Dependents", () => {
             ]);
             jest.spyOn(
                 services.immunization,
-                "getPatientImmunizations"
+                "getDependentImmunizations"
             ).mockResolvedValue(immunizationResultFixture);
             const generate = jest
                 .spyOn(services.report, "generateReport")

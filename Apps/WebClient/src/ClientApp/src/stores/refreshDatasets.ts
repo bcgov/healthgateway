@@ -146,7 +146,9 @@ export async function refreshDependentsAndRecords(
                 states: stale(s.states, ownerId),
             }));
             retrievals.push(() =>
-                useImmunizationStore.getState().retrieveImmunizations(ownerId)
+                useImmunizationStore
+                    .getState()
+                    .retrieveDependentImmunizations(ownerId)
             );
             refreshed.push({ person: ownerId, name: "immunization" });
         }

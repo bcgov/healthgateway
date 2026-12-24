@@ -271,6 +271,53 @@ describe("first record sync", () => {
         );
     });
 
+    it("fetches a dependent's immunizations through the dependent call, and none for one added less than the delay ago", async () => {
+        const hdid = useUserStore.getState().user.hdid;
+        const aDependent = (ownerId: string, hoursAgo: number) => ({
+            ownerId,
+            creationDateTime: new Date(
+                Date.now() - hoursAgo * HOUR
+            ).toISOString(),
+            dependentInformation: {
+                hdid: ownerId,
+                firstname: "Sam",
+                lastname: "T",
+                PHN: ownerId,
+                dateOfBirth: "2020-01-01",
+            },
+        });
+        onlyDatasets(EntryType.Immunization);
+        jest.spyOn(ConfigUtil, "isServiceEnabled").mockReturnValue(false);
+        jest.spyOn(
+            useDependentStore.getState(),
+            "retrieveDependents"
+        ).mockImplementation(async () => {
+            useDependentStore.setState({
+                status: LoadStatus.LOADED,
+                dependents: [
+                    aDependent("D-NEW", 1),
+                    aDependent("D-OLD", 25),
+                ] as never,
+            });
+        });
+        immunizations.mockResolvedValue(immunizationResultFixture);
+        const dependentImmunizations = jest
+            .spyOn(services.immunization, "getDependentImmunizations")
+            .mockResolvedValue(immunizationResultFixture);
+        await start();
+        await flush();
+        await flush();
+        expect(dependentImmunizations).toHaveBeenCalledTimes(1);
+        expect(dependentImmunizations).toHaveBeenCalledWith("D-OLD");
+        expect(immunizations).toHaveBeenCalledTimes(1);
+        expect(immunizations).toHaveBeenCalledWith(hdid);
+        const names = cachedDatasets(hdid)
+            .filter((d) => d.name === "immunization")
+            .map((d) => d.person);
+        expect(names).toContain("D-OLD");
+        expect(names).not.toContain("D-NEW");
+    });
+
     it("a fetch that finished without records does not count", async () => {
         noDependentsOrComments();
         onlyDatasets(EntryType.HealthVisit);
@@ -640,6 +687,20 @@ describe("first record sync", () => {
             await resyncDataset(useUserStore.getState().user.hdid, dataset());
             expect(immunizations).toHaveBeenCalledTimes(2);
             expect(connectivity().syncing).toBe(false);
+        });
+
+        it("resync fetches a dependent's immunizations through the dependent call", async () => {
+            const hdid = useUserStore.getState().user.hdid;
+            const dependentImmunizations = jest
+                .spyOn(services.immunization, "getDependentImmunizations")
+                .mockResolvedValue(immunizationResultFixture);
+            await resyncDataset(hdid, {
+                key: datasetKey("D1", "immunization"),
+                person: "D1",
+                name: "immunization",
+            });
+            expect(dependentImmunizations).toHaveBeenCalledWith("D1");
+            expect(immunizations).not.toHaveBeenCalled();
         });
 
         it("clear removes the records and the time, and it stays cleared", async () => {

@@ -3,6 +3,7 @@ import {
     getCardSelector,
     getTabButtonSelector,
 } from "../../../support/functions/dependent";
+import { immunizationUrl } from "../../../support/functions/immunization";
 
 const defaultTimeout = 60000;
 
@@ -481,7 +482,7 @@ describe("dependents", () => {
         cy.get("[data-testid=cancel-dependent-registration-btn]").click();
     });
 
-    it.skip("Validate Immunization History and Schedule - Verify result and download", () => {
+    it("Validate Immunization History and Schedule - Verify result and download", () => {
         cy.setupDownloads();
         openImmunizationTab(validDependentHdid);
         verifyImmunizationTab(
@@ -661,16 +662,37 @@ describe("CRUD Operations", () => {
         removeValidDependentIfPresent(Cypress.expose("keycloak.username"));
     });
 
-    it.skip("Validate Adding, Viewing, and Removing Dependents", () => {
-        cy.setupDownloads();
+    it("Validate Adding, Viewing, and Removing Dependents", () => {
+        cy.intercept({
+            method: "GET",
+            url: immunizationUrl(validDependent.hdid, { version: 2 }),
+        }).as("getNewDependentImmunizations");
+
         cy.log("Adding dependent");
         registerValidDependent();
         assertValidDependentCard();
 
-        // Keep one real PHSA integration check for a newly registered
-        // dependent without repeating registration and cleanup in another test.
+        // A newly registered dependent is pending for the configured hours: the
+        // app shows that their records aren't available yet and doesn't ask for
+        // them. Real immunization data is checked for a seeded dependent in
+        // "Validate Immunization History and Schedule".
         openImmunizationTab(validDependent.hdid, "@newDependentCard");
-        verifyImmunizationTab(validDependent.hdid, "History", ["pdf"]);
+        cy.get(
+            `[data-testid=immunization-records-pending-${validDependent.hdid}]`
+        )
+            .should("be.visible")
+            .within(() => {
+                cy.contains("Records aren't available yet").should(
+                    "be.visible"
+                );
+                cy.contains(
+                    /Records for this dependent should be available \d+ hours after you added them\./
+                ).should("be.visible");
+            });
+        cy.get(
+            `[data-testid=immunization-tab-div-${validDependent.hdid}]`
+        ).should("not.exist");
+        cy.get("@getNewDependentImmunizations.all").should("have.length", 0);
 
         cy.log("Adding same dependent as another user");
 

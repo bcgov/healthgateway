@@ -67,7 +67,8 @@ describe("Dependents", () => {
                     fixture: "LaboratoryService/covid19Orders.json",
                 });
                 stubImmunizations(
-                    "ImmunizationService/dependentImmunization.json"
+                    "ImmunizationService/dependentImmunization.json",
+                    { version: 2 }
                 );
             },
             timelineEnabled
@@ -126,7 +127,8 @@ describe("Dependent - Immunization History Tab - report download error handling"
             ],
             () => {
                 stubImmunizations(
-                    "ImmunizationService/dependentImmunization.json"
+                    "ImmunizationService/dependentImmunization.json",
+                    { version: 2 }
                 );
             }
         );

@@ -17,6 +17,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -86,6 +87,10 @@ namespace HealthGateway.GatewayApiTests.Services.Test
 
                 // Validate total delegate count
                 Assert.Equal(delegateCounts[model.OwnerId], model.TotalDelegateCount);
+
+                // Validate the date and time the dependent was added
+                int index = int.Parse(model.OwnerId[(this.mockHdId.Length + 1)..], CultureInfo.InvariantCulture);
+                Assert.Equal(GetMockCreatedDateTime(index), model.CreationDateTime);
             }
         }
 
@@ -531,6 +536,11 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                 mockEmailQueueService.Object);
         }
 
+        private static DateTime GetMockCreatedDateTime(int index)
+        {
+            return new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(index);
+        }
+
         private static RequestResult<PatientModel> SetupPatientRequestResultForInvalidPatient(ResultType resultType, string message)
         {
             return resultType == ResultType.ActionRequired
@@ -561,6 +571,7 @@ namespace HealthGateway.GatewayApiTests.Services.Test
                     {
                         ProfileHdid = this.mockParentHdid,
                         ResourceOwnerHdid = this.GetMockDependentHdid(i),
+                        CreatedDateTime = GetMockCreatedDateTime(i),
                     });
             }
 

@@ -144,6 +144,9 @@ export function ImmunizationReport({
     const retrieveImmunizations = useImmunizationStore(
         (s) => s.retrieveImmunizations
     );
+    const retrieveDependentImmunizations = useImmunizationStore(
+        (s) => s.retrieveDependentImmunizations
+    );
 
     const visibleImmunizations = useMemo(
         () =>
@@ -219,12 +222,21 @@ export function ImmunizationReport({
             return;
         }
         logger.debug("Retrieving immunizations");
-        retrieveImmunizations(hdid).catch((error: unknown) =>
+        // a dependent's immunizations come from V2
+        const retrieve = isDependent
+            ? retrieveDependentImmunizations
+            : retrieveImmunizations;
+        retrieve(hdid).catch((error: unknown) =>
             logger.error(
                 `Error loading immunization data: ${describeError(error)}`
             )
         );
-    }, [hdid, retrieveImmunizations]);
+    }, [
+        hdid,
+        isDependent,
+        retrieveImmunizations,
+        retrieveDependentImmunizations,
+    ]);
 
     // on the Reports page ReportsComponent's spinner shows while they load; forceShow keeps the tables' own skeletons
     if (isLoading && !forceShow) {

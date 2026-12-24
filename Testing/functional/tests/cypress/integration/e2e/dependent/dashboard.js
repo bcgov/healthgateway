@@ -81,9 +81,10 @@ describe("dependents - dashboard", () => {
         cy.location("pathname").should("eq", validDependent.timelinePath);
     });
 
-    it.skip("Validate download of vaccine recommendations", () => {
+    it("Validate download of vaccine recommendations", () => {
         const waitForImmunizationLoad = prepareImmunizationWait(
-            validDependent.hdid
+            validDependent.hdid,
+            { version: 2 }
         );
 
         cy.get(validDependent.recommendationsCardSelector)

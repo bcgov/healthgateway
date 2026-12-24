@@ -158,6 +158,53 @@ namespace HealthGateway.WebClientTests.Services
             actual.ShouldDeepEqual(expected);
         }
 
+        /// <summary>
+        /// GetConfigurationAsync - The dependent immunization delay is 24 hours when the configuration does not set it.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task GetConfigurationAsyncDefaultsDependentImmunizationDelayHours()
+        {
+            // Act
+            ExternalConfiguration actual = await this.service.GetConfigurationAsync();
+
+            // Assert
+            Assert.Equal(WebClientConfiguration.DefaultDependentImmunizationDelayHours, actual.WebClient.DependentImmunizationDelayHours);
+            Assert.Equal(24, actual.WebClient.DependentImmunizationDelayHours);
+        }
+
+        /// <summary>
+        /// GetConfigurationAsync - The dependent immunization delay is the configured number of hours when it is set.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+        [Fact]
+        public async Task GetConfigurationAsyncUsesConfiguredDependentImmunizationDelayHours()
+        {
+            // Arrange
+            IConfiguration originalConfiguration = new ConfigurationBuilder()
+                .AddJsonFile("Assets/appsettings.json")
+                .Build();
+
+            IConfiguration configuration = new ConfigurationBuilder()
+                .AddConfiguration(originalConfiguration)
+                .AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        { "WebClient:DependentImmunizationDelayHours", "48" },
+                    })
+                .Build();
+
+            ConfigurationService configurationService = new(
+                new Mock<ILogger<ConfigurationService>>().Object,
+                configuration);
+
+            // Act
+            ExternalConfiguration actual = await configurationService.GetConfigurationAsync();
+
+            // Assert
+            Assert.Equal(48, actual.WebClient.DependentImmunizationDelayHours);
+        }
+
         private static ExternalConfiguration GenerateExternalConfiguration(
             string featureToggleConfigurationPath = "Assets/featuretoggleconfig.json",
             bool showFeatureToggleConfiguration = true)

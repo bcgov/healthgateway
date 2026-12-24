@@ -135,6 +135,8 @@ const pageSize = 25;
 
 interface Props {
     hdid: string;
+    /** `hdid` is a dependent's: their immunizations come from V2. */
+    isDependent?: boolean;
     entryTypes?: EntryType[];
     commentsAreEnabled?: boolean;
     /** Native: pull the page down to fetch the records again (stated deviation: the web client has no such gesture). */
@@ -215,6 +217,7 @@ function LoadingToast() {
 /** Port of TimelineComponent.vue (the filter banner arrives with sub-chunk 4.2.13). */
 export function Timeline({
     hdid,
+    isDependent = false,
     entryTypes = [],
     commentsAreEnabled = false,
     refreshable = false,
@@ -228,6 +231,9 @@ export function Timeline({
     );
     const retrieveImmunizations = useImmunizationStore(
         (s) => s.retrieveImmunizations
+    );
+    const retrieveDependentImmunizations = useImmunizationStore(
+        (s) => s.retrieveDependentImmunizations
     );
     const medications = useMedicationStore(selectMedications(hdid));
     const medicationsAreLoading = useMedicationStore(
@@ -588,7 +594,11 @@ export function Timeline({
                     ) as PatientDataType
                 );
             } else if (entryType === EntryType.Immunization) {
-                promises.push(retrieveImmunizations(hdid));
+                promises.push(
+                    isDependent
+                        ? retrieveDependentImmunizations(hdid)
+                        : retrieveImmunizations(hdid)
+                );
             } else if (entryType === EntryType.Medication) {
                 promises.push(retrieveMedications(hdid));
             } else if (entryType === EntryType.LabResult) {

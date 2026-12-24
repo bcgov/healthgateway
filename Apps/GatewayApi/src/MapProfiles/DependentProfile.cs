@@ -31,7 +31,8 @@ namespace HealthGateway.GatewayApi.MapProfiles
         {
             this.CreateMap<ResourceDelegate, DependentModel>()
                 .ForMember(dest => dest.OwnerId, opt => opt.MapFrom(src => src.ResourceOwnerHdid))
-                .ForMember(dest => dest.DelegateId, opt => opt.MapFrom(src => src.ProfileHdid));
+                .ForMember(dest => dest.DelegateId, opt => opt.MapFrom(src => src.ProfileHdid))
+                .ForMember(dest => dest.CreationDateTime, opt => opt.MapFrom(src => src.CreatedDateTime));
         }
     }
 }

@@ -46,6 +46,8 @@ interface ImmunizationStoreState {
     /** dataset state per hdid (immunizationMap) */
     states: Record<string, ImmunizationDatasetState>;
     retrieveImmunizations: (hdid: string) => Promise<void>;
+    /** A dependent's immunizations, from V2. */
+    retrieveDependentImmunizations: (hdid: string) => Promise<void>;
     reset: () => void;
 }
 
@@ -115,6 +117,37 @@ export const useImmunizationStore = create<ImmunizationStoreState>(
                     try {
                         const result =
                             await services.immunization.getPatientImmunizations(
+                                hdid
+                            );
+                        if (result.immunizations.length > 0) {
+                            services.tracking.trackEvent({
+                                action: Action.Load,
+                                text: Text.Data,
+                                dataset: Dataset.Immunizations,
+                            });
+                        }
+                        setImmunizations(hdid, result);
+                    } catch (error) {
+                        rethrowIfSessionEnded(error);
+                        handleError(hdid, error);
+                        throw error;
+                    }
+                }),
+            retrieveDependentImmunizations: (hdid) =>
+                inProgress.share(hdid, async () => {
+                    if (getState(hdid).status === LoadStatus.LOADED) {
+                        logger.debug(
+                            "Dependent immunizations found stored, not querying!"
+                        );
+                        return;
+                    }
+                    logger.debug("Retrieving dependent immunizations");
+                    set((s) => ({
+                        states: setStateRequested(s.states, hdid, defaultState),
+                    }));
+                    try {
+                        const result =
+                            await services.immunization.getDependentImmunizations(
                                 hdid
                             );
                         if (result.immunizations.length > 0) {

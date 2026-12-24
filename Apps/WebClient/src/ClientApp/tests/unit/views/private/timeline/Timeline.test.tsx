@@ -88,6 +88,26 @@ describe("Timeline (TimelineComponent.vue port)", () => {
         ).toEqual(["Immunizations", "Immunizations"]);
     });
 
+    it("loads a dependent's immunizations through the dependent call, not the user's", async () => {
+        const dependent = jest
+            .spyOn(services.immunization, "getDependentImmunizations")
+            .mockResolvedValue(immunizationResultFixture);
+        const patient = jest.spyOn(
+            services.immunization,
+            "getPatientImmunizations"
+        );
+        await render(
+            <Timeline
+                hdid="DEP1"
+                isDependent
+                entryTypes={[EntryType.Immunization]}
+            />
+        );
+        expect(dependent).toHaveBeenCalledWith("DEP1");
+        expect(patient).not.toHaveBeenCalled();
+        expect(screen.getAllByTestId("timelineCard")).toHaveLength(2);
+    });
+
     it("pages 25 at a time", async () => {
         jest.spyOn(
             services.immunization,

@@ -96,7 +96,7 @@ export function DependentTimelineView({ id }: { id: string }) {
                             ) : undefined
                         }
                     />
-                    <Timeline hdid={id} entryTypes={entryTypes} />
+                    <Timeline hdid={id} isDependent entryTypes={entryTypes} />
                 </View>
             ) : null}
         </View>

@@ -794,7 +794,9 @@ VALUES (
 );
 
 /* Add Resource Delegates */
-/* John Tester - Aged out */
+/* Guardians: healthgateway (Keycloak user, PHN: 9735353315, HDID: P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A) and hthgtwy09 (Keycloak user, PHN: 9735352495, HDID: 3ZQCSNNC6KVP2GYLA4O3EFZXGUAPWBQHU6ZEB7FXNZJ2WYCLPH3A) */
+/* CreatedDateTime is 7 days before this script runs, so the dependents are never pending: the ClientApp does not fetch a dependent's immunizations until WebClient:DependentImmunizationDelayHours (24 by default) hours after the dependent was created. Keep it above that setting */
+/* Dependent: John Tester (PHN: 9874307215, HDID: 232434345442257) - aged out. Guardian: healthgateway */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -810,14 +812,14 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
 	'"2021-01-20T00:00:00"'
 );
 
-/* Tory D'Bill Nicodemus - Aged out */
+/* Dependent: Tory D'Bill Nicodemus (PHN: 9872868167, HDID: 286338699276932223) - aged out. Guardian: healthgateway */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -833,13 +835,14 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
 	'"2021-01-20T00:00:00"'
 ); 
 
+/* Dependent: Jennifer Testfour (PHN: 9874307175, HDID: 162346565465464564565463257). Guardian: healthgateway */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -855,13 +858,13 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
 	'"2021-01-20T00:00:00"'
 );
-/* Dependent with special authority - phn: 9746208843 */
+/* Dependent: Romil Swan (PHN: 9746208843, HDID: IASGH65211V6WHXKGQDSEJAHYMYR) - has a special authority request. Guardian: healthgateway */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -877,13 +880,13 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
 	'"2021-01-20T00:00:00"'
 );
-/* Dependent PHN:9872868095 (727302800477298080), Guardian PHN: 9735353315 (P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A) */
+/* Dependent: Jeffrey Lawrence Stallings (PHN: 9872868095, HDID: 727302800477298080). Guardian: healthgateway */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -899,13 +902,13 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
 	'"2021-01-20T00:00:00"'
 );
-/* Dependent PHN:9872868095 (727302800477298080), Guardian PHN: 9735352495 (3ZQCSNNC6KVP2GYLA4O3EFZXGUAPWBQHU6ZEB7FXNZJ2WYCLPH3A) */
+/* Dependent: Jeffrey Lawrence Stallings (PHN: 9872868095, HDID: 727302800477298080). Guardian: hthgtwy09 */
 INSERT INTO gateway."ResourceDelegate"(
 	"ResourceOwnerHdid", 
 	"ProfileHdid", 
@@ -921,7 +924,7 @@ VALUES (
 	'3ZQCSNNC6KVP2GYLA4O3EFZXGUAPWBQHU6ZEB7FXNZJ2WYCLPH3A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 
@@ -943,7 +946,7 @@ VALUES (
 	'P6FFO433A5WPMVTGM7T4ZVWBKCSVNAYGTWTU3J2LWMGUMERKI72A', 
 	'Guardian', 
 	'System', 
-	current_timestamp, 
+	current_timestamp - INTERVAL '7 day', 
 	'System', 
 	current_timestamp, 
 	'System.DateTime, System.Private.CoreLib, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e', 

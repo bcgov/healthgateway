@@ -164,7 +164,7 @@ describe("pull to refresh on Dependents and Services", () => {
                 .spyOn(services.dependent, "getAll")
                 .mockResolvedValue([DEPENDENT] as never);
             const imms = jest
-                .spyOn(services.immunization, "getPatientImmunizations")
+                .spyOn(services.immunization, "getDependentImmunizations")
                 .mockResolvedValue(immunizationResultFixture);
             const labs = jest.spyOn(services.laboratory, "getLaboratoryOrders");
             useImmunizationStore.setState({
@@ -190,7 +190,7 @@ describe("pull to refresh on Dependents and Services", () => {
                 { ...DEPENDENT, ownerId: "D2" },
             ] as never);
             const imms = jest
-                .spyOn(services.immunization, "getPatientImmunizations")
+                .spyOn(services.immunization, "getDependentImmunizations")
                 .mockRejectedValueOnce(new Error("no"))
                 .mockResolvedValue(immunizationResultFixture);
             const loaded = {

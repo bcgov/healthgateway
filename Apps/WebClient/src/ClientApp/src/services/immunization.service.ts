@@ -21,6 +21,8 @@ const V1_MAX_ATTEMPTS = 12;
 
 export interface IImmunizationService {
     getPatientImmunizations(hdid: string): Promise<ImmunizationResult>;
+    /** A dependent's immunizations, always from V2. */
+    getDependentImmunizations(hdid: string): Promise<ImmunizationResult>;
 }
 
 /** Port of services/restImmunizationService.ts */
@@ -66,6 +68,31 @@ export class ImmunizationService implements IImmunizationService {
             rethrowIfSessionEnded(error);
             logger.error(
                 "Error in RestImmunizationService.getPatientImmunizations()"
+            );
+            if (error instanceof ResultError) {
+                throw error;
+            }
+            throw toResultError(error, ServiceCode.Immunization);
+        }
+    }
+
+    /**
+     * A dependent's immunizations from V2, with no fallback to V1: PHSA looks the dependent up by their own HDID.
+     * Separate from `getPatientImmunizations` so that the signed-in user's requests are not affected.
+     */
+    async getDependentImmunizations(hdid: string): Promise<ImmunizationResult> {
+        logger.debug("Get dependent immunizations");
+        if (!ConfigUtil.isDatasetEnabled(EntryType.Immunization)) {
+            return { immunizations: [], recommendations: [] };
+        }
+        try {
+            return await this.http.get<ImmunizationResult>(
+                `${this.baseUri}${this.IMMS_BASE_URI}?hdid=${hdid}&api-version=${this.API_VERSION}`
+            );
+        } catch (error) {
+            rethrowIfSessionEnded(error);
+            logger.error(
+                "Error in RestImmunizationService.getDependentImmunizations()"
             );
             if (error instanceof ResultError) {
                 throw error;
