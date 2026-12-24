@@ -35,7 +35,11 @@ import { useNoteStore } from "@/stores/note.store";
 import {
     datasetKey,
     datasetRefreshedAt,
+    getFailedTimes,
+    getRefreshedTimes,
+    markDatasetFailed,
     markDatasetRefreshed,
+    resetSavedCopyState,
     setCopyReadFor,
     setCopyReadRetry,
     setLastCopy,
@@ -257,8 +261,32 @@ describe("local session", () => {
                     "D-NEW-SAVED": { immunization: loaded },
                 },
             });
+            const immunizationKeys = [
+                datasetKey(HDID, "immunization"),
+                datasetKey("D-NEW", "immunization"),
+                datasetKey("D-NEW-SAVED", "immunization"),
+                datasetKey("D-OLD", "immunization"),
+            ];
+            immunizationKeys.forEach((key) => {
+                markDatasetRefreshed(key, 1000);
+                markDatasetFailed(key, 2000);
+            });
             const snapshot = buildSnapshot(HDID);
+            // the snapshot leaves out a pending dependent's times, and the live times keep every one
+            const kept = [
+                datasetKey(HDID, "immunization"),
+                datasetKey("D-OLD", "immunization"),
+            ];
+            expect(Object.keys(snapshot.refreshed ?? {}).sort()).toEqual(
+                kept.sort()
+            );
+            expect(Object.keys(snapshot.failed ?? {}).sort()).toEqual(
+                kept.sort()
+            );
+            expect(Object.keys(getRefreshedTimes())).toHaveLength(4);
+            expect(Object.keys(getFailedTimes())).toHaveLength(4);
             setLastCopy(undefined);
+            resetSavedCopyState();
             expect(
                 snapshot.dependentDatasets?.["D-NEW"]?.immunization
             ).toBeUndefined();

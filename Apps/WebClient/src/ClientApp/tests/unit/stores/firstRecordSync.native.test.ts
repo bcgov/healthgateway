@@ -318,6 +318,44 @@ describe("first record sync", () => {
         expect(names).not.toContain("D-NEW");
     });
 
+    it("starts a dependent's immunizations without waiting for their slow lab results, and the next dependent only after both", async () => {
+        const aDependent = (ownerId: string) => ({
+            ownerId,
+            creationDateTime: new Date(Date.now() - 25 * HOUR).toISOString(),
+            dependentInformation: {
+                hdid: ownerId,
+                firstname: "Sam",
+                lastname: "T",
+                PHN: ownerId,
+                dateOfBirth: "2020-01-01",
+            },
+        });
+        onlyDatasets(EntryType.Immunization, EntryType.LabResult);
+        jest.spyOn(ConfigUtil, "isServiceEnabled").mockReturnValue(false);
+        jest.spyOn(
+            useDependentStore.getState(),
+            "retrieveDependents"
+        ).mockImplementation(async () => {
+            useDependentStore.setState({
+                status: LoadStatus.LOADED,
+                dependents: [aDependent("D-A"), aDependent("D-B")] as never,
+            });
+        });
+        immunizations.mockResolvedValue(immunizationResultFixture);
+        // lab results that never finish, as when PHSA keeps refreshing them
+        jest.spyOn(services.laboratory, "getLaboratoryOrders").mockReturnValue(
+            new Promise(() => undefined) as never
+        );
+        const dependentImmunizations = jest
+            .spyOn(services.immunization, "getDependentImmunizations")
+            .mockResolvedValue(immunizationResultFixture);
+        await start();
+        await flush();
+        await flush();
+        expect(dependentImmunizations).toHaveBeenCalledWith("D-A");
+        expect(dependentImmunizations).not.toHaveBeenCalledWith("D-B");
+    });
+
     it("a fetch that finished without records does not count", async () => {
         noDependentsOrComments();
         onlyDatasets(EntryType.HealthVisit);

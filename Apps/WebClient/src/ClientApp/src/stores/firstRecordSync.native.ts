@@ -373,18 +373,24 @@ async function retrieveDependents(hdid: string): Promise<void> {
     for (const dependent of currentDependents()) {
         const ownerId = dependent.ownerId;
         const types = dependentTypesFor(dependent);
-        // a dependent's immunizations come from their own call, not the user's
-        await retrievePerson(
-            ownerId,
-            types.filter((t) => t !== EntryType.Immunization)
-        );
+        // a dependent's immunizations come from their own call, not the user's. It runs alongside the other datasets,
+        // as it did inside retrievePerson, so a slow one (lab results PHSA is refreshing) does not hold it back.
+        const loads = [
+            retrievePerson(
+                ownerId,
+                types.filter((t) => t !== EntryType.Immunization)
+            ),
+        ];
         if (allowedTypes(types).includes(EntryType.Immunization)) {
-            await refresh(ownerId, "immunization", () =>
-                useImmunizationStore
-                    .getState()
-                    .retrieveDependentImmunizations(ownerId)
+            loads.push(
+                refresh(ownerId, "immunization", () =>
+                    useImmunizationStore
+                        .getState()
+                        .retrieveDependentImmunizations(ownerId)
+                )
             );
         }
+        await Promise.all(loads);
     }
 }
 

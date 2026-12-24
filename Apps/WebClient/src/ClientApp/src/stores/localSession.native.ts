@@ -34,6 +34,7 @@ import { useNoteStore } from "./note.store";
 import { usePatientDataStore } from "./patientData.store";
 import { setRecordOwner } from "./recordOwner";
 import {
+    datasetKey,
     getCopyReadFor,
     getFailedTimes,
     getLastCopy,
@@ -105,18 +106,37 @@ const hasRecords = (state: unknown) => {
 export function buildSnapshot(hdid: string): SnapshotData {
     const { user, patient, oidcUserInfo } = useUserStore.getState();
     const lastCopy = getLastCopy() as SnapshotData | undefined;
+    const dependentState = useDependentStore.getState();
+    const dependents =
+        dependentState.status === LoadStatus.LOADED
+            ? dependentState.dependents
+            : lastCopy?.dependents;
+    // a pending dependent has no immunizations yet: neither the records (the store's or the previous copy's) nor
+    // their times are kept, so a restored copy doesn't count them as fresh
     const delayHours = selectDependentImmunizationDelayHours(
         useConfigStore.getState()
     );
-    // a pending dependent has no immunizations yet: neither the store's nor the previous copy's are kept
-    const loadedFor = (person: string, leaveOutImmunizations = false) => {
+    const pendingOwners = new Set(
+        (dependents ?? [])
+            .filter((d) => isDependentPending(d, delayHours))
+            .map((d) => d.ownerId)
+    );
+    const omittedKeys = new Set(
+        [...pendingOwners].map((owner) => datasetKey(owner, "immunization"))
+    );
+    // copies: the sync keeps using the live maps
+    const withoutOmitted = (times: Record<string, number>) =>
+        Object.fromEntries(
+            Object.entries(times).filter(([key]) => !omittedKeys.has(key))
+        );
+    const loadedFor = (person: string) => {
         const previous =
             person === hdid
                 ? lastCopy?.datasets
                 : lastCopy?.dependentDatasets?.[person];
         const datasets: Record<string, unknown> = {};
         for (const [name, store] of Object.entries(stores)) {
-            if (leaveOutImmunizations && name === "immunization") {
+            if (name === "immunization" && pendingOwners.has(person)) {
                 continue;
             }
             const state = store.getState().states[person];
@@ -131,11 +151,6 @@ export function buildSnapshot(hdid: string): SnapshotData {
         }
         return datasets;
     };
-    const dependentState = useDependentStore.getState();
-    const dependents =
-        dependentState.status === LoadStatus.LOADED
-            ? dependentState.dependents
-            : lastCopy?.dependents;
     const notes = useNoteStore.getState();
     const comments = useCommentStore.getState();
     return {
@@ -146,14 +161,11 @@ export function buildSnapshot(hdid: string): SnapshotData {
         dependents,
         dependentDatasets: dependents
             ? Object.fromEntries(
-                  dependents.map((d) => [
-                      d.ownerId,
-                      loadedFor(d.ownerId, isDependentPending(d, delayHours)),
-                  ])
+                  dependents.map((d) => [d.ownerId, loadedFor(d.ownerId)])
               )
             : undefined,
-        refreshed: getRefreshedTimes(),
-        failed: getFailedTimes(),
+        refreshed: withoutOmitted(getRefreshedTimes()),
+        failed: withoutOmitted(getFailedTimes()),
         notes:
             notes.status === LoadStatus.LOADED ? notes.notes : lastCopy?.notes,
         comments:
